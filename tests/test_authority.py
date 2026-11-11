@@ -42,7 +42,7 @@ def test_a_file_whose_pointers_dont_hold_is_refused(entries, says):
 
 def test_a_bare_place_name_is_a_variant_only_for_the_home_institution():
     home = {"id": "H", "name": "Sallowby University", "variants": ["Sallowby"], "country": "US", "type": "university"}
-    other = {"id": "O", "name": "Contoso College", "variants": ["Contoso"], "country": "US", "type": "university"}
+    other = {"id": "O", "name": "Placeholder College", "variants": ["Placeholder"], "country": "US", "type": "university"}
     authority.check([home], home="H")
     with pytest.raises(ValueError, match="bare place-name"):
         authority.check([home, other], home="H")
