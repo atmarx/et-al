@@ -4,7 +4,7 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 
 **Nothing here runs on the classroom.**  No recipe in the justfile loads `compose.yml` in this directory, and the core `compose.yml` doesn't mention it.  A portal box layers it from its own `site/`.
 
-## What is built (2026-11-11, second leg)
+## What is built (2026-11-11, third leg)
 
 | Part | State |
 |---|---|
@@ -18,18 +18,21 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 | `rn/passes.py` | Roster load, passes as resumable jobs, filing, conflicts, institution checks, quarantine, identity candidates |
 | `rn/read.py`, `rn/desk.py` | The read door: `person_summary` and `collaborators`, with the audit log |
 | `rn/review.py` | The review door: `review_queue`, `decide`, `withdraw_decision`, `propose_match`, `mark_reviewed`, `start_pass`, `refresh_person`.  Chamber-clean output only (tested against every title and affiliation string the libraries serve) |
+| `rn/faculty.py` | The faculty door (My Researchnet): `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`.  The caller's own record only; no tool takes a person |
+| `rn/notice.py` | The notice record (which version each roster member was sent, and when) and the hold on the lookup log.  Operator commands only |
+| `rn/retention.py` | What removal does to the sources' stored replies, and how long they last |
 | `rn/purge.py` | Removing a source whose terms ended, with a dry run and a `purge_event` of counts (L22) |
 | `rn/fill.py` | The eval runner's `{{Lnn.key}}` values and the four personas, from the seed's index and the database |
 | `rn/auth.py` | Per-door tokens, the Groups API check with a five-minute cache, refusal when it can't be reached cold |
-| `rn/cli.py` | The worker: `work` (the service, running passes the review door queues), and from the operator's shell `authority`, `roster`, `pass`, `resume`, `status`, `purge`, `withdraw`, `fill` |
+| `rn/cli.py` | The worker: `work` (the service, running passes the review door queues), and from the operator's shell `authority`, `roster`, `pass`, `resume`, `status`, `purge`, `withdraw`, `fill`, `notice`, `hold` |
 
-**Not built yet**, in the spec's build order: the judging model (step 3), `whats_new` and `find_candidates` (4; a pass already gathers candidates for a name-only person, so `refresh_person` covers the second), `source_coverage` (5), the faculty door and the notice record (6), rollups and the floor of five (7), scheduled passes (8).  The intake room's draft-fields service and the dated-obligations tool come after Researchnet.
+**Not built yet**, in the spec's build order: the judging model (step 3), `whats_new` and `find_candidates` (4; a pass already gathers candidates for a name-only person, so `refresh_person` covers the second), `source_coverage` (5), `export_my_web` (the last of 6), rollups and the floor of five (7), scheduled passes (8).  The intake room's draft-fields service and the dated-obligations tool come after Researchnet.
 
 ## Run it
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m pytest -q                       # 69 pass; L14 and L21 skip by name
+.venv/bin/python -m pytest -q                       # 79 pass; L14 and L21 skip by name
 .venv/bin/python -m libraries.generator libraries/example-seed.yaml render/
 LIBRARY=campus RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8701
 LIBRARY=consortium RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8702
@@ -48,11 +51,25 @@ Compliance works the queue; the library lists identity candidates and proposes m
 
 The desk holds no source credential, so `start_pass` and `refresh_person` only queue a pass; the worker service (`rn.cli work`) runs it.
 
+## The faculty door
+
+Every active roster member may open it, and it only ever answers about the caller: no tool takes a person, so there is no way to ask about someone else (tested by signature).  A staff token opens no faculty door, and the faculty token opens no staff door.  On a box it is the `researchnet-faculty` service in `compose.yml`, with its own `RESEARCHNET_TOKEN_FACULTY`; `RESEARCHNET_INSTITUTION` names whose counsel the delay sentence means.
+
+- **`my_record`** is the whole record in the order of the screens page (`docs/staff-portal-screens.md`, section 3): *In short*, who the record thinks you are, institutions you've listed, co-authors by their institution, papers, what is held for a check, your flags, what you can do.  Every line has a handle (`I1`, `A2`, `C3`, `P4`), and sources are words.  A section stops at five lines and says how to ask for the rest; `part` asks for one section, forty lines at a time.  The handles of the last answer are kept, so a flag means the line the person saw.  Titles show here, because the record is the person's own; a quarantined paper shows only its link.
+- **`my_lookups`** lists the staff lookups of the caller's record, newest first, by office (research compliance, the library) and never by person, with what's new since they last asked.  The delay sentence ends every answer, whether or not a hold has ever existed, and counts count only what the person can see.  A person's own calls aren't lookups.
+- **`confirm_my_orcid`** takes the caller's ORCID (check digit verified) and queues a pass over their record.  The worker asks the campus library for the profile under it and uses it only if exactly one profile carries it and that profile's name is the roster's.  On a match it is filed as `self-reported` from source `self`, and the identity candidates waiting on staff for that person close.  On no match the record says why.
+- **`flag_error`** takes a handle and a reason from a fixed list (`rn/db.py`, `FLAG_REASONS`), or `something-missing` with a DOI.  The flag goes to compliance's queue as an `F` item, shown by link and never by title, and `decide` answers it: accepted, or refused with one of three reasons.  The answer shows under "Your flags" in plain words, with the office's contact.
+
+## The notice and the hold
+
+- `rn.cli notice add <version> <date>` records a notice version, in order and never dated before the last; `rn.cli notice sent <version> [email ...]` records who was sent it (no emails: every active roster member).  **A person with no notice on record gets no first pass**: their job is skipped with that reason.  `my_record` says which version the person was sent and when.
+- `rn.cli hold place <email> <start date> --counsel WHO [--days N]` places a hold on a person's lookup log; `renew` and `lift` take its handle.  Whoever runs the command is the executor and can't be the counsel named.  The period is 1 to 90 days, with no open-ended form.  Every place, renewal and lift is a `hold_event` row.  An entry under a hold is written at once and shown to the person when the hold ends, under "New since you last asked", with "shown from <date>, after a delay counsel set" and nothing else about it.  Compliance's `person_summary` shows the count, the handle and the date the person will see it from; the library's shows no hold.  `rn.cli hold count` prints the owner's two numbers: how many holds are active, and how old the oldest is.
+
 ## Removal and purges
 
 Both are operator commands, never chat tools.
 
-- `rn.cli withdraw <person id> <request ref>` removes an outside co-author's name and listed institutions at their request.  The paper and its author position stay.  Their identifiers stay too, so a later pass recognizes them and keeps them out.  A later record that carries their name and no identifier is not recognized, because nothing is ever joined by name.
+- `rn.cli withdraw <person id> <request ref>` removes an outside co-author's name and listed institutions at their request.  The paper and its author position stay.  Their identifiers stay too, so a later pass recognizes them and keeps them out.  A later record that carries their name and no identifier is not recognized, because nothing is ever joined by name.  The sources' stored replies are redacted in place for that person: name and listed institutions, on the exact record and position each claim came from, and on any entry carrying one of their identifiers.  A later pass's replies are redacted the same way when it finishes, because the source still sends the name.
 - `rn.cli purge consortium` counts what a purge would remove; `--yes` removes it.  Afterwards no row, raw response or identifier of that source's origin remains, a paper another library also holds survives on that library alone, and a decision made on the removed evidence keeps the note "some evidence since removed."  A `purge_event` keeps the date and the counts.
 
 ## The two wire formats
@@ -83,12 +100,15 @@ For @esmerelda to settle or take to @xram, and for @retina as the spec's author.
 3. **The institution check is the authority file, not a matcher.**  The spec accepts a model's institution match only when it agrees with ROR's own matcher.  There is no ROR here, so a library's resolution is accepted only when the affiliation string matches that institution's authorized name or a listed variant, case and punctuation folded.  Anything else is queued (L15), and no string is ever resolved by Researchnet itself (L16).
 4. **The instruction tripwire is code, and stays** (settled 11-11).  It runs on every title and every author name, so a paper whose DOI matches nothing and never reaches a judge is still checked, and a name that trips it quarantines the record.  The judging model's flag will be added to it, never put in its place.  A name longer than eight words is withheld too.
 5. **Group membership is matched by username.**  The Groups API returns usernames, LibreChat sends an email, and the code compares them folded to lower case.  Where an institution's sign-in username isn't the email, `rn/auth.py` is the line to change.
-6. **The notice gate isn't built.**  Departure 10 says the first pass doesn't start for a person with no notice on record.  Nothing here records notices yet, so this must not run on real people until it does.  On the constructed seed it doesn't matter.
+6. **The notice gate is built**; the notice page itself isn't, and lives with the intake service.  This records versions and sends, and a person with no notice on record gets no first pass.
 7. **The authority file has no change log yet.**  It's a table in the seed and a file the campus library serves.  The library's conditions (who, when, why; a reviewed country change; IDs never reused) need an editor with a log, which isn't built.
 8. **One door per process.**  The portal's one instance holds every door's token, as ruled.  Each desk process still serves one door with its own token, so a door's tools and its token stay paired.  The tests present a valid token in every refusal case, so the group check is what's tested.
-
-9. **Raw responses keep a withdrawn name.**  A withdrawal removes the name and institutions from every claim, but the source's reply as received stays in `raw_response`, which no model and no tool reads.  Whether removal on request reaches it, and when raw replies expire at all, is counsel's to say.
+9. **Stored replies: removal reaches them, and they expire per request** (counsel, 11-11).  Counsel's "keep the latest and the one before it per source" is read as per request (source and address): two replies for the whole source would leave the next pass nothing to diff.  After every pass, each request keeps its latest two replies.
 10. **Names in the review room.**  Person names are the one piece of source text the review door shows.  They pass the character check and the tripwire, and what limits the damage if one gets through anyway is that a decision is an ID and a fixed reason, claims never merge, and a withdrawal restores what was there.
+11. **An accepted correction changes nothing in the record yet.**  Every flag ends in a logged answer with a reason, which is departure 9.  What an accepted flag then changes (an exclusion claim, by kind of line, that every reader respects) isn't built, so the answer says the line stays until staff change the record behind it.
+12. **The desk never checks an ORCID itself.**  It reaches no source, so `confirm_my_orcid` queues a pass and the worker asks the campus library.  The answer arrives with the pass, not with the call.
+13. **Nothing joins the record to disclosure data.**  Researchnet reads the roster, the authority file and the two libraries, and nothing else: no table, adapter or job holds or reads a grant disclosure or a conflict-of-interest form.  Counsel's disclosure sentence waits on this being true, and it is.
+14. **Lookups the faculty door counts** are staff calls that answered with the person as their subject, on the read and review doors.  A declined call (a wrong reason, say) showed nothing and isn't counted.
 
 ## Planted cases
 

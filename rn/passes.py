@@ -14,7 +14,11 @@ it up again from the first job not finished (L23).
 import json
 import re
 
+import unicodedata
+
 from . import db as D
+from . import retention
+from .notice import has_notice
 from .chamber import looks_like_instructions, norm_institution, safe_name, sanitize
 from .sources import Malformed, SourceError
 
@@ -99,8 +103,13 @@ class Worker:
         for r in rows:
             if emails and r["email"] not in {e.lower() for e in emails}:
                 continue
-            status, reason = ("queued", None) if r["active"] else (
-                "skipped", "not active on the roster: passes stop (separation rule)")
+            if not r["active"]:
+                status, reason = "skipped", "not active on the roster: passes stop (separation rule)"
+            elif not has_notice(self.db, r["person_id"]):
+                # Departure 10: the first pass waits until the notice is sent.
+                status, reason = "skipped", "no notice on record: the first pass waits until one is sent"
+            else:
+                status, reason = "queued", None
             self.db.execute("INSERT INTO job (pass_id, person_id, status, reason, updated_at) "
                             "VALUES (?,?,?,?,?)", (pid, r["person_id"], status, reason, D.now()))
         return pid
@@ -116,6 +125,7 @@ class Worker:
     def run(self, pass_id: int) -> dict:
         """Work the pass's unfinished jobs in order.  Returns the pass row."""
         self.pass_id = pass_id
+        raw_from = self.db.execute("SELECT coalesce(max(id), 0) FROM raw_response").fetchone()[0]
         self.db.execute("UPDATE pass SET status='running', note=NULL WHERE id=?", (pass_id,))
         jobs = self.db.execute(
             "SELECT id, person_id FROM job WHERE pass_id=? AND status IN ('queued','paused') ORDER BY id",
@@ -130,23 +140,31 @@ class Worker:
                                 (why, D.now(), j["id"]))
                 self.db.execute("UPDATE pass SET status='paused', note=? WHERE id=?",
                                 (f"paused at job {j['id']}: {why}", pass_id))
+                self._after(raw_from)
                 return dict(self.db.execute("SELECT * FROM pass WHERE id=?", (pass_id,)).fetchone())
             self.db.execute("UPDATE job SET status=?, reason=?, updated_at=? WHERE id=?",
                             (status, reason, D.now(), j["id"]))
         self.db.execute("UPDATE pass SET status='done', finished_at=? WHERE id=?", (D.now(), pass_id))
+        self._after(raw_from)
         return dict(self.db.execute("SELECT * FROM pass WHERE id=?", (pass_id,)).fetchone())
+
+    def _after(self, raw_from: int) -> None:
+        """The source still sends a withdrawn co-author's name, so this pass's
+        replies are redacted too; then old replies expire (retention.py)."""
+        retention.redact_withdrawn(self.db, raw_from)
+        retention.expire(self.db)
 
     # ---- one person ------------------------------------------------------------
 
     def process(self, person_id: int) -> tuple[str, str | None]:
         e = self.db.execute("SELECT * FROM roster_entry WHERE person_id=?", (person_id,)).fetchone()
-        orcid = e["orcid"] or self._confirmed("orcid", person_id)
+        orcid = e["orcid"] or self._confirmed("orcid", person_id) or self._offered(person_id, e["name"])
         confirmed = {s: self._confirmed(s, person_id) for s in ("campus", "consortium-cluster")}
         if not orcid and not any(confirmed.values()):
             n = self._candidates(person_id, e["name"], ("campus", "consortium"))
             return "waiting-staff", (f"the roster gives a name and no identifier: {n} candidate "
                                      "identities gathered for a person to check")
-        if orcid:
+        if orcid and (e["orcid"] or self._confirmed("orcid", person_id)):
             self._claim_identifier(person_id, "orcid", orcid, "roster" if e["orcid"] else "staff",
                                    "staff-decision")
         notes, found = [], 0
@@ -187,6 +205,42 @@ class Worker:
         if not found:
             notes.insert(0, "neither library holds a paper by this person")
         return "done", "; ".join(notes) or None
+
+    def _offered(self, person_id: int, name: str) -> str | None:
+        """An ORCID the person supplied for themselves (confirm_my_orcid).
+        The campus library answers it (departure 1): it is used only when
+        exactly one campus profile carries it and that profile's name is
+        the roster's name.  On a match it is filed as self-reported, and
+        the identity candidates waiting on staff for this person close."""
+        r = self.db.execute("SELECT * FROM orcid_offer WHERE person_id=? AND status IN ('pending','matched') "
+                            "ORDER BY id DESC LIMIT 1", (person_id,)).fetchone()
+        if r is None:
+            return None
+        if r["status"] == "matched":
+            self._claim_identifier(person_id, "orcid", r["orcid"], "self", "self-reported")
+            return r["orcid"]
+        if not self.campus:
+            return None
+        profiles = self.campus.profiles_by_orcid(r["orcid"])
+        if len(profiles) != 1:
+            note = ("the campus library has no profile under this ORCID" if not profiles else
+                    "more than one campus library profile carries this ORCID")
+        elif _same_name(profiles[0]["name"], name):
+            note = None
+        else:
+            note = "the campus library's profile under this ORCID carries a different name"
+        self.db.execute("UPDATE orcid_offer SET status=?, checked_at=?, note=? WHERE id=?",
+                        ("not-matched" if note else "matched", D.now(), note, r["id"]))
+        if note:
+            return None
+        self._claim_identifier(person_id, "orcid", r["orcid"], "self", "self-reported")
+        cands = [c[0] for c in self.db.execute(
+            "SELECT id FROM identity_candidate WHERE person_id=? AND status='open'", (person_id,))]
+        for cid in cands:
+            self.db.execute("UPDATE identity_candidate SET status='settled-by-self' WHERE id=?", (cid,))
+            self.db.execute("UPDATE identity_proposal SET status='superseded' WHERE candidate_id=? "
+                            "AND status='open'", (cid,))
+        return r["orcid"]
 
     def _confirmed(self, scheme: str, person_id: int) -> str | None:
         """An identifier staff confirmed through the review door."""
@@ -433,9 +487,13 @@ class Worker:
         self.db.execute(
             "INSERT INTO claim_identifier (person_id, scheme, value, source, evidence_kind, asserted_by, "
             "asserted_on, first_pass, last_pass) VALUES (?,?,?,?,?,?,?,?,?) "
+            # A deposit names the same campus profile the librarian curated;
+            # its uncurated sighting must not overwrite who asserted it.
             "ON CONFLICT(person_id, scheme, value, source) DO UPDATE SET last_pass=excluded.last_pass, "
-            "evidence_kind=excluded.evidence_kind, asserted_by=excluded.asserted_by, "
-            "asserted_on=excluded.asserted_on",
+            "evidence_kind=CASE WHEN excluded.asserted_by IS NULL AND claim_identifier.asserted_by IS NOT NULL "
+            "THEN claim_identifier.evidence_kind ELSE excluded.evidence_kind END, "
+            "asserted_by=coalesce(excluded.asserted_by, claim_identifier.asserted_by), "
+            "asserted_on=coalesce(excluded.asserted_on, claim_identifier.asserted_on)",
             (pid, scheme, str(value), source, ev, by, on, self.pass_id, self.pass_id))
 
     def _claim_span(self, pid, s, source, ev, by=None, on=None) -> None:
@@ -472,3 +530,8 @@ class Worker:
             for r in self.db.execute("SELECT id, name, variants FROM institution"):
                 self._names[r["id"]] = {norm_institution(n) for n in [r["name"], *json.loads(r["variants"])]}
         return self._names.get(iid, set())
+
+
+def _same_name(a: str | None, b: str | None) -> bool:
+    f = lambda x: " ".join(unicodedata.normalize("NFKC", x or "").casefold().split())  # noqa: E731
+    return bool(a and b) and f(a) == f(b)

@@ -24,16 +24,18 @@ departure 6).
 import json
 
 from . import db as D
+from . import retention
 from .read import NotFound, SOURCE_NAME, _age, _footer, _link, find_roster
 
-PREFIX = {"identity": "I", "conflict": "C", "quarantine": "Q", "institution": "K"}
+PREFIX = {"identity": "I", "conflict": "C", "quarantine": "Q", "institution": "K", "correction": "F"}
 KIND = {v: k for k, v in PREFIX.items()}
 TABLE = {"identity": "identity_candidate", "conflict": "conflict", "quarantine": "quarantine",
-         "institution": "institution_check"}
+         "institution": "institution_check", "correction": "correction"}
 DONE = {("identity", "confirm"): "confirmed", ("identity", "reject"): "rejected",
         ("conflict", "resolve"): "resolved",
         ("quarantine", "release"): "released", ("quarantine", "keep"): "kept",
-        ("institution", "accept"): "accepted", ("institution", "reject"): "rejected"}
+        ("institution", "accept"): "accepted", ("institution", "reject"): "rejected",
+        ("correction", "accept"): "accepted", ("correction", "refuse"): "refused"}
 WITHDRAWN_NAME = "(withdrawn at the author's request)"
 
 
@@ -46,7 +48,8 @@ def parse_item(item: str) -> tuple[str, int]:
     s = (item or "").strip().upper()
     if len(s) < 2 or s[0] not in KIND or not s[1:].isdigit():
         raise Declined(f"'{item}' isn't an item ID.  Items look like I4 (identity), C2 (conflict), "
-                       "Q3 (quarantined record) or K1 (institution check); review_queue lists them.")
+                       "Q3 (quarantined record), K1 (institution check) or F2 (a faculty member's "
+                       "correction); review_queue lists them.")
     return KIND[s[0]], int(s[1:])
 
 
@@ -153,13 +156,48 @@ def _institution_lines(db, link_base) -> list[str]:
     return out
 
 
+def target_line(db, kind: str | None, ref: dict, link_base: str, short: bool = False) -> str:
+    """What a flagged line pointed at, in chamber-clean words: identifiers,
+    authority names, checked person names and links.  Shared with the
+    faculty door, which says the same thing back to the person."""
+    if kind == "identity":
+        return (f"the {ref['scheme']} identifier {ref['value']} from the "
+                f"{SOURCE_NAME.get(ref['source'], ref['source'])}")
+    if kind == "affiliation":
+        years = f"{ref.get('start') or '?'} to {ref.get('end') or 'now'}"
+        return f"the affiliation {_inst(db, ref['institution_id'])}, {years}"
+    if kind == "coauthor":
+        inst = _inst(db, ref["institution_id"]) if ref.get("institution_id") else "no resolved institution"
+        if short:
+            n, w = len(ref["people"]), len(ref["works"])
+            return (f"the co-authors at {inst}, {n} entr{'y' if n == 1 else 'ies'} on {w} "
+                    f"paper{'s' * (w != 1)}")
+        names = ", ".join(_who(db, p) for p in ref["people"])
+        works = "; ".join(_work(db, w, link_base) for w in ref["works"])
+        return f"the co-authors at {inst} ({names}) on {works}"
+    if kind == "paper":
+        return f"the paper {_work(db, ref['work_id'], link_base)}"
+    return f"a paper missing from the record, {_link(link_base, ref['doi'])}"
+
+
+def _correction_lines(db, link_base) -> list[str]:
+    out = []
+    for f in db.execute("SELECT * FROM correction WHERE status='open' ORDER BY id"):
+        what = target_line(db, f["target_kind"], json.loads(f["ref"]), link_base)
+        out.append(f"- **F{f['id']}** correction from {_who(db, f['person_id'])}, on line "
+                   f"{f['handle'] or '(none)'} of their record: {f['reason']}.  It points at {what}.  "
+                   f"Flagged {f['at'][:10]}.")
+    return out
+
+
 def queue(db, kind: str = "", role: str = "compliance", link_base: str = "",
           constructed: bool = False) -> tuple[str, None]:
     want = (kind or "").strip().lower()
     groups = [("identity", "Identity candidates", lambda: _identity_lines(db)),
               ("conflict", "Conflicts", lambda: _conflict_lines(db, link_base)),
               ("quarantine", "Quarantined records", lambda: _quarantine_lines(db, link_base)),
-              ("institution", "Institution checks", lambda: _institution_lines(db, link_base))]
+              ("institution", "Institution checks", lambda: _institution_lines(db, link_base)),
+              ("correction", "Corrections from faculty", lambda: _correction_lines(db, link_base))]
     if role != "compliance":
         # The library proposes identity matches; compliance's other work in
         # progress isn't its to see (researchnet-spec.md, "Who may use it").
@@ -207,7 +245,7 @@ def decide(db, actor: str, role: str, item: str, decision: str, reason: str) -> 
         if mine and decision == "confirm":
             raise Declined(f"You proposed {item.upper()}, so someone else in research compliance has to "
                            "confirm it.  The proposer is never the confirmer.")
-    elif kind == "conflict":
+    elif kind in ("conflict", "correction"):
         subject = row["person_id"]
     did = db.execute("INSERT INTO decision (item_kind, item_id, decision, reason, decided_by, role, at) "
                      "VALUES (?,?,?,?,?,?,?)", (kind, iid, decision, reason, actor, role, D.now())).lastrowid
@@ -334,4 +372,6 @@ def withdraw_person(db, person_id: int, by: str, request_ref: str) -> dict:
     db.execute("UPDATE person SET display_name=?, withdrawn_at=? WHERE id=?", (WITHDRAWN_NAME, D.now(), person_id))
     db.execute("INSERT INTO withdrawal (person_id, at, by, request_ref) VALUES (?,?,?,?)",
                (person_id, D.now(), by, request_ref))
-    return {"affiliations_removed": n_aff, "spans_removed": n_span}
+    # Removal reaches the stored replies too (counsel, 11-11).
+    n_raw = retention.redact(db, person_id)
+    return {"affiliations_removed": n_aff, "spans_removed": n_span, "raw_entries_redacted": n_raw}

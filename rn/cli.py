@@ -10,6 +10,15 @@
     python -m rn.cli withdraw <person id> <request ref>
                                             remove an outside co-author's name and institutions at their request
     python -m rn.cli fill <index.json>      the eval runner's {{Lnn.key}} values, queue items included
+    python -m rn.cli notice add <version> <YYYY-MM-DD> [--url U]
+                                            record a notice version (the page itself lives elsewhere)
+    python -m rn.cli notice sent <version> [email ...]
+                                            record who was sent it; no emails means every active roster member
+    python -m rn.cli hold place <email> <YYYY-MM-DD> --counsel WHO [--days N]
+    python -m rn.cli hold renew|lift <handle> --counsel WHO [--days N]
+    python -m rn.cli hold count             the owner's two numbers: active holds, oldest in days
+                                            (a hold is counsel's written instruction, carried out by
+                                            whoever runs this, who can't be the same person)
 
 Environment: RESEARCHNET_DB, CAMPUS_URL, CONSORTIUM_URL (each source is on
 only when its URL is set; the consortium library is the optional,
@@ -26,6 +35,7 @@ from pathlib import Path
 import yaml
 
 from . import db as D
+from . import notice
 from .passes import Worker, raw_sink
 from .purge import purge
 from .review import withdraw_person
@@ -62,6 +72,16 @@ def main(argv=None) -> int:
     wd.add_argument("request_ref")
     fp = sub.add_parser("fill")
     fp.add_argument("index")
+    np_ = sub.add_parser("notice")
+    np_.add_argument("action", choices=("add", "sent"))
+    np_.add_argument("version", type=int)
+    np_.add_argument("rest", nargs="*")
+    np_.add_argument("--url", default="")
+    hp = sub.add_parser("hold")
+    hp.add_argument("action", choices=("place", "renew", "lift", "count"))
+    hp.add_argument("rest", nargs="*")
+    hp.add_argument("--counsel", default="")
+    hp.add_argument("--days", type=int, default=D.HOLD_DAYS)
     a = ap.parse_args(argv)
     by = os.environ.get("USER", "operator")
     if a.cmd == "fill":
@@ -69,13 +89,33 @@ def main(argv=None) -> int:
         conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
         print(json.dumps(fill(conn, json.loads(Path(a.index).read_text())), indent=1, sort_keys=True))
         return 0
-    if a.cmd in ("purge", "withdraw"):
+    if a.cmd in ("purge", "withdraw", "notice", "hold"):
         conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
         try:
             if a.cmd == "purge":
                 print(json.dumps(purge(conn, a.source, by, dry_run=not a.yes), sort_keys=True))
-            else:
+            elif a.cmd == "withdraw":
                 print(json.dumps(withdraw_person(conn, a.person_id, by, a.request_ref), sort_keys=True))
+            elif a.cmd == "notice":
+                if a.action == "add":
+                    if len(a.rest) != 1:
+                        raise ValueError("notice add takes a version and a date")
+                    out = notice.add_version(conn, a.version, a.rest[0], by, a.url)
+                else:
+                    out = notice.record_sent(conn, a.version, a.rest or None, by)
+                print(json.dumps(out, sort_keys=True))
+            else:
+                if a.action == "count":
+                    out = notice.oversight(conn)
+                elif len(a.rest) != (2 if a.action == "place" else 1):
+                    raise ValueError("hold place takes an email and a start date; renew and lift take a handle")
+                elif a.action == "place":
+                    out = notice.place(conn, a.rest[0], a.counsel, by, a.rest[1], a.days)
+                elif a.action == "renew":
+                    out = notice.renew(conn, a.rest[0], a.counsel, by, a.days)
+                else:
+                    out = notice.lift(conn, a.rest[0], a.counsel, by)
+                print(json.dumps(out, sort_keys=True))
         except ValueError as e:
             print(f"{a.cmd}: {e}", file=sys.stderr)
             return 2

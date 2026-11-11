@@ -18,6 +18,7 @@ from starlette.testclient import TestClient  # noqa: E402
 from libraries.generator import render  # noqa: E402
 from libraries.service import make_app  # noqa: E402
 from rn import db as D  # noqa: E402
+from rn import notice  # noqa: E402
 from rn.passes import Worker, raw_sink  # noqa: E402
 from rn.sources import CampusAdapter, ConsortiumAdapter  # noqa: E402
 
@@ -47,6 +48,9 @@ class Rig:
                              ConsortiumAdapter("http://consortium", sink, self.consortium_app))
         self.worker.load_authority(json.loads((rendered / "authority.json").read_text())["institutions"])
         self.worker.load_roster(yaml.safe_load((rendered / "roster.yaml").read_text())["people"], "test")
+        # Departure 10: no first pass without a notice on record.
+        notice.add_version(self.conn, 1, "2026-11-01", "test")
+        notice.record_sent(self.conn, 1, None, "test")
 
     def run_pass(self, emails=None) -> dict:
         return self.worker.run(self.worker.start_pass(emails))

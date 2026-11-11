@@ -16,10 +16,12 @@ record is unprompted.
 import json
 from datetime import datetime, timezone
 
+from .db import now as D_now
+
 from . import regions
 
 SOURCE_NAME = {"campus": "campus library", "consortium": "consortium library",
-               "roster": "roster", "staff": "staff"}
+               "roster": "roster", "staff": "staff", "self": "the person themselves"}
 
 
 class NotFound(Exception):
@@ -147,9 +149,11 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False,
                      "WHERE person_id=? ORDER BY scheme, source", (pid,)).fetchall()
     cands = db.execute("SELECT count(*) FROM identity_candidate WHERE person_id=? AND status='open'",
                        (pid,)).fetchone()[0]
-    if e["orcid"] or any(i["scheme"] == "orcid" and i["source"] == "staff" for i in ids):
-        line = [f"Identity: ORCID {e['orcid'] or next(i['value'] for i in ids if i['source'] == 'staff')}"
-                f" ({'from the roster' if e['orcid'] else 'confirmed by staff'})."]
+    settled = next((i for i in ids if i["scheme"] == "orcid" and i["source"] in ("staff", "self")), None)
+    if e["orcid"] or settled:
+        how = ("from the roster" if e["orcid"] else "confirmed by staff" if settled["source"] == "staff" else
+               "supplied by the person, and the campus library's profile under it carries their name")
+        line = [f"Identity: ORCID {e['orcid'] or settled['value']} ({how})."]
         for i in ids:
             if i["scheme"] == "campus":
                 line.append(f"Campus library profile {i['value']} ({_curated(i)}).")
@@ -210,6 +214,22 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False,
             out.append(f"Waiting on a person: {conf} conflict{'s' * (conf != 1)}, {q} quarantined "
                        f"record{'s' * (q != 1)}, {chk} institution check{'s' * (chk != 1)} on this "
                        "person's papers.")
+        # Compliance made the lookups a hold covers, and needs to know not to
+        # mention them (counsel, section 2).  The library sees no hold.
+        from .notice import release_of
+        now = D_now()
+        held: dict = {}
+        for a in db.execute("SELECT at FROM audit_log WHERE subject_person_id=? AND outcome='answered' AND "
+                            "role IN ('compliance','library')", (pid,)):
+            r = release_of(db, pid, a["at"])
+            if r and r > now:
+                held[r] = held.get(r, 0) + 1
+        for r, n in sorted(held.items()):
+            h = db.execute("SELECT handle FROM lookup_hold WHERE person_id=? AND coalesce(lifted_at, ends)=?",
+                           (pid, r)).fetchone()
+            out.append(f"Held: {n} lookup entr{'y' if n == 1 else 'ies'} on this record "
+                       f"{'is' if n == 1 else 'are'} under hold {h['handle'] if h else '?'}, shown to the person "
+                       f"from {r[:10]}.  Don't mention {'it' if n == 1 else 'them'} to the person.")
         rv = db.execute("SELECT reviewed_by, at FROM review WHERE person_id=? ORDER BY id DESC LIMIT 1",
                         (pid,)).fetchone()
         out.append(f"Last reviewed: {rv['at'][:10]} by {rv['reviewed_by']}." if rv else

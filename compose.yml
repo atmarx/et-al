@@ -68,6 +68,30 @@ services:
       - ./researchnet/roles.yaml:/config/roles.yaml:ro
     restart: unless-stopped
 
+  # The faculty door (My Researchnet): every active roster member, about
+  # themselves only.  No group decides it, but the gate is the same code.
+  researchnet-faculty:
+    profiles: ["researchnet"]
+    build: ./researchnet
+    command: ["python", "-m", "rn.desk"]
+    environment:
+      RESEARCHNET_DOOR: faculty
+      RESEARCHNET_DB: /data/researchnet.sqlite
+      RESEARCHNET_ROLES: /config/roles.yaml
+      RESEARCHNET_TOKEN_FACULTY: ${RESEARCHNET_TOKEN_FACULTY:?}
+      RESEARCHNET_LINK_BASE: ${RESEARCHNET_LINK_BASE:-}
+      RESEARCHNET_CONSTRUCTED: ${RESEARCHNET_CONSTRUCTED:-0}
+      RESEARCHNET_CONTACT: ${RESEARCHNET_CONTACT:-}
+      RESEARCHNET_INSTITUTION: ${RESEARCHNET_INSTITUTION:-}   # names whose counsel, in the delay sentence
+      GROUPS_BASE_URL: ${GROUPS_BASE_URL:?}
+      GROUPS_AUTH_URL: ${GROUPS_AUTH_URL:?}
+      GROUPS_CLIENT_ID: ${GROUPS_CLIENT_ID:?}
+      GROUPS_CLIENT_SECRET: ${GROUPS_CLIENT_SECRET:?}
+    volumes:
+      - researchnet-db:/data
+      - ./researchnet/roles.yaml:/config/roles.yaml:ro
+    restart: unless-stopped
+
   # The worker runs the passes the review door queues (`work`), and the
   # operator's commands from the shell:
   #   docker compose run --rm researchnet-worker pass

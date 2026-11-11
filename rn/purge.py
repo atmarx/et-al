@@ -24,8 +24,9 @@ NOTE = "some evidence since removed"
 
 
 def purge(db, source: str, by: str, dry_run: bool = True) -> dict:
-    if source in ("staff", "roster"):
-        raise ValueError("staff decisions and the roster are not a source that can be purged")
+    if source in ("staff", "roster", "self"):
+        raise ValueError("staff decisions, the roster and what a person supplied are not a source "
+                         "that can be purged")
     q = lambda sql, *a: db.execute(sql, a).fetchone()[0]  # noqa: E731
     touched = {r[0] for r in db.execute("SELECT work_id FROM work_source WHERE source=?", (source,))}
     other = {r[0] for r in db.execute("SELECT work_id FROM work_source WHERE source<>?", (source,))}

@@ -2,18 +2,23 @@
 
     RESEARCHNET_DOOR=read python -m rn.desk
 
-Built so far: the read door (`person_summary`, `collaborators`) for
-compliance and the library, and the review door (`review_queue`, `decide`,
-`withdraw_decision`, `propose_match`, `mark_reviewed`, `start_pass`,
-`refresh_person`).  On the review door the library may list identity
-candidates and propose a match; everything else there is compliance's,
-and `rn.review` says no to anyone else.  The faculty door comes next.
+Three doors:
+  * read (compliance and the library): `person_summary`, `collaborators`.
+  * review: `review_queue`, `decide`, `withdraw_decision`, `propose_match`,
+    `mark_reviewed`, `start_pass`, `refresh_person`.  The library may list
+    identity candidates and propose a match; everything else there is
+    compliance's, and `rn.review` says no to anyone else.
+  * faculty (every active roster member, about themselves only):
+    `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`.
 
-The desk has no outbound network access except the Groups API, holds no
-source credential, and never writes a claim.  It writes one thing: the audit
-log, a row for every tool call, refusals included.  Identity is never a
-tool argument; it comes from the headers LibreChat stamps on the call, and
-`rn.auth.Gate` decides what that identity may open.
+The desk has no outbound network access except the Groups API and holds no
+source credential.  It never writes a source's claim.  What it does write:
+the audit log, a row for every tool call, refusals included; staff
+decisions, each one more claim with source = staff; and a faculty member's
+own flags and offered ORCID, which change nothing until staff or the worker
+act on them.  Identity is never a tool argument; it comes from the headers
+LibreChat stamps on the call, and `rn.auth.Gate` decides what that identity
+may open.
 """
 
 import json
@@ -24,7 +29,7 @@ from pathlib import Path
 import yaml
 
 from . import db as D
-from . import read, review
+from . import faculty, read, review
 from .auth import Gate, Groups, Refused
 
 DOORS = ("read", "review", "faculty")
@@ -42,11 +47,12 @@ class Desk:
     """The tools, independent of the MCP framework, so tests can call them
     with any headers they like."""
 
-    def __init__(self, db_path, gate: Gate, door: str, link_base: str = "", constructed: bool = False):
+    def __init__(self, db_path, gate: Gate, door: str, link_base: str = "", constructed: bool = False,
+                 institution: str = ""):
         if door not in DOORS:
             raise ValueError(f"door must be one of {DOORS}")
         self.db_path, self.gate, self.door = db_path, gate, door
-        self.link_base, self.constructed = link_base, constructed
+        self.link_base, self.constructed, self.institution = link_base, constructed, institution
 
     def _call(self, headers: dict, tool: str, args: dict, fn):
         with closing(D.connect(self.db_path)) as conn:
@@ -112,6 +118,28 @@ class Desk:
     def refresh_person(self, headers: dict, person: str) -> str:
         return self._call(headers, "refresh_person", {"person": person},
                           lambda c, who, role: review.request_pass(c, who, role, [person]))
+
+    # ---- faculty door: the caller's own record, never anyone else's ----
+
+    def my_record(self, headers: dict, part: str = "", offset: int = 0) -> str:
+        return self._call(headers, "my_record", {"part": part, "offset": offset},
+                          lambda c, who, role: faculty.my_record(c, who, part, offset, self.link_base,
+                                                                 self.constructed, self.gate.office,
+                                                                 self.institution))
+
+    def my_lookups(self, headers: dict, offset: int = 0) -> str:
+        return self._call(headers, "my_lookups", {"offset": offset},
+                          lambda c, who, role: faculty.my_lookups(c, who, offset, self.constructed,
+                                                                  self.institution))
+
+    def confirm_my_orcid(self, headers: dict, orcid: str) -> str:
+        return self._call(headers, "confirm_my_orcid", {"orcid": orcid},
+                          lambda c, who, role: faculty.confirm_my_orcid(c, who, orcid, self.gate.office))
+
+    def flag_error(self, headers: dict, line: str = "", reason: str = "", doi: str = "") -> str:
+        return self._call(headers, "flag_error", {"line": line, "reason": reason, "doi": doi},
+                          lambda c, who, role: faculty.flag_error(c, who, line, reason, doi, self.link_base,
+                                                                  self.gate.office))
 
 
 def build_mcp(desk: Desk):
@@ -200,6 +228,40 @@ def build_mcp(desk: Desk):
             """Queue a pass over one roster member now."""
             return run(desk.refresh_person, person)
 
+    if desk.door == "faculty":
+        @mcp.tool
+        def my_record(part: str = "", offset: int = 0) -> str:
+            """Everything the record holds about the person asking, and only
+            them: identity, institutions they listed, co-authors by their
+            institution, papers, what is held for a check, their flags.
+            Every line has a handle (I1, A2, C3, P4).  `part` asks for one
+            section in full (co-authors, papers, identity, affiliations), a
+            page of 40 at a time from `offset`."""
+            return run(desk.my_record, part, offset)
+
+        @mcp.tool
+        def my_lookups(offset: int = 0) -> str:
+            """Which offices looked at the asker's record, and when, newest
+            first, with what is new since they last asked."""
+            return run(desk.my_lookups, offset)
+
+        @mcp.tool
+        def confirm_my_orcid(orcid: str) -> str:
+            """The asker supplies their own ORCID.  It is checked against the
+            campus library at the next pass, which this queues, and used
+            only if the library's profile under it carries their name."""
+            return run(desk.confirm_my_orcid, orcid)
+
+        @mcp.tool
+        def flag_error(line: str = "", reason: str = "", doi: str = "") -> str:
+            """Flag a line of the asker's own record as wrong, by its handle
+            (C3) and a reason: not-me (an I line), not-my-affiliation or
+            wrong-years (A), not-my-co-author (C), not-my-paper (P).  For a
+            paper missing from the record, leave `line` empty, use
+            something-missing, and give its `doi`.  Research compliance
+            answers every flag; nothing changes until it does."""
+            return run(desk.flag_error, line, reason, doi)
+
     @mcp.custom_route("/health", methods=["GET"])
     async def health(request):
         from starlette.responses import JSONResponse
@@ -228,7 +290,8 @@ def from_env() -> Desk:
     gate = Gate(tokens, roles.get("roles") or {}, groups, on_roster,
                 contact=os.environ.get("RESEARCHNET_CONTACT", ""))
     return Desk(db_path, gate, door, os.environ.get("RESEARCHNET_LINK_BASE", ""),
-                os.environ.get("RESEARCHNET_CONSTRUCTED", "") == "1")
+                os.environ.get("RESEARCHNET_CONSTRUCTED", "") == "1",
+                os.environ.get("RESEARCHNET_INSTITUTION", ""))
 
 
 if __name__ == "__main__":

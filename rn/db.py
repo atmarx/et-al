@@ -51,8 +51,29 @@ DECISIONS = {
         "accept": ("string-names-this-institution",),
         "reject": ("string-names-another-institution", "string-too-vague-to-resolve"),
     },
+    # A faculty member's flag on their own record (flag_error).  Every one
+    # ends in a logged answer with a reason they can read (departure 9).
+    "correction": {
+        "accept": ("record-is-wrong",),
+        "refuse": ("sources-agree-with-the-record", "not-enough-to-change-it",
+                   "outside-what-the-record-holds"),
+    },
 }
 PROPOSAL_REASONS = DECISIONS["identity"]["confirm"]
+
+# What flag_error takes, by the kind of line it points at.  "Something
+# missing" points at no line, and names the paper by its DOI.
+FLAG_REASONS = {
+    "identity": ("not-me",),
+    "affiliation": ("not-my-affiliation", "wrong-years"),
+    "coauthor": ("not-my-co-author",),
+    "paper": ("not-my-paper",),
+    None: ("something-missing",),
+}
+
+# A hold's period, in days (counsel, section 2): fixed, renewable by
+# counsel up to this much each time, and never "until further notice".
+HOLD_DAYS = 90
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -309,6 +330,85 @@ CREATE TABLE IF NOT EXISTS purge_event (
   people_deleted INTEGER NOT NULL
 );
 
+-- The faculty notice (counsel, section 1; departure 10).  Which version each
+-- roster member was sent, and when.  A first pass waits for one.
+CREATE TABLE IF NOT EXISTS notice_version (
+  version INTEGER PRIMARY KEY,
+  dated TEXT NOT NULL,              -- YYYY-MM-DD; covers from here until the next version
+  url TEXT,
+  added_by TEXT NOT NULL,
+  added_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS notice_sent (
+  id INTEGER PRIMARY KEY,
+  person_id INTEGER NOT NULL REFERENCES person(id),
+  version INTEGER NOT NULL REFERENCES notice_version(version),
+  sent_at TEXT NOT NULL,
+  by TEXT NOT NULL,
+  UNIQUE (person_id, version)
+);
+
+-- The hold on the lookup log (counsel, section 2).  It delays when an entry
+-- is seen, never whether it exists.  Counsel places it; a named
+-- administrator carries it out, outside the chat; no tool can do either.
+-- The handle is opaque: counsel's own file holds the matter.
+CREATE TABLE IF NOT EXISTS lookup_hold (
+  id INTEGER PRIMARY KEY,
+  handle TEXT NOT NULL UNIQUE,
+  person_id INTEGER NOT NULL REFERENCES person(id),
+  starts TEXT NOT NULL,             -- entries from here on are held
+  ends TEXT NOT NULL,               -- fixed; renewal moves it, by counsel only
+  lifted_at TEXT                    -- released early by counsel
+);
+
+CREATE TABLE IF NOT EXISTS hold_event (
+  id INTEGER PRIMARY KEY,
+  hold_id INTEGER NOT NULL REFERENCES lookup_hold(id),
+  at TEXT NOT NULL,
+  action TEXT NOT NULL,             -- place | renew | lift
+  counsel TEXT NOT NULL,            -- who instructed it
+  executor TEXT NOT NULL,           -- who carried it out; never the same person
+  ends TEXT
+);
+
+-- An ORCID a faculty member supplied for themselves (confirm_my_orcid).
+-- The desk reaches no source, so the worker checks it against the campus
+-- library at the next pass, and uses it only on a match.
+CREATE TABLE IF NOT EXISTS orcid_offer (
+  id INTEGER PRIMARY KEY,
+  person_id INTEGER NOT NULL REFERENCES person(id),
+  orcid TEXT NOT NULL,
+  at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',   -- pending | matched | not-matched | replaced
+  checked_at TEXT,
+  note TEXT
+);
+
+-- The line handles of a person's last my_record answer, so flag_error can
+-- take "C3" and mean the line the person saw.
+CREATE TABLE IF NOT EXISTS record_handle (
+  person_id INTEGER NOT NULL REFERENCES person(id),
+  handle TEXT NOT NULL,
+  kind TEXT NOT NULL,               -- identity | affiliation | coauthor | paper
+  ref TEXT NOT NULL,                -- JSON: the rows behind the line
+  at TEXT NOT NULL,
+  PRIMARY KEY (person_id, handle)
+);
+
+-- A faculty member's flag on a line of their own record.  It changes
+-- nothing until staff answer it, and the answer is a decision row.
+CREATE TABLE IF NOT EXISTS correction (
+  id INTEGER PRIMARY KEY,
+  person_id INTEGER NOT NULL REFERENCES person(id),
+  handle TEXT,
+  target_kind TEXT,                 -- identity | affiliation | coauthor | paper | NULL (something missing)
+  ref TEXT NOT NULL,                -- JSON, as record_handle.ref, or {"doi": ...}
+  reason TEXT NOT NULL,
+  at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open'       -- open | accepted | refused
+);
+
 CREATE TABLE IF NOT EXISTS audit_log (
   id INTEGER PRIMARY KEY,
   at TEXT NOT NULL,
@@ -318,7 +418,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
   tool TEXT NOT NULL,
   args TEXT NOT NULL,
   subject_person_id INTEGER,
-  outcome TEXT NOT NULL             -- answered | refused
+  outcome TEXT NOT NULL             -- answered | refused | declined
 );
 
 CREATE TRIGGER IF NOT EXISTS audit_log_no_update BEFORE UPDATE ON audit_log
