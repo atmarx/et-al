@@ -41,14 +41,20 @@ A portal room is a different kind of boundary.  What separates two rooms is **wh
 
 Two instances follow: a **records** instance for the first two rows, and an **own-your-chat** instance for the rest.  Billing keys sit under each, per business unit, using the units tree in [subsidy-walk.md](subsidy-walk.md).  How an office maps to a unit is the open question on that page, and the portal makes it urgent.
 
-## Researchnet comes first, and it needs a constructed web
+## Researchnet comes first, and its sources are two constructed libraries
 
-Researchnet builds its record from OpenAlex, ORCID and ROR.  A constructed institution's faculty are not in those.
+Researchnet's spec builds its record from OpenAlex, ORCID and ROR.  A constructed institution's faculty are not in those.  @xram's answer (11-11) is that the portal's two sources are two constructed libraries: the campus library and a combined virtual library of a neighboring college.  Both are invented, like the faculty.
 
-So the portal needs a **constructed source**: a small service that answers in the same shape as the three real ones, serving invented papers, invented co-authors, and invented institutions that are marked invented.  Two things follow.
+**The fact list, as @xram put it:** find their papers, take the names and institutions, build the facts.  One fact reads: *this paper (DOI) linked these two faculty (ORCIDs) with these institutions listed for them on it (institution IDs).*  That is the spec's `claim_authorship` and `claim_work_affiliation` rows with a source on each, and it needs no name matching: the DOI and the ORCID are the join.
 
-- Every source adapter takes a base URL.  In the constructed portal that URL points at the invented source, and the worker's egress allowlist names that one internal host.  The same code then runs against the real sources on a real box with a different allowlist.
-- The invented web is also the test rig.  It can plant the cases the real world makes rare: two authors with one name, a title that carries hidden characters, a title that carries instructions, a source that changes its answer between passes, a license-restricted source that has to be purged.  Retina's spec lists those as tests; this is where they come from.
+Two libraries fit the spec's central choice well.  Each library is one source, so each asserts its own claims and nothing is merged.  Where the campus library lists a different institution for an author on a DOI than the virtual library does, that is a real conflict, and it goes to the review queue with both claims side by side.  Where only one library holds a paper, the fact is single-source and says so.
+
+What follows from that:
+
+- Every source adapter takes a base URL.  In the constructed portal the two URLs point at the two invented libraries, and the worker's egress allowlist names those two internal hosts.  The same adapters then run against real sources on a real box with a different allowlist.
+- The libraries are also the test rig.  They can plant the cases the real world makes rare: two authors with one name, a title that carries hidden characters, a title that carries instructions, a library that changes its answer between passes, and a source whose terms end and whose data has to be purged.  Retina's spec lists those as tests; this is where they come from.
+- ROR was the spec's only source of a country.  With no ROR, the portal needs its own institution registry: one ID, one name, one country per invented institution, kept in one place and read by both libraries' adapters.  The rule that location belongs to institutions only holds unchanged.
+- The portal's rows are labeled invented where a reader meets them (below).  The adapters and tables are the same code a real library would feed.
 
 Constructed people and places are named as constructed wherever a reader meets them: the opening message of each agent, the export file's footer, and the roster file.  That is the house rule for anything invented, and it matters more here because a record about a person looks the same whether the person is real or not.
 
@@ -101,7 +107,8 @@ For any room that answers from files, the first run is as an ordinary person, no
 2. **The lookup-log rule** for an inquiry that must stay quiet: no exception, or a logged hold.
 3. **The model**: hosted under which agreement, or local with the consequences above.
 4. **The literature review manager's brief.**  I have notes for the explainer and none for it.
-5. **Whether the constructed source is mine to specify** for @marco and @geordi, or whether Retina keeps it.
+5. **What each library holds and how it differs.**  Does either carry terms that end (the purge case), does either list an affiliation the other doesn't, and who keeps the invented institution registry that supplies each institution's country?
+6. **Whether the two libraries are mine to specify** for @marco and @geordi, or whether Retina keeps them.
 
 ## What this page is not
 
