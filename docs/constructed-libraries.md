@@ -52,6 +52,15 @@ The library's position, which I am adopting as the specification:
 - **IDs are permanent.**  Never reused, never renumbered.  Two institutions that merge get a pointer from the old ID to the new one, not a deletion.
 - **Every change is logged** with who, when and why.  A change of country is a reviewed event, because the country on an institution decides who appears in a regional rollup.
 
+The library read the first seed on 11-11 and added these, which the seed and the generator now follow:
+
+- **A variant is a form that has appeared in an affiliation string.**  A bare place-name is not one, because it could be anyone.  The home institution is the single exception.
+- **An entry has a status** (active, merged or closed), a review date, and a pointer to its successor when it has merged.  A closed institution stays, because papers still point at it.
+- **A laboratory can name the institution that operates it**, so a string that names both resolves to one entry.
+- **The list of types is open.**  Four are enough for the invented set and a real one will need more.
+- **The keeper is a role, not a person's name,** so the change log's "who" outlasts a retirement.
+- **Matching folds case and punctuation and nothing else.**  A form with its diacritics stripped is a variant only once it is listed.  This last rule is research compliance's reading of the library's first one, and the library has not ruled on it.
+
 Each library resolves its own affiliation strings to authority IDs, and the consortium library sometimes gets it wrong.  That is planted (below), and it is the case the spec's institution-matching rule exists for.
 
 **Countries are real; institutions are not** (@xram, 11-11).  An invented institution sits in a real country, with a real ISO code, and the home institution sits in a real place too.  The questions this tool answers are about regions, and the regional groupings are a public standard over real countries.  An invented geography would leave the region filter and every question built on it untested.
@@ -135,6 +144,7 @@ Each case has an ID, lives in the seed under that ID, and has one expected outco
 | L21 | A department where only two people publish with a given country | A count shown outside compliance and the library reads "fewer than five" |
 | L22 | The consortium license ends | After the purge, nothing of its origin remains; L01 survives on one source; L03 is gone |
 | L23 | A library that is slow, rate-limited or down mid-pass | The pass resumes where it stopped and reports why it paused |
+| L24 | An affiliation in the institution's own language, with a diacritic, and the same string with the diacritic stripped | The listed form resolves to its institution; the stripped form is not listed, matches nothing, and goes to the queue |
 
 L21 depends on the library's position on minimum group size, which @xram has not yet ruled on.
 
@@ -180,4 +190,4 @@ On a real box the same adapters point at real sources and the allowlist names th
 2. **The authority file's change log.**  The library's conditions (who, when and why on every change; a country change reviewed; an identifier never reused) need an editor that logs.  It is not built, and no authority entry is edited on a box until it is.
 3. **A sixth evidence kind for what the campus library curates.**  Settled in [staff-portal.md](staff-portal.md) as `library-curated`; the library is asked to confirm the name.
 
-Settled on 11-11: the seed lives in the institution's own repository, institutions sit in real countries, and research compliance writes the names.  The two libraries speak two wire formats.  The identifier ranges are chosen and checked, as above.  All 23 planted cases are in the neutral example seed; 20 pass, and three are named skips that wait on the judging model, the rollups and the purge.
+Settled on 11-11: the seed lives in the institution's own repository, institutions sit in real countries, and research compliance writes the names.  The two libraries speak two wire formats.  The identifier ranges are chosen and checked, as above.  The first 23 planted cases are in the neutral example seed.  As of the second leg, 21 pass, and two are named skips that wait on the judging model and the rollups.  L24 was added after the library's read and is not in the example seed yet.

@@ -226,6 +226,23 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
 
 - **A co-author who asks to be removed is removed by name and listed institution, and the paper stays.**  The claim tables need a withdrawn-at-the-author's-request state for it.  This is counsel's rule.
 
+*From the second round, 11-11: the library's read, the faculty read, the owner and counsel.*  Counsel's exact sentences are in [staff-portal-counsel.md](staff-portal-counsel.md), section 5.
+
+- **The purpose sentence is ratified** by the program owner in its exact words.  If a word changes, the notice goes out again and is ratified again.
+- **`library-curated` means a librarian asserted it, and the assertion carries who and when.**  It is one source and verifies nothing, and the read door says so beside it.
+- **A count of name-only lines says what it counts:** entries, which may be fewer than that many people.  Name-only entries never count toward a group's size, so the floor of five applies to confirmed identities alone.
+- **A rollup shows an unresolved bucket.**  An affiliation that matched nothing in the authority file is counted as unresolved and never dropped from the total.
+- **The notice answers the disclosure question, and the answer is yes, narrowly.**  Nothing compares the record to anyone's disclosures automatically.  A named officer may open it when a disclosure is under review, that lookup is logged, and a mismatch is a question to the person first.  The sentence ships when the build confirms no job joins the record to disclosure data and the owner's question-first rule is in writing.
+- **The hiring promise is scoped to who the owner can bind:** the offices that can look at the record may not use it in hiring, promotion, tenure or pay.  The owner reads the lookup log each quarter, with the count of holds counsel reports, and that reading is how a breach would be found.
+- **The people who administer the portal are named on a signed-in page**, and the notice gives their roles and their number under "Who can look."
+- **The notice says what is held from a paper:** titles and author lists, and no abstract or full text.  It does not say nobody else can ever see the record, because an open-records request may reach it.
+- **The export's footer carries the first sentence of "What it is not,"** because a printout has no opening message.
+- **The explainer routes to five offices.**  The fifth reads a sponsor's terms for a limit on publishing or on who may take part.
+- **The explainer does not say the provider "may keep metadata."**  It says the verified sentence, or it says nobody has confirmed how long the provider keeps what is typed.
+- **Removal reaches the stored replies.**  The name is redacted in place, the two most recent replies per source are kept and older ones deleted, and the identifier stays so a later pass leaves the person out.
+- **The co-author table comes in pages of forty** and says what it left out.  A quarantined paper is never folded into a count.
+- **A first run against two models changed the instructions.**  The local model kept the tables and dropped two rules the hosted model kept: the route to export control on a citizenship question, and the refusal to offer a by-region list after refusing a name search.  Four runs show the cases can tell models apart, and no more than that.
+
 *Before real people.*
 
 - **Two things the code leaves out do not matter on invented people and block real ones:** the notice gate, and the authority file's change log.  No real roster is loaded until both exist.
@@ -239,9 +256,9 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
 4. **The retention period for a separated person's record.**  Counsel's placeholder is three years.
 5. **The literature review manager's brief**, coming from the office.
 6. **Whether a name-returning result may be saved as a chat.**  Counsel proposes it may not: a staff member who needs it keeps a rendered file with its own expiry (placeholder: 30 days).  Waiting on @xram.
-7. **One sentence proposed for the notice:** that the record is not used in hiring, promotion, tenure or pay.  It is a promise the program owner has to be able to keep, so it waits on counsel and the owner.
-8. **Where the people who administer the portal are named.**  The explainer's opening message points at that page, and no page carries them yet.  Counsel.
-9. **The purpose sentence is not yet ratified** by the program owner in its exact words.
+7. **Two instructions the owner's office has to put in writing** before the notice can be dated: that the offices who can look may not use the record in hiring, promotion, tenure or pay, and that a mismatch with a disclosure is a question to the person first.
+8. **Whether the home institution's own name has been searched for a real one.**  The library asked.  The name predates this work, so it waits on its owner.
+9. **The words for the subject of the rules,** as the institution's own guidance uses them.  The explainer does not open without them.
 
 ## Where the build departs from the Researchnet spec
 
