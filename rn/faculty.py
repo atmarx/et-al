@@ -48,6 +48,15 @@ ANSWER = {"record-is-wrong": "research compliance agreed the line is wrong, and 
           "sources-agree-with-the-record": "the libraries' records agree with the line as it stands",
           "not-enough-to-change-it": "there wasn't enough to change the line",
           "outside-what-the-record-holds": "what you flagged is outside what the record holds"}
+# A past answer, said back in a flag's history: short, and never claiming a
+# state the record may no longer be in.
+ONCE = {"record-is-wrong": "the line was wrong",
+        "sources-agree-with-the-record": "the libraries agreed with the line",
+        "not-enough-to-change-it": "there wasn't enough to change it",
+        "outside-what-the-record-holds": "it was outside what the record holds"}
+WITHDRAWN = {"decided-in-error": "it had been decided in error",
+             "new-evidence": "new evidence came in",
+             "asked-by-the-faculty-member": "you asked"}
 SHORT = 5          # lines per section in the overview
 PAGE = 25          # lines per page when a section is asked for
 ORCID = re.compile(r"^(\d{4})-(\d{4})-(\d{4})-(\d{3}[\dX])$")
@@ -266,19 +275,20 @@ def _flags(db, pid: int, office: str, link_base: str = "") -> list[str]:
         what = target_line(db, f["target_kind"], json.loads(f["ref"]), link_base, short=True)
         s = (f"F{f['id']} · you flagged {f['handle'] + ', ' if f['handle'] else ''}{what} ({f['reason']}) "
              f"on {_d(f['at'])}")
+        # An answer given and then withdrawn is never erased: the flag keeps
+        # its history (counsel, staff-portal-counsel.md section 5).
+        for w in db.execute("SELECT decision, reason, at, withdrawn_at, withdrawn_reason FROM decision WHERE "
+                            "item_kind='correction' AND item_id=? AND withdrawn_at IS NOT NULL ORDER BY id",
+                            (f["id"],)):
+            said = "accepted" if w["decision"] == "accept" else "refused"
+            s += (f" · research compliance {said} it on {_d(w['at'])} ({ONCE.get(w['reason'], w['reason'])}), "
+                  f"then withdrew that answer on {_d(w['withdrawn_at'])}"
+                  + (f" because {WITHDRAWN.get(w['withdrawn_reason'], w['withdrawn_reason'])}"
+                     if w["withdrawn_reason"] else "")
+                  + (", and the line is back in your record" if w["decision"] == "accept" else ""))
         if f["status"] == "open":
-            # An answer that was given and then withdrawn is still an answer
-            # the person was owed word of (counsel, on the fourth run).
-            w = db.execute("SELECT decision, at, withdrawn_at FROM decision WHERE item_kind='correction' AND "
-                           "item_id=? AND withdrawn_at IS NOT NULL ORDER BY id DESC LIMIT 1", (f["id"],)).fetchone()
-            if w:
-                said = "accepted" if w["decision"] == "accept" else "refused"
-                s += (f" · research compliance {said} it on {_d(w['at'])}, then withdrew that answer on "
-                      f"{_d(w['withdrawn_at'])}"
-                      + (", and the line is back in your record" if w["decision"] == "accept" else "")
-                      + "; it is waiting for a new answer")
-            else:
-                s += " · waiting for research compliance"
+            s += (" · waiting for a new answer" if " withdrew that answer " in s else
+                  " · waiting for research compliance")
         elif f["status"] == "withdrawn":
             s += " · you took it back"
         else:

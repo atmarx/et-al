@@ -362,9 +362,16 @@ def decide(db, actor: str, role: str, item: str, decision: str, reason: str,
             f"D{did}."), subject
 
 
-def withdraw_decision(db, actor: str, role: str, decision_id: str) -> tuple[str, int | None]:
+def withdraw_decision(db, actor: str, role: str, decision_id: str, reason: str = "") -> tuple[str, int | None]:
     if role != "compliance":
         raise Declined("Decisions are research compliance's to withdraw.")
+    reason = (reason or "").strip().lower()
+    if not reason:
+        # Asking for the list, as with decide: an answer, not a decline.
+        return "A withdrawal takes a decision's ID (D7) and one of these reasons: " + \
+            ", ".join(D.WITHDRAW_REASONS) + ".", None
+    if reason not in D.WITHDRAW_REASONS:
+        raise Declined("A withdrawal takes one of these reasons: " + ", ".join(D.WITHDRAW_REASONS) + ".")
     s = (decision_id or "").strip().upper().lstrip("D")
     if not s.isdigit():
         raise Declined(f"'{decision_id}' isn't a decision ID.  Decisions look like D7.")
@@ -380,15 +387,16 @@ def withdraw_decision(db, actor: str, role: str, decision_id: str) -> tuple[str,
     if d["item_kind"] == "identity":
         db.execute("UPDATE identity_proposal SET status='open' WHERE candidate_id=? AND status<>'open'",
                    (d["item_id"],))
-    db.execute("UPDATE decision SET withdrawn_at=?, withdrawn_by=? WHERE id=?", (D.now(), actor, d["id"]))
+    db.execute("UPDATE decision SET withdrawn_at=?, withdrawn_by=?, withdrawn_reason=? WHERE id=?",
+               (D.now(), actor, reason, d["id"]))
     item = f"{PREFIX[d['item_kind']]}{d['item_id']}"
     if d["item_kind"] == "correction":
         c = db.execute("SELECT person_id FROM correction WHERE id=?", (d["item_id"],)).fetchone()
         what = ("the line the acceptance took out is back in the record of " if restored else
                 "nothing in the record changed, as nothing had been applied, for ") + _who(db, c["person_id"])
-        return (f"Decision D{s} withdrawn.  {item} is open again and waits for a new answer, and {what}.  "
+        return (f"Decision D{s} withdrawn ({reason}).  {item} is open again and waits for a new answer, and {what}.  "
                 "The faculty member's flags show the answer was withdrawn."), c["person_id"]
-    return (f"Decision D{s} withdrawn.  {item} is open again, and what the decision added is gone; the "
+    return (f"Decision D{s} withdrawn ({reason}).  {item} is open again, and what the decision added is gone; the "
             "sources' own claims were never touched."), None
 
 

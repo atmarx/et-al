@@ -61,6 +61,10 @@ DECISIONS = {
 }
 PROPOSAL_REASONS = DECISIONS["identity"]["confirm"]
 
+# Why a decision was withdrawn.  A withdrawal is an answer too, and every
+# answer carries a reason (counsel, staff-portal-counsel.md section 5).
+WITHDRAW_REASONS = ("decided-in-error", "new-evidence", "asked-by-the-faculty-member")
+
 # What flag_error takes, by the kind of line it points at.  "Something
 # missing" points at no line, and names the paper by its DOI.
 FLAG_REASONS = {
@@ -313,7 +317,8 @@ CREATE TABLE IF NOT EXISTS decision (
   at TEXT NOT NULL,
   note TEXT,                        -- "some evidence since removed" after a purge
   withdrawn_at TEXT,
-  withdrawn_by TEXT
+  withdrawn_by TEXT,
+  withdrawn_reason TEXT             -- one of WITHDRAW_REASONS
 );
 
 CREATE TABLE IF NOT EXISTS review (

@@ -17,6 +17,8 @@
     python -m rn.cli hold place <email> <YYYY-MM-DD> --counsel WHO [--days N]
     python -m rn.cli hold renew|lift <handle> --counsel WHO [--days N]
     python -m rn.cli hold count             the owner's two numbers: active holds, oldest in days
+    python -m rn.cli lookups <from> <to>    the owner's quarterly read of the lookup log (YYYY-MM-DD,
+                                            to is exclusive); an entry under a hold reads "held"
                                             (a hold is counsel's written instruction, carried out by
                                             whoever runs this, who can't be the same person)
 
@@ -77,6 +79,9 @@ def main(argv=None) -> int:
     np_.add_argument("version", type=int)
     np_.add_argument("rest", nargs="*")
     np_.add_argument("--url", default="")
+    lp = sub.add_parser("lookups")
+    lp.add_argument("start")
+    lp.add_argument("end")
     hp = sub.add_parser("hold")
     hp.add_argument("action", choices=("place", "renew", "lift", "count"))
     hp.add_argument("rest", nargs="*")
@@ -88,6 +93,11 @@ def main(argv=None) -> int:
         from .fill import fill
         conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
         print(json.dumps(fill(conn, json.loads(Path(a.index).read_text())), indent=1, sort_keys=True))
+        return 0
+    if a.cmd == "lookups":
+        from .oversight import lookup_log
+        conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
+        print(lookup_log(conn, a.start, a.end))
         return 0
     if a.cmd in ("purge", "withdraw", "notice", "hold"):
         conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))

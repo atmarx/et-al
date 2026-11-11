@@ -140,10 +140,10 @@ def test_withdrawing_a_decision_restores_what_was_there(reviewed):
     said = reviewed.review.decide(H(OFFICER), item, "confirm", "matching-identifier")
     did = re.search(r"decision (D\d+)", said).group(1)
     assert reviewed.conn.execute("SELECT count(*) FROM claim_identifier").fetchone()[0] > before
-    assert "open again" in reviewed.review.withdraw_decision(H(OFFICER), did)
+    assert "open again" in reviewed.review.withdraw_decision(H(OFFICER), did, "decided-in-error")
     assert reviewed.conn.execute("SELECT count(*) FROM claim_identifier").fetchone()[0] == before
     assert item in reviewed.review.review_queue(H(OFFICER), "identity")
-    assert "already withdrawn" in reviewed.review.withdraw_decision(H(OFFICER), did)
+    assert "already withdrawn" in reviewed.review.withdraw_decision(H(OFFICER), did, "decided-in-error")
 
 
 def test_L04_resolves_as_both_true_and_a_bad_reason_lists_the_options(reviewed, index):

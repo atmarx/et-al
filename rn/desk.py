@@ -111,9 +111,9 @@ class Desk:
                           lambda c, who, role: review.decide(c, who, role, item, decision, reason,
                                                                              self.link_base))
 
-    def withdraw_decision(self, headers: dict, decision: str) -> str:
-        return self._call(headers, "withdraw_decision", {"decision": decision},
-                          lambda c, who, role: review.withdraw_decision(c, who, role, decision))
+    def withdraw_decision(self, headers: dict, decision: str, reason: str = "") -> str:
+        return self._call(headers, "withdraw_decision", {"decision": decision, "reason": reason},
+                          lambda c, who, role: review.withdraw_decision(c, who, role, decision, reason))
 
     def withdraw_proposal(self, headers: dict, item: str) -> str:
         return self._call(headers, "withdraw_proposal", {"item": item},
@@ -242,11 +242,13 @@ def build_mcp(desk: Desk):
             return run(desk.decide, item, decision, reason)
 
         @mcp.tool
-        def withdraw_decision(decision: str) -> str:
-            """Undo one decision by its ID (D7).  The item reopens and what the
-            decision added is removed; the sources' own claims were never
-            changed."""
-            return run(desk.withdraw_decision, decision)
+        def withdraw_decision(decision: str, reason: str = "") -> str:
+            """Undo one decision by its ID (D7), with a reason from a fixed
+            list; call it with no reason to see the list.  The item reopens,
+            what the decision did is undone, and the sources' own claims were
+            never changed.  A faculty member whose correction it answered
+            sees the withdrawal, its date and its reason."""
+            return run(desk.withdraw_decision, decision, reason)
 
         @mcp.tool
         def propose_match(item: str, reason: str) -> str:

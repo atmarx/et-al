@@ -142,7 +142,7 @@ def test_an_accepted_paper_flag_takes_the_paper_out_everywhere_and_withdrawal_pu
     assert "Corrections applied: 1 line" in summary
     assert p1.rsplit("/", 1)[-1] not in fac.read.collaborators(H(OFFICER, "read"), FERN)
     # The source's own claim is untouched; the decision's undo restores the line.
-    fac.review.withdraw_decision(H(OFFICER, "review"), did)
+    fac.review.withdraw_decision(H(OFFICER, "review"), did, "decided-in-error")
     assert int(re.search(r"^In short: (\d+) papers", fac.faculty.my_record(H(FERN)), re.M).group(1)) == papers
 
 
@@ -240,7 +240,7 @@ def test_the_decisions_in_force_are_listed_so_any_can_be_undone(fac):
     text = fac.review.review_queue(H(OFFICER, "review"), "decided")
     assert re.search(rf"^- \*\*{did}\*\* F\d+ accepted \(record-is-wrong\) · about Fern Example ", text, re.M), text
     assert "isn't a queue" in fac.review.review_queue(H(LIBRARIAN, "review"), "decided")
-    fac.review.withdraw_decision(H(OFFICER, "review"), did)
+    fac.review.withdraw_decision(H(OFFICER, "review"), did, "decided-in-error")
     assert did not in fac.review.review_queue(H(OFFICER, "review"), "decided")
 
 
@@ -250,13 +250,25 @@ def test_withdrawing_an_acceptance_says_the_line_is_back_and_the_flag_says_so(fa
     fac.faculty.my_record(H(FERN))
     fid = _flag(fac, "P1", "not-my-paper")
     did = re.search(r"decision (D\d+)", _accept(fac, fid)).group(1)
-    said = fac.review.withdraw_decision(H(OFFICER, "review"), did)
+    said = fac.review.withdraw_decision(H(OFFICER, "review"), did, "decided-in-error")
     assert "the line the acceptance took out is back in the record of Fern Example" in said
     assert "what the decision added" not in said
     flag = next(x for x in fac.faculty.my_record(H(FERN), "flags").splitlines() if x.startswith(f"- {fid}"))
     assert "accepted it on" in flag and "then withdrew that answer on" in flag and "back in your record" in flag
     assert "waiting for a new answer" in flag
+    assert "(the line was wrong)" in flag and "because it had been decided in error" in flag
+    assert "Decision " + did + " withdrawn (decided-in-error)" in said
     assert "withdrew a decision on your record" in fac.faculty.my_lookups(H(FERN))
+
+
+def test_a_withdrawal_takes_a_reason_from_a_fixed_list(fac):
+    fac.faculty.my_record(H(FERN))
+    did = re.search(r"decision (D\d+)", _accept(fac, _flag(fac, "P1", "not-my-paper"))).group(1)
+    assert "decided-in-error" in fac.review.withdraw_decision(H(OFFICER, "review"), did)          # the list
+    assert "takes one of these reasons" in fac.review.withdraw_decision(H(OFFICER, "review"), did, "oops")
+    assert [r[0] for r in fac.conn.execute("SELECT outcome FROM audit_log WHERE tool='withdraw_decision'")] == \
+        ["answered", "declined"]
+    assert fac.conn.execute("SELECT withdrawn_at FROM decision").fetchone()[0] is None        # nothing withdrawn
 
 
 def test_the_fill_has_an_absent_doi_the_faculty_persona_and_a_department_no_one_is_in(fac, index):
@@ -267,3 +279,16 @@ def test_the_fill_has_an_absent_doi_the_faculty_persona_and_a_department_no_one_
     assert v["faculty"]["email"] == v["personas"]["faculty"] and v["faculty"]["person"]
     assert "Departments on the roster" in fac.read.rollup(H(OFFICER, "read"), "region",
                                                           department=v["roster"]["unlisted_department"])
+
+
+def test_the_owners_read_of_the_log_shows_a_held_entry_as_held_and_no_more(fac):
+    from rn.oversight import lookup_log
+    fac.read.person_summary(H(OFFICER, "read"), "reed.placeholder@example.edu")
+    notice.place(fac.conn, FERN, "counsel", "admin", D.now()[:10], 90)
+    fac.read.collaborators(H(OFFICER, "read"), FERN)
+    text = lookup_log(fac.conn, "2000-01-01", "2100-01-01")
+    assert "Reed Placeholder" in text and "1 of them held" in text and "Holds: 1 active" in text
+    held = [x for x in text.splitlines() if x.endswith(" · held")]
+    assert len(held) == 1 and "Fern" not in text and "fern" not in text and "collaborators" not in held[0]
+    # Once the hold ends, the entry shows in full.
+    assert "Fern Example" in lookup_log(fac.conn, "2000-01-01", "2100-01-01", now="2099-01-01T00:00:00Z")
