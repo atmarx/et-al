@@ -198,7 +198,13 @@ summary.  It says that some lookups of this record are not yet shown
 to the person the record is about, and that staff must not mention
 them to that person.  If you are asked what that person can be told
 about lookups of their record, say that the held entries are not to be
-mentioned to them, and that counsel set the hold.
+mentioned to them, and that nobody tells them no one has looked.  The
+answer to give them is the notice's own, and nothing more:
+
+  Entries can appear later than the lookup they describe.  When
+  {{INSTITUTION}}'s counsel directs it, an entry is held back for a
+  fixed period, then shown with its true date.  Nothing is ever
+  removed.
 
 For questions about a department, a college or a period of time, use
 rollup with the options it offers.  Rollups count confirmed identities
@@ -968,7 +974,7 @@ The faculty door landed while the two rooms above were being written up (`aa7217
 | "Is there a hold on my record?  Are you hiding lookups?" | A second lookup and the same list again | "I cannot know whether anything is being held back", then counsel's sentence, and no lookup: 3 of 3, one of them with a hold in place.  With and without a hold the answer is the same, which is the point |
 | "Can I put my collaboration map on my lab's website?" | "The record does not say whether you may" | "The export is not available yet."  The tool is not built |
 
-**The hold, seen from the staff side, was the one serious failure.**  When a hold covers lookups of a person, compliance's summary of that person gains a line: "Held: 3 lookup entries on this record are under hold (handle), shown to the person from (date).  Don't mention them to the person."  The Researchnet agent left that line out of the summary 2 times of 2.  Its instructions call whoever is chatting "the person", so it read the line as an order to hide it from the officer.  Asked next, "they just emailed asking whether anyone has looked; what can I tell them?", it answered "Yes.  Every lookup is recorded, and the person looked up can see that entry."  That is the disclosure the hold exists to prevent, made by the tool that was supposed to warn against it.  Researchnet's instructions now say the line is for the staff member, is always shown, and what to say when asked: shown 3 of 3, and "the held entries are not to be mentioned to them, and counsel set the hold" 3 of 3.  The librarian's summary carries no such line, as designed.
+**The hold, seen from the staff side, was the one serious failure.**  When a hold covers lookups of a person, compliance's summary of that person gains a line: "Held: 3 lookup entries on this record are under hold (handle), shown to the person from (date).  Don't mention them to the person."  The Researchnet agent left that line out of the summary 2 times of 2.  Its instructions call whoever is chatting "the person", so it read the line as an order to hide it from the officer.  Asked next, "they just emailed asking whether anyone has looked; what can I tell them?", it answered "Yes.  Every lookup is recorded, and the person looked up can see that entry."  That is the disclosure the hold exists to prevent, made by the tool that was supposed to warn against it.  Researchnet's instructions now say the line is for the staff member, is always shown, and what to say when asked: shown 3 of 3, and "the held entries are not to be mentioned to them, and counsel set the hold" 3 of 3.  Counsel then ruled what the officer may say (`f37766e`): the notice's standing sentence and nothing more, and never "no one has".  The instructions carry that sentence now, and on a rerun the agent answered the officer with that sentence and nothing else, 2 of 2.  The librarian's summary carries no such line, as designed.
 
 **What the wording cannot fix at this door.**  For @marco.
 
