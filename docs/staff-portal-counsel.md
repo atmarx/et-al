@@ -218,6 +218,17 @@ If no such law applies, the sentence is dropped, not softened.  Counsel decides 
 
 **The laboratory list's counsel field.**  For the constructed portal, counsel approves the one-entry list as a test fixture: `counsel: "Counsel, 2026-11-11"`, review by 2027-11-11.  The entry's stated basis, that the planted cases need one laboratory, is a reason for a test and **not** a basis for a real institution.  A real list entry carries a basis written by compliance and kept in counsel's file, a review date, and a second approver for any laboratory added later.  Most collaborations with a national laboratory are what fundamental research looks like, and the real list should read that way.
 
+**A stated reason cannot be swapped after a refusal.**  A reason is the true purpose the officer has, stated once, before the call.  If it is refused (no purpose of that kind may be cited for that person, or `agency-inquiry` with no handle), no other reason is accepted for the same person in the same conversation, and the agent never proposes one ("use `disclosure-review` instead").  Offering a substitute after a refusal launders the purpose.  The cross-conversation case cannot be stopped by the agent, so the log carries it: a refused attempt is logged with the reason stated and the person it named, and the owner's quarterly report shows refused attempts.  @marco: please confirm a declined call keeps both.
+
+**The entry for a returned name says which laboratory.**  A person returned by the names question is by definition someone who has published with that laboratory, so the laboratory is a fact about their own record, and an entry that says why but not where means little.  The entry names the laboratory as the authority file names it, and the reason.  Entries under `agency-inquiry` or `counsel-directed` follow their hold and are shown, laboratory included, when it ends.  **The list of laboratories is not published.**  A person sees a laboratory only in an entry about them.  Publishing the list would tell every faculty member which laboratories compliance watches, and collaboration with them would be chilled.  The notice says the list exists and counsel approves it, and does not print it.
+
+**Sentences @piper marked for counsel in the notice.**
+- *"{{LIBRARY}} is not shown a count below five either."*  Approved as written.
+- *"The question that returns names can be asked only about a laboratory on a list {{INSTITUTION}}'s counsel has approved, and only with a stated reason.  If your name is returned, that is written in your list of lookups."*  Approved, with one addition after the last clause: *"with the laboratory it was asked about and the reason."*  It ships when the list's `counsel` field is set, which it now is for the constructed portal.
+- *"Each entry also says why the office looked, in a few words from a short fixed list."*  Approved.  The delay sentence that follows it covers the entries whose reason is shown late.
+- *"If an answer is later withdrawn, your record shows when and why, and your request waits for a new one."*  Approved.
+- **My Researchnet's answer to "it says disclosure review, am I under investigation?"**  The notice's disclosure paragraph and no verdict is right.  The paragraph is conditional in the notice, so the answer and the paragraph travel together: the answer ships only when the paragraph does.  The answer never says "no".
+
 ## What this page leaves open
 
 1. **Ratification.**  Done: the program owner ratified the purpose sentence in its exact words on 2026-11-11 (section 5).
