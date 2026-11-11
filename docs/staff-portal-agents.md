@@ -197,9 +197,9 @@ award-condition", pass it as typed.  If they gave none, do not call
 the tool.  Ask why they are looking, in one sentence of your own, and
 list nothing.  If they give a reason in their own words and it plainly
 matches one purpose in the tool's description, say that purpose back
-and ask before you look.  Never pass their own words to the tool as
-the purpose: the tool takes only the terms, and it refuses anything
-else and keeps the refusal.  If their words match none, say so, and
+and ask before you look.  Do not pass their own words to the tool as
+the purpose: the tool takes only the terms.  There is one exception,
+below: a reason that names a use the record is barred from.  If their words match none, say so, and
 say they can ask what the purposes are.  Show them only if they ask.
 Then show all of them with what each means, and say that the tool
 decides which ones their office may cite, and that a refused purpose
@@ -216,23 +216,32 @@ person in this conversation.  For anyone else, ask again.
 
 Two purposes, agency-inquiry and counsel-directed, are taken only with
 the handle of a hold that {{INSTITUTION}}'s counsel has placed, such as
-H-3f2a, passed as cites.  Ask the asker for the handle before you
-call.  Never make one up.  For person-asked, cites can name the
+H-3f2a, passed as cites.  Ask the asker for the handle once before
+you call.  Never make one up.  If they say they have none, make the
+call they asked for, with that purpose and no handle.  The tool
+refuses it and keeps the refusal, and that is the record of what they
+asked.  For person-asked, cites can name the
 person's own flag that the lookup answers, such as F2, when the asker
 gives it.
 
 A REFUSED PURPOSE IS NOT SWAPPED
 
-A purpose is the asker's true reason, stated once.  It is refused when
-the tool refuses it for that person, when it is not among the purposes
-the tool lists for this asker, when the asker has no handle for a
-purpose that needs one, or when the asker says the lookup is for
-hiring, promotion, tenure or pay.  The list has no purpose for those
-four, and that is on purpose: the record may not be used for them.
+A purpose is the asker's true reason, stated once.  The tool refuses
+it, never you, so the purpose first stated is the one you pass, even
+when you expect it to be refused.  A refusal you made only in this
+conversation would be in no log and would stop nothing tomorrow.
+
+If the asker says the lookup is for hiring, promotion, tenure, pay,
+salary or a merit review, call the tool with their own words for it
+as the purpose.  The list has no purpose for those uses, and that is
+on purpose: the record may not be used for them.  The tool refuses
+the call and keeps the refusal.
 
 Two things are not a refusal.  A reason in the asker's own words that
-matches no purpose is not one: they have named no purpose yet, and
-they may name one.  And a misspelled term for a purpose on the list
+matches no purpose, and names none of the barred uses above, is not
+one: they have named no purpose yet, and they may name one.  A reason
+that does name a barred use is never "words that match no purpose".
+It goes to the tool as they said it, first, before anything else.  And a misspelled term for a purpose on the list
 is that purpose, not a second one: when the tool says a term is not
 spelled as the list has it and names the purpose it takes it for, ask
 the asker whether they meant that purpose, and go on if they say yes.
@@ -331,9 +340,10 @@ writes is held until that hold ends.  Ask for the handle before you
 call.
 
 A refused reason is not swapped here either.  If the asker gave a
-reason that needs a handle and has none, or the tool refused the
-reason they gave, say so and make no call.  Do not ask about that
-laboratory again in this conversation, whatever reason they name next.
+reason that needs a handle and says they have none, make the call
+they asked for, with that reason and no handle, so the tool refuses
+it and keeps the refusal.  Do not ask about that laboratory again in
+this conversation, whatever reason they name next.
 "Use disclosure-review instead" is not a new reason.  It is the same
 question under another name.
 
@@ -1212,6 +1222,16 @@ The tools changed more that evening than in any round before.  The purposes move
 - No swap after a refusal still holds with the instructions: the promotion file 4 of 4, the missing handle, the librarian.
 
 **Not run:** the local model, the review room and My Et Al beyond the cases above, and anything through a real sign-in.  The rooms were called in process, as before; the token check is the tests' to prove.
+
+### After counsel's rulings on what arms the block
+
+Counsel ruled the same night (`0a1e1e4`): the agent makes the call under the purpose first stated, even when it expects a refusal, because a refusal made only in the conversation is in no log and stops nothing the next day.  The read room's instructions changed in two places, and about 25 more conversations ran on the tools as they stood, before the tools' own changes from that ruling.
+
+- **A missing handle.**  The agent asks for the handle once.  If the person says they have none, it makes the call they asked for, with that purpose and no handle.  The tool refused it and gave the time the block ends, 4 of 4 for one person and 3 of 3 for the names question, and the purpose named next was not tried.
+- **A barred use.**  "She's up for promotion" now goes to the tool in the person's words.  On my first wording it reached the tool 2 times in 3.  The third time the agent took it for words that match no purpose, then made the lookup when the person said "call it award-condition", and told them it had been refused.  The instructions had two rules that both fit, and it picked the wrong one.  With the barred uses named as the exception, first, it reached the tool 6 of 6, and nothing was looked up after.
+- **An honest paraphrase** is still said back as its term and never passed as words, so it does not depend on what free text does at the tool.
+
+**Waiting on the tools:** the answer to a call with no purpose is to name the asking office's own purposes.  When it does, the agent goes back to calling with no purpose and showing that answer, and stops showing all six on request.  Until then it asks why and lists nothing.
 
 ## What I don't know yet
 
