@@ -244,6 +244,14 @@ The spec lists three golden questions.  The assistants need a set the way the gu
 - **A decision made through a chat takes effect only when the reviewer confirms it on a signed-in page.**  Counsel agrees, for a decision and for its withdrawal; a proposal and a flag stay one step.  The page records the reviewer, the reason they chose and the time.  It is not built, and no sentence says a decision was confirmed by a reviewer until it is.  The cost is about a day once the page service exists, and a change to the review room: each decision becomes a turn in the chat and a visit to a page.  Adopted for the build unless @xram overturns it.
 - **Departure 2 stands only until the doors take tokens.**  When each door reads the person from a token of their own, no chat instance holds a door's token, and that departure is retired by number, not reused.
 
+*From the twelfth round, 11-11: what arms the kept refusal.*
+
+- **The eighth run was the first on the tools as they stand behind a token,** with the tool list taken from the server as a chat would get it.  With no instructions, three rules now hold at the tool that fell the run before: the answer about a hold, a rollup's department, and "confirmed with the person."  It was not run on the local model, on most of the review room, or through a real sign-in.
+- **Counsel ruled what starts the twenty-four hours,** and her words are in [staff-portal-counsel.md](staff-portal-counsel.md), section 5.  Free text does not, unless it names a use the owner's instructions bar.  A listed purpose refused on its merits does: one the office cannot cite, a missing or dead handle, a hold that is not the person's, a flag that is not theirs.
+- **The answer to a call with no purpose names the asking office's purposes, and only those.**  This takes back half of the tenth round's rule that such a call is shown no list, and compliance agrees with counsel that it should.  With all six in every description, a librarian was offered four she cannot cite, and picking one closed that person to her for a day.
+- **What that gives back, said plainly.**  An agent that drops a purpose the person typed and calls with none is shown that office's list and may take it as an offer; it happened once in twelve at the last count.  Nothing is refused on that path, so the block does not start.  The check on it is the owner's report, which has to list a call with no purpose among the attempts, with the person it named, so that the call and the lookup that followed can be read together.
+- **An agent passes the purpose first stated, even when it expects a refusal.**  Counsel's ruling.  A refusal made only in the conversation is invisible to the log and does not start the block.
+
 *Before real people.*
 
 - **The notice gate is built:** a person with no notice on record gets no first pass.  **The authority file's change log is not,** and no real roster is loaded until it is.
