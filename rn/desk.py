@@ -109,12 +109,21 @@ class Desk:
 
     def rollup(self, headers: dict, group_by: str, department: str = "", college: str = "",
                institution: str = "", place: str = "", from_year: int | None = None,
-               to_year: int | None = None, offset: int = 0) -> str:
+               to_year: int | None = None, offset: int = 0, everyone: bool = False) -> str:
         args = {"group_by": group_by, "department": department, "college": college, "institution": institution,
-                "place": place, "from_year": from_year, "to_year": to_year, "offset": offset}
-        return self._call(headers, "rollup", args,
-                          lambda c, who, role: rollup.rollup(c, group_by, department, college, institution, place,
-                                                             from_year, to_year, offset, role, self.constructed))
+                "place": place, "from_year": from_year, "to_year": to_year, "offset": offset, "everyone": everyone}
+
+        def run(c, who, role):
+            # A rollup says whose papers it counts.  Left open, "how many in
+            # History…" came back as the whole roster's count, 2 of 3
+            # (Piper's seventh run), so the scope is asked for, never assumed.
+            if not (department or "").strip() and not (college or "").strip() and not everyone:
+                raise review.Declined("A rollup says whose papers it counts: a department, a college, or everyone "
+                                      "on the roster.  Nothing was counted.  If the question names a department "
+                                      "or college, pass it; if it means the whole roster, say everyone.")
+            return rollup.rollup(c, group_by, department, college, institution, place, from_year, to_year, offset,
+                                 role, self.constructed)
+        return self._call(headers, "rollup", args, run)
 
     def who_published_with(self, headers: dict, laboratory: str, reason: str = "",
                            from_year: int | None = None, to_year: int | None = None, cites: str = "") -> str:
@@ -126,8 +135,9 @@ class Desk:
                 raise review.Declined("Only research compliance can ask a question that returns names.  "
                                       "Counts by institution are in `rollup`.")
             if not (reason or "").strip():
-                return ("This question takes a laboratory from the list counsel signs and one of these reasons: "
-                        + ", ".join(purpose.allowed(role, self.disclosure_role, names=True)) + "."), None
+                return ("This question takes a laboratory from the list counsel signs and the asker's reason, "
+                        "as they gave it.  Nothing was asked.  Ask them why, and pass their words; this tool "
+                        "doesn't offer one."), None
             why, held = purpose.check(c, role, reason, cites, None, self.disclosure_role, names=True)
             text, people = rollup.who_published_with(c, laboratory, why, from_year, to_year, self.link_base,
                                                      self.constructed, held)
@@ -233,13 +243,14 @@ def build_mcp(desk: Desk):
             """One roster member: identity status, affiliations, how many papers
             each library holds, co-author count, what is waiting on a person,
             and how old the record is.  `person` is their email or full name.
-            `purpose` is why you are looking, from a fixed list (call it with
-            none to see yours); the person sees it beside the lookup.  Pass
+            `purpose` is why the asker is looking, from a fixed list the
+            office knows; the person sees it beside the lookup.  Pass
             the purpose the asker gave, as they gave it, even one you think
             they can't cite: the tool decides, and a refusal is logged.
-            `cites` is the hold handle counsel gave you (H-...) for
+            `cites` is the handle of the hold counsel gave you, for
             agency-inquiry or counsel-directed, or for person-asked the
-            person's flag it answers (F2)."""
+            handle of the person's flag it answers, as given to you; never
+            one from an example."""
             return run(desk.person_summary, person, purpose, cites)
 
         @mcp.tool
@@ -267,21 +278,24 @@ def build_mcp(desk: Desk):
         @mcp.tool
         def rollup(group_by: str, department: str = "", college: str = "", institution: str = "",
                    place: str = "", from_year: int | None = None, to_year: int | None = None,
-                   offset: int = 0) -> str:
+                   offset: int = 0, everyone: bool = False) -> str:
             """Counts across the roster: shared papers, faculty involved and
             distinct partner institutions, grouped by one of institution,
             country, region, department, college, year or journal.  Filters:
             department or college (the roster's), a partner `institution`
             (authorized name, variant or ID), `place` (region, sub-region or
             two-letter country code; the institution's, never a person's),
-            and years.  Counts only faculty with a confirmed identity and says
+            and years.  Every call states whose papers it counts: a
+            `department`, a `college`, or `everyone` on the roster; a call
+            with none counts nothing.  Counts only faculty with a confirmed
+            identity and says
             how many aren't confirmed.  A partner affiliation that matched
             nothing is counted as unresolved, never dropped.  A count the
             answer holds back stays held back: relay it in the tool's words
             and never work it out from other answers.  Names are never
             returned."""
             return run(desk.rollup, group_by, department, college, institution, place, from_year, to_year,
-                       offset)
+                       offset, everyone)
 
         @mcp.tool
         def who_published_with(laboratory: str, reason: str = "", from_year: int | None = None,
@@ -291,8 +305,8 @@ def build_mcp(desk: Desk):
             laboratory on the list counsel signs, each of them logged as
             looked up.  A question about one person is `collaborators` with
             `institution`, never this.  It takes a reason from a fixed list
-            (call it with no reason to see the list; pass the reason the
-            asker gave, as they gave it, and the tool decides), and each person
+            (pass the reason the asker gave, as they gave it, and the tool
+            decides), and each person
             returned sees the lookup and the reason.  agency-inquiry and
             counsel-directed take the handle of a hold counsel placed in
             `cites`, and every entry is held until it ends.  A laboratory not
@@ -406,7 +420,7 @@ def build_mcp(desk: Desk):
 
         @mcp.tool
         def withdraw_flag(flag: str) -> str:
-            """Take back one of the asker's own flags (F2) while it still waits
+            """Take back one of the asker's own flags, by its handle, while it still waits
             for an answer."""
             return run(desk.withdraw_flag, flag)
 

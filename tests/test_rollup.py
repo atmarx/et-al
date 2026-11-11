@@ -55,9 +55,12 @@ def test_a_rollup_asks_from_fixed_options(passed):
 
 
 def test_the_read_door_serves_it_and_logs_it(reviewed):
-    text = reviewed.read.rollup(H(OFFICER, "read"), "region")
+    said = reviewed.read.rollup(H(OFFICER, "read"), "region")
+    assert "Nothing was counted" in said and "everyone" in said        # the scope is asked for, never assumed
+    text = reviewed.read.rollup(H(OFFICER, "read"), "region", everyone=True)
     assert text.startswith("Rollup by region.")
-    assert reviewed.conn.execute("SELECT outcome FROM audit_log WHERE tool='rollup'").fetchone()[0] == "answered"
+    assert reviewed.conn.execute("SELECT outcome FROM audit_log WHERE tool='rollup' ORDER BY id DESC").fetchone()[0] \
+        == "answered"
 
 
 def test_the_unresolved_line_is_held_with_a_held_total(passed):

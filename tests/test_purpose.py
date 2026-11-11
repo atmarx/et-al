@@ -20,7 +20,7 @@ REED = "reed.placeholder@example.edu"
 
 def test_a_lookup_states_a_purpose_from_the_list_and_nothing_else(fac):
     said = fac.read.person_summary(H(OFFICER, "read"), FERN)
-    assert "states its purpose" in said and "person-asked" in said
+    assert "states the asker's purpose" in said and "person-asked" not in said
     assert "isn't a purpose on the list" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="hiring")
     # Neither refusal looked at the record, and both are logged as declined.
     assert not fac.conn.execute("SELECT 1 FROM audit_log WHERE tool='person_summary' AND outcome='answered'").fetchone()
@@ -82,7 +82,7 @@ def test_the_person_sees_the_purpose_and_the_flag_it_answers(fac):
 
 def test_the_names_question_takes_the_first_four_and_a_hold_holds_every_name(fac):
     load_laboratories(fac.conn, {**LIST, "counsel": "Counsel, 2026-11-11"}, "test")
-    assert "person-asked" not in fac.read.who_published_with(H(OFFICER, "read"), LAB)      # the list: four
+    assert "person-asked" not in fac.read.who_published_with(H(OFFICER, "read"), LAB)      # no list at all
     said = fac.read.who_published_with(H(OFFICER, "read"), LAB, "person-asked")
     assert "doesn't take person-asked" in said and "award-condition" not in said    # no offer after a refusal
     assert "taken only with the handle" in fac.read.who_published_with(H(OFFICER, "read"), LAB, "counsel-directed")

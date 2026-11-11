@@ -539,7 +539,7 @@ def withdraw_flag(db, email: str, flag: str, office: str = "research compliance"
     f = db.execute("SELECT * FROM correction WHERE id=? AND person_id=?", (int(s), pid)).fetchone() \
         if s.isdigit() else None
     if f is None:
-        raise Declined(f"You have no flag {flag}.  Your flags are listed in your record, as F1, F2 and so on.")
+        raise Declined(f"You have no flag {flag}.  Your flags are listed in your record, each with its handle.")
     if f["status"] != "open":
         raise Declined(f"F{f['id']} was already {f['status']}, so it can't be taken back.  To ask about the "
                        f"answer, contact {office}.")

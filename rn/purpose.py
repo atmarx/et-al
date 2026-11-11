@@ -17,7 +17,7 @@ Counsel's three conditions, as built:
     the disclosure officer; the library only `correction-or-identity-work`
     and `person-asked`; the names question only the first four.
 
-`person-asked` may name the person's flag it answers (F2), so the owner can
+`person-asked` may name the person's flag it answers, so the owner can
 read first the ones that name none.
 """
 
@@ -50,18 +50,14 @@ def allowed(role: str, disclosure_role: str = "compliance", names: bool = False)
     return pool
 
 
-# What each purpose means, for the officer choosing one.  Bare terms were
-# misread: "person-asked" read as "the asker asked" (Piper's fifth run).
+# What each purpose means, for the notice and the training an officer reads.
+# The tool no longer lists them (Piper's seventh run); kept as the one gloss.
 MEANS = {"disclosure-review": "a review of a disclosure",
          "agency-inquiry": "an inquiry from a funding or government agency; needs a hold's handle",
          "award-condition": "checking a condition of an award",
          "counsel-directed": "the institution's counsel directed it; needs a hold's handle",
          "correction-or-identity-work": "correcting the record or confirming who someone is",
          "person-asked": "the person being looked up asked for it themselves, not you or a colleague"}
-
-
-def _list(pool) -> str:
-    return "; ".join(f"{p} ({MEANS[p]})" for p in pool)
 
 
 def _ending(names: bool) -> str:
@@ -90,8 +86,12 @@ def _check(db, role, purpose, cites, person_id, disclosure_role, names):
     p = (purpose or "").strip().lower()
     c = (cites or "").strip()
     if not p:
-        raise Declined("Every lookup of a person states its purpose, from this list: " + _list(pool) + ".  "
-                       "There is no other.  Ask again with one.")
+        # No list here either: an agent shown the office's purposes offered
+        # them in place of the one typed (Piper's sixth and seventh runs;
+        # Esmerelda's conditional).  The asker states it; the tool decides.
+        raise Declined("Every lookup of a person states the asker's purpose, as they gave it.  Nothing was "
+                       "looked up.  Ask them why they are looking, and pass their words; this tool doesn't "
+                       "offer one.")
     if p not in PURPOSES:
         # A misspelling is the same reason, so it is named, alone; a different
         # word gets no list, which after a refusal reads as an offer (counsel,
@@ -113,7 +113,7 @@ def _check(db, role, purpose, cites, person_id, disclosure_role, names):
         raise Declined(f"{p} can be cited only by {who}, and no other purpose stands in for it.  {_ending(names)}")
     if p in UNDER_HOLD:
         if not c:
-            raise Declined(f"{p} is taken only with the handle of a hold counsel has placed (H-...), and "
+            raise Declined(f"{p} is taken only with the handle of a hold counsel has placed, and "
                            "counsel issues it.  Without one, this lookup can't be made for this person in "
                            "this conversation.")
         h = db.execute("SELECT * FROM lookup_hold WHERE handle=?", (c,)).fetchone()
@@ -127,8 +127,8 @@ def _check(db, role, purpose, cites, person_id, disclosure_role, names):
         f = (db.execute("SELECT id FROM correction WHERE id=? AND person_id=?", (int(s), person_id)).fetchone()
              if s.isdigit() and person_id is not None else None)
         if f is None:
-            raise Declined(f"{c} isn't one of this person's flags.  Name the flag the lookup answers (F2), "
-                           "or leave it empty.")
+            raise Declined(f"{c} isn't one of this person's flags.  Name the flag the lookup answers as the "
+                           "person's own record lists it, or leave it empty.")
         return p, f"F{f['id']}"
     if c:
         raise Declined(f"{p} cites nothing.  Only person-asked names a flag, and only "

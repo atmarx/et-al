@@ -47,9 +47,9 @@ class Declined(NotFound):
 def parse_item(item: str) -> tuple[str, int]:
     s = (item or "").strip().upper()
     if len(s) < 2 or s[0] not in KIND or not s[1:].isdigit():
-        raise Declined(f"'{item}' isn't an item ID.  Items look like I4 (identity), C2 (conflict), "
-                       "Q3 (quarantined record), K1 (institution check) or F2 (a faculty member's "
-                       "correction); review_queue lists them.")
+        raise Declined(f"'{item}' isn't an item ID.  An item ID is a letter and a number, as review_queue "
+                       "lists it: I for identity, C for a conflict, Q for a quarantined record, K for an "
+                       "institution check, F for a faculty member's correction.")
     return KIND[s[0]], int(s[1:])
 
 

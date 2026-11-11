@@ -22,7 +22,7 @@ def test_with_no_counsel_on_the_list_it_answers_for_no_laboratory(reviewed):
 
 def test_compliance_gets_names_and_each_name_is_a_logged_lookup_of_that_person(reviewed):
     load_laboratories(reviewed.conn, {**LIST, "counsel": "General Counsel, 2026-11-12"}, "test")
-    assert "disclosure-review" in reviewed.read.who_published_with(H(OFFICER, "read"), LAB)       # the list
+    assert "doesn't offer one" in reviewed.read.who_published_with(H(OFFICER, "read"), LAB)       # no list
     said = reviewed.read.who_published_with(H(OFFICER, "read"), LAB, "disclosure-review")
     names = [x for x in said.splitlines() if x.startswith("- ")]
     assert names and "General Counsel, 2026-11-12" in said

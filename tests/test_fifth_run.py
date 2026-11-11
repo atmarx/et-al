@@ -43,9 +43,13 @@ def test_an_institution_given_as_a_coauthor_says_so(fac):
     assert "is an institution in the authority file" in text and "No co-author record" not in text
 
 
-def test_the_purposes_come_with_what_they_mean(fac):
+def test_a_call_with_no_purpose_offers_none(fac):
+    # The fifth run's glosses moved out of the answer in the seventh: an
+    # agent shown the office's list offered from it (Esmerelda's conditional).
     said = fac.read.person_summary(H(LIBRARIAN, "read"), FERN)
-    assert "person-asked (the person being looked up asked for it themselves, not you or a colleague)" in said
+    assert "doesn't offer one" in said and not any(p in said for p in D.PURPOSES)
+    said = fac.read.who_published_with(H(OFFICER, "read"), "anything")
+    assert "doesn't offer one" in said and not any(p in said for p in D.PURPOSES)
     said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry")
     assert "choose another" not in said and "for this person in this conversation" in said
 

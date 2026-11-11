@@ -464,7 +464,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
   subject_person_id INTEGER,
   outcome TEXT NOT NULL,            -- answered | refused | declined
   purpose TEXT,                     -- one of PURPOSES; on a declined row, as stated
-  cites TEXT                        -- the hold handle (H-...) or the person's flag (F2) it names
+  cites TEXT                        -- the hold handle or the person's flag it names
 );
 
 CREATE TRIGGER IF NOT EXISTS audit_log_no_update BEFORE UPDATE ON audit_log
