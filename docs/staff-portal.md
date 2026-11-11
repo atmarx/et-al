@@ -36,7 +36,7 @@ A portal room is a different kind of boundary.  What separates two rooms is **wh
 | **Researchnet** (questions) | Compliance, library | Their own, and the audit log records every lookup | A retention window counsel sets | Yes |
 | **Researchnet Review** (decisions) | Compliance | Their own | A retention window counsel sets | Yes |
 | **My Researchnet** | Every person on the roster | Only that person | Until they delete it | Yes |
-| **Regulatory explainer** | Any signed-in member of the institution | Only that person | Deleted when the person deletes it, and the opening message says so | After Researchnet |
+| **Regulatory explainer and intake** | Any signed-in member of the institution | Only that person | Deleted when the person deletes it, and the opening message says so | After Researchnet |
 | **Literature review manager** | To be defined with the office | To be defined | To be defined | After the explainer |
 
 Two instances follow: a **records** instance for the first two rows, and an **own-your-chat** instance for the rest.  Billing keys sit under each, per business unit, using the units tree in [subsidy-walk.md](subsidy-walk.md).  How an office maps to a unit is the open question on that page, and the portal makes it urgent.
@@ -57,6 +57,22 @@ What follows from that:
 - The portal's rows are labeled invented where a reader meets them (below).  The adapters and tables are the same code a real library would feed.
 
 Constructed people and places are named as constructed wherever a reader meets them: the opening message of each agent, the export file's footer, and the roster file.  That is the house rule for anything invented, and it matters more here because a record about a person looks the same whether the person is real or not.
+
+## The second use: a regulatory explainer that can take an intake
+
+@xram's second use (11-11): a LibreChat agent with a tight set of instructions about the new federal rules, on a frontier cloud model through Microsoft AI Foundry.  Faculty talk to it.  It helps them refine a project or shed pieces the rules touch, and if the rules are central, it helps collect what research compliance needs to review.  A faculty member who stops, stops.
+
+That is the explainer-and-intake shape already written in the research compliance notes (`chatbot-design-notes.md`, 2026-10-27, outside this repo on purpose).  Those notes, not this page, carry the guardrails and the eval cases.  What this page adds is where it sits and what the platform has to supply.
+
+- **Model.**  Foundry is already a supported endpoint (`litellm/config.yaml`), and `store_prompts_in_spend_logs` is `false`, so the gateway keeps no message text.  The open part is the provider's own retention.  Some cloud providers keep prompts for a period for abuse monitoring unless an exemption is arranged.  I have not checked Foundry's terms for this tenant.  Whoever holds the agreement checks them before the first faculty member types a project description, because the opening message promises deletion.
+- **Room.**  The own-your-chat instance.  Nobody but the person sees the conversation, and the opening message says so in one sentence.  A chair, a dean or a compliance officer reading the transcript would end the candor the tool depends on.
+- **"They don't have to continue" has to be true all the way down.**  A delete in the chat is one copy.  The others: the search index (`SEARCH` is on or off for the whole instance, see [design-walls.md](design-walls.md)), uploaded files, backups, and the provider.  Before the opening message promises deletion, each copy gets an answer: deleted with it, or gone by a stated date.  The honest sentence is the one that is true of all of them.
+- **What leaves the chat is fields, never the conversation.**  The notes are firm: the person sees every field as it will be submitted, edits it, and asserts it; the submission is assembled by code from those confirmed values; a field they never addressed stays empty and flagged.  A chat turn cannot do that, and a model saying "shall I submit?" is not an assertion.  So the platform needs a small tool service behind the agent that holds the draft fields, and a page outside the chat, signed in through the same sign-in, where the person reviews, edits and asserts.  The agent hands over a link and nothing else.  I have not verified what LibreChat 0.8.8 can render in-chat for a form like that, and I would not build on a guess; @marco and @geordi should say what is possible before the page is designed around it.
+- **It never tells them what to assert.**  No suggested value for the category field, no "this doesn't sound like it applies," no confidence score.  That sentence goes in the system prompt, the evals and the opening message.
+- **A timeline tool, not a model doing date math.**  The notes' dated table of obligations, with both anchor dates, a status and an as-of date, queried by a tool.  The corpus carries a review date, and the answer carries how stale it is.
+- **The corpus is primary texts only, web search off, and reviewed by 2026-11-24.**  Three federal milestones land before late January.
+
+This room and Researchnet share one rule: nothing about a person's nationality, ever, and no one is told they're fine.  The shared eval table below serves both.
 
 ## Compliance's review of the Researchnet spec
 
@@ -105,7 +121,7 @@ For any room that answers from files, the first run is as an ordinary person, no
 
 1. **Counsel's one-sentence purpose** for Researchnet, and who at the institution owns it.
 2. **The lookup-log rule** for an inquiry that must stay quiet: no exception, or a logged hold.
-3. **The model**: hosted under which agreement, or local with the consequences above.
+3. **The model for Researchnet.**  The explainer is settled as a frontier model through Foundry.  Is Researchnet's chat model the same one, and does that agreement cover a compiled record about named faculty, or only intake conversations?  Also, has anyone read Foundry's prompt-retention terms for this tenant?
 4. **The literature review manager's brief.**  I have notes for the explainer and none for it.
 5. **What each library holds and how it differs.**  Does either carry terms that end (the purge case), does either list an affiliation the other doesn't, and who keeps the invented institution registry that supplies each institution's country?
 6. **Whether the two libraries are mine to specify** for @marco and @geordi, or whether Retina keeps them.
