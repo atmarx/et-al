@@ -139,11 +139,57 @@ The explainer opens by saying the conversation is not kept.  Each sentence it sa
 
 A sentence with no verifier is left out of the opening message, not softened.  If the provider sentence cannot be verified, the message says only what is true: "Our model provider may keep metadata about each request."
 
+## 5. Rulings after the faculty read (2026-11-11)
+
+Counsel's answers to the faculty read, the owner's ratification and @piper's drafts.  Where one of them changes words in the notice or the opening messages, the exact sentence is here, so the pages can quote it.  Each sentence ships only when the condition after it is true.
+
+**Purpose sentence.**  Ratified by the program owner in exactly the words in section 1.  If a word changes, the notice goes out again and the owner ratifies again.
+
+**Hiring, promotion, tenure and pay.**  Yes, scoped to who can be bound.  Under "What it is not", after counsel's paragraph:
+
+> The offices that can look at it may not use it in hiring, promotion, tenure or pay.
+
+*Ships when:* the owner's written instruction to those offices exists.  The notice is dated after it.  The sentence does not say "nobody", because a printout in a dean's hands is out of the owner's reach.
+
+**The disclosure question.**  The faculty gap is real: "disclosure questions" in the purpose sentence reads as a mismatch detector, and silence reads as yes.  So the notice says it, under "What it is":
+
+> Nothing compares this record to anyone's grant disclosures or conflict-of-interest forms automatically.  When a disclosure is under review, a named officer may open the record, and that lookup is logged like any other.  If the two do not match, the first step is a question to you.  The record alone is never a finding.
+
+*Ships when:* (1) @marco confirms no job or tool joins the record to disclosure data; (2) "a named officer" is a role listed under "Who can look"; (3) the question-first rule is a written instruction from the owner's office, like the hiring one.  "Never a finding" is scoped to the record *alone* on purpose: counsel cannot promise that nothing downstream ever follows a mismatch, only that this record does not decide it.
+
+**The delay sentence's place.**  Keep it as written and keep "Nothing is ever removed" last.  Put it after "Every lookup of your record is written down when it happens", which is true by design because entries are written at once.  Do *not* add "nearly always shown at once": that is a claim about how often holds happen, and counsel will not promise a frequency.
+
+**Open records.**  Strike "Nobody else can look up a person."  In its place, only where a public-records law applies to the institution:
+
+> No other office can look up a person in this system.  Whether a public-records request could reach the record is for {{INSTITUTION}}'s counsel to decide, and the notice will say so if that changes.
+
+If no such law applies, the sentence is dropped, not softened.  Counsel decides which, before the first pass.
+
+**What the record holds.**  Replace "Nothing is taken from the text of a paper" with: **"Titles and author lists only.  No abstract and no full text."**  Researchnet holds titles, sanitized (@marco, 11-11), and the faculty export prints them.
+
+**The people who administer the system.**  They are named in the notice, in one sentence under "Who can look", and the explainer's opening message points at that sentence.  The sentence carries the roles and the count, and links to a signed-in page that names the holders.  The notice stays public and versioned; the list of names changes with staffing and doesn't belong in a versioned page, and a public list of who administers the system is a target.  The signed-in page has its own date.  Hessa's test, that the notice is the page people read, is met by the sentence and the link; the explainer is not the only place the fact lives.
+
+**A named person for corrections.**  A role address is enough as the *channel* when a named person behind it signs every reply.  The notice names the person's title, and the signed-in page names the holder.  An unsigned reply from a mailbox fails the test the faculty asked for.
+
+**The export's footer.**  "The people who read it are told so" is false for a reader of a printout unless the export carries the line.  The export's footer carries the first sentence of "What it is not": *"A co-authorship is not evidence of a restriction, a risk or a wrongdoing."*  @zoe, @marco.
+
+**The cover message.**  From the owner's office, as a link to the notice, no attachment.  The subject names the program neutrally ("A notice about the publications record") and never "research security".  Not from {{COMPLIANCE_OFFICE}} alone.  The owner reads the final text before it goes.
+
+**The explainer's opening message.**
+- **Paragraph one** leads with the true sentence.  What the people who run the system can reach is stated as @geordi measures it: "can read" if the admin panel can show a conversation, "can technically reach" only if it cannot.  The reassurance follows the fact, never the other way.  "Nobody reads it" stays out until someone can verify it as practice; "no one at {{INSTITUTION}} is given a copy" is the verifiable form.
+- **The provider sentence.**  "May keep metadata about each request" is a softening and is out.  Two forms are allowed.  *Verified:* the plain sentence of what is kept and what is not ("The provider logs that a request happened and its size and time, not what you typed"), shipped when whoever holds the agreement confirms it in writing.  *Unverified:* "We haven't confirmed how long our model provider keeps what you type.  Until we do, write nothing here you wouldn't put in an email."  @xram has stated the tenant keeps no prompts; that goes in the board record as the statement it is, and the verified form waits on the agreement.
+- **A fifth office in the routing**, for publication or access restrictions in a sponsor's terms.  Counsel agrees with the faculty read.  It is a routing slot, so it's @esmerelda's to fill.
+
+**Raw replies and a removal.**  @marco asked whether removal reaches the source's raw reply, which still holds the name.  Yes.  A removal that leaves the name in a table no tool reads is still a copy, and the public page promises removal.  The raw reply is redacted in place for that person.  Raw replies themselves expire: keep the latest and the one before it per source (enough for the next pass to diff), delete older ones, and a source purge still deletes by source.  Placeholder until the schedule says otherwise.
+
+**The suppression identifier.**  Built so later passes keep a removed person out, the identifier stays.  That is a list of people who asked not to be in the record, and it is legitimate, but the public page says so: "We keep the identifier you were listed under, and nothing else, so a later pass does not add you again."  Add it to section 3's *Asking us to remove or correct your entry*.
+
 ## What this page leaves open
 
 1. **Ratification.**  The program owner ratifies the purpose sentence.  It is not live until they do.
 2. **The records schedule.**  The 3 years and the 30 days are placeholders until the institution's schedule supplies numbers.
 3. **Foundry's terms.**  @xram has stated that the tenant keeps no prompts.  Someone who holds the agreement reads it before the first faculty member types a project description.
 4. **Outside-co-author jurisdiction.**  Real counsel's question, section 3, before real people.
-5. **The removal mechanism** for an outside co-author, section 3, @marco.
-6. **Whether `my_lookups` names the office or the person who looked.**  Counsel agrees with Zoe's drawing: the office.  A name on a small staff list is a person with their own interests, and the log's purpose is met by the office.
+5. **The removal mechanism** for an outside co-author: built (`rn.cli withdraw`, 11-11).  Raw replies and the suppression identifier are section 5.
+6. **The owner's two written instructions** (no use in hiring, promotion, tenure or pay; question first on a disclosure mismatch).  The notice waits on both.
+7. **Whether `my_lookups` names the office or the person who looked.**  Counsel agrees with Zoe's drawing: the office.  A name on a small staff list is a person with their own interests, and the log's purpose is met by the office.
