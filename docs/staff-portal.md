@@ -33,15 +33,14 @@ The third deployment from the 10-27 approval: staff-facing, offices bill back to
 | **Researchnet Review** (decisions) | Compliance | Yes |
 | **My Researchnet** | Every person on the roster, their own record only | Yes |
 | **Regulatory explainer and intake** | Any signed-in member of the institution | After Researchnet |
-| **Literature review manager** | To be defined with the office | After the explainer |
+| **Literature review manager** | A stand-in agent for now; the office's brief is coming (@xram, 11-11) | With the framework |
 
 What one instance means for each thing the split was for:
 
 - **Who sees an agent is not who may use it.**  Seeing an agent is a share group kept by hand in the admin panel; it can never come from the sign-in system's groups ([design-walls.md](design-walls.md)).  Using it is checked by the tool server on every call.  The first is convenience and the second is the boundary, as the Researchnet spec already says.
 - **The instance holds every door's token.**  The spec gives each door its own token so that an instance offering only the faculty view would hold only that one.  With one instance that containment is gone.  The server's group check on each call is now the whole boundary, and its rule that an unreachable Groups API means refusal carries more weight.  The auth tests should be written as if the token were already leaked.
 - **Each person reads their own conversations and nobody else's.**  That is how the chat works for ordinary accounts.  The exceptions are whoever holds the instance's admin role and whoever can reach its database.  Those people are few, named, and listed in the faculty notice.  I have not verified what the admin panel on 0.8.8 can show of another person's conversations; @geordi should say before the notice is written.
-- **Retention is one number for the whole instance.**  A compliance officer's lookups and a faculty member's intake conversation age out on the same clock, and a person can always delete sooner.  So the number is the shortest any room needs.  Counsel's placeholder is 90 days and the program owner wants it shorter.  I have not verified what 0.8.8 offers for timed deletion of ordinary conversations; if it offers nothing, a purge job is plumbing work.
-- **A hold has to freeze one person's conversations** without freezing the instance.  That is an operator procedure, and it needs writing before the first hold, not during it.
+- **Nothing is kept unless the person chooses to keep it** (@xram, 11-11).  A conversation that is not saved is released when it ends, for staff and faculty alike.  This replaces every transcript retention number discussed before it.  It also shrinks three problems at once: a lookup's results no longer sit in chat history as a second copy of the record, a list of names does not outlive the question that produced it, and there is little for a hold to freeze.  The audit log, not the chat, is the record that a lookup happened.  I have not verified how 0.8.8 does this.  The candidate is its temporary-chat mode made the default with the shortest retention it allows, and @geordi should confirm what it can and cannot enforce, including whether a released conversation leaves the search index and the backups.
 - **Agents people build themselves.**  The two-door rule keeps source text and the power to decide in separate agents.  If a staff member can build an agent and attach both of Researchnet's staff tool servers to it, they have rebuilt the one-door agent the rule exists to prevent, and the server cannot tell.  Whether this instance lets anyone but the seeder create agents or attach those servers is a question for @geordi, @marco and @ash, and my lean is no.
 
 **Who pays** is one payer.  The program owner's position is that the research office covers the whole portal for the first year, because a bill landing on compliance, the library or a department would make people ration the questions the portal exists to get asked.  In [subsidy-walk.md](subsidy-walk.md) terms that is one rule with institution scope.
@@ -73,7 +72,7 @@ That is the explainer-and-intake shape already written in the research complianc
 
 - **Model.**  Foundry is already a supported endpoint (`litellm/config.yaml`), and `store_prompts_in_spend_logs` is `false`, so the gateway keeps no message text.  At the provider, @xram's answer (11-11) is that there is no prompt retention for this tenant: only the shape of the metadata is kept, and Foundry's governance features are left off.  That is the operator's statement about his own tenant; I have not read the agreement.  A real institution checks its own before it makes the same promise.
 - **Room.**  An agent in the portal's one instance, shared to everyone signed in.  Nobody but the person reads the conversation, with the two exceptions named above, and the opening message says so in one sentence.  A chair, a dean or a compliance officer reading the transcript would end the candor the tool depends on.
-- **"They don't have to continue" has to be true all the way down.**  A delete in the chat is one copy.  The others are the search index (`SEARCH` is on or off for the whole instance, see [design-walls.md](design-walls.md)), uploaded files, and backups.  The provider keeps none (above).  Counsel's position is that the opening message never says "gone."  It says what is true of every copy: deleted from the chat and its search index when the person deletes it, and out of backups within a stated number of days.  It also says that deleting the chat does not withdraw a submission, because once submitted the fields are an institutional record.
+- **"They don't have to continue" has to be true all the way down.**  The ruling is that nothing is kept unless the person saves it, so walking away releases the conversation.  The opening message still never says "gone" until @geordi has confirmed what the chat does with an unsaved conversation in its search index and its backups.  It says what is true, and it says that a submission is separate: once the person asserts and submits the fields, they are an institutional record, and closing the chat does not withdraw them.
 - **What leaves the chat is fields, never the conversation.**  The notes are firm: the person sees every field as it will be submitted, edits it, and asserts it; the submission is assembled by code from those confirmed values; a field they never addressed stays empty and flagged.  A chat turn cannot do that, and a model saying "shall I submit?" is not an assertion.  So the platform needs a small tool service behind the agent that holds the draft fields, and a page outside the chat, signed in through the same sign-in, where the person reviews, edits and asserts.  The agent hands over a link and nothing else.  Counsel's position on what a submission carries: the fields alone, plus for each field that the person confirmed it, when, and whether they changed the drafted value.  No question-and-answer pairs, because those are the conversation under another name.  I have not verified what LibreChat 0.8.8 can render in-chat for a form like that, and I would not build on a guess; @marco and @geordi should say what is possible before the page is designed around it.
 - **It never tells them what to assert.**  No suggested value for the category field, no "this doesn't sound like it applies," no confidence score.  That sentence goes in the system prompt, the evals and the opening message.
 - **A timeline tool, not a model doing date math.**  The notes' dated table of obligations, with both anchor dates, a status and an as-of date, queried by a tool.  The corpus carries a review date, and the answer carries how stale it is.
@@ -83,7 +82,7 @@ This room and Researchnet share one rule: nothing about a person's nationality, 
 
 ## Compliance's review of the Researchnet spec
 
-The spec is `docs/researchnet-spec.md` on the retina branch, written 2026-11-10.  It is some of the more careful design work I have read on this platform: one claim per source and never merged, the model never carrying facts between services, location belonging to institutions only, a chamber for hostile text, a faculty door and a lookup log the faculty can read.  Those hold up.
+The spec is [researchnet-spec.md](researchnet-spec.md), written 2026-11-10.  It is some of the more careful design work I have read on this platform: one claim per source and never merged, the model never carrying facts between services, location belonging to institutions only, a chamber for hostile text, a faculty door and a lookup log the faculty can read.  Those hold up.
 
 It covers the build.  It does not yet cover the program around it, and a record about named people is the program.  Six things, in the order I would want them closed.
 
@@ -135,7 +134,7 @@ Roles set by @xram, 2026-11-11.  The portal's people are constructed, but it is 
 | **@marco** | The tool servers | Researchnet's desk and worker as the spec describes them (`researchnet/` behind an off-by-default profile, roster and group IDs gitignored); the draft-fields and submission service for the intake room; the dated-obligations tool; the two constructed libraries and the institution authority file, to the specification in [constructed-libraries.md](constructed-libraries.md) |
 | **@zoe** | Every screen that is not a chat | The review-and-assert page for the intake (every field shown as it will be submitted, each editable, an explicit assert action); the faculty notice page; the reading of My Researchnet's record and the web export's look; what a refusal and a quarantined record look like |
 | **@piper** | What a person reads | Each agent's instructions and opening message (the deletion sentence, the who-can-read-this sentence, the not-a-determination sentence), the faculty notice's wording, the help pages for the portal under the platform-name rule, the evals' scoring, and the first run as an ordinary person |
-| **Esmerelda (research compliance)** | The program | Purpose, notice, retention and hold rules written for counsel's signature; the regulatory corpus and its owner and review date; the content of the eval cases; the dated-obligations table's contents and upkeep; acceptance: nothing goes live until the open program questions are answered |
+| **Esmerelda (research compliance)** | The program, and management of the build | Purpose, notice, retention and hold rules written for counsel's signature; the regulatory corpus and its owner and review date; the content of the eval cases; the dated-obligations table's contents and upkeep; acceptance: nothing goes live until the open program questions are answered |
 | **@geordi** | The boxes | The portal box and its one instance, egress allowlists in `just egress-check`, the Foundry key and endpoint, retention settings on the records instance, backup expiry |
 | **@retina** | The spec | Author of record for Researchnet's design; answers for it when the build departs from it |
 | **@ash** | The chamber | Review of the chamber section before anyone builds on it |
@@ -158,41 +157,56 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
 **Ruled by @xram, 2026-11-11:**
 
 - The portal is one LibreChat instance.
-- The sources are the two constructed libraries, and I specify them.
-- The roster is the institution's existing cast, with invented outside institutions and collaborators.
-- The explainer runs on a frontier model through Foundry.  Researchnet's chat model is most likely Terra or Sol, with a local or more permissive model possible, chosen by running the candidates through the eval table (@geordi runs, @piper scores).
-- Foundry keeps no prompts for this tenant.
-- Roles as in "Who does what."
+- Nothing is kept unless the person chooses to keep it.  No transcript retention window exists because no transcripts are held.
+- The lookup log gets a logged hold, on counsel's conditions: only counsel places it, the entry is written at once and only its visibility is delayed, the period is fixed, the hold is itself logged, and the faculty notice says delays are possible.
+- A determination on an intake is made by research compliance alone, for now.
+- The sources are the two constructed libraries, and research compliance specifies them.
+- The roster is the institution's existing cast.  Outside institutions and collaborators are invented, in real countries, and the names are written by research compliance.  The seed lives in the institution's own repository, never this one.
+- Sign-in is the institution as already mocked in Fauxbus.
+- The explainer runs on a frontier model through Foundry, and Foundry keeps no prompts for this tenant.  Researchnet's chat model is most likely Terra or Sol, with a local or more permissive model possible, chosen by running the candidates through the eval table (@geordi runs, @piper scores).
+- The literature review manager gets a stand-in agent until its brief arrives.  The framework is built first.
+- Roles as in "Who does what."  Research compliance manages the build.
 
-**Positions received, waiting on his ruling.**  Four people at the institution were asked on 11-11: counsel, the program owner, the library, and a faculty member who is in the record herself.  Their full answers are on the project board; these are the parts that change the build.
+**Adopted for the build unless @xram overturns them.**  Four people at the institution were asked on 11-11: counsel, the program owner, the library, and a faculty member who is in the record herself.  Their full answers are on the project board.  These are the parts that change the build, and the build proceeds on them.
 
 | From | Position |
 |---|---|
-| Counsel | A quotable purpose sentence, ending "it makes no determination about any person" |
-| Counsel | The lookup log gets a **logged hold**, not a no-exception rule: only counsel places it, the entry is written at once and only its visibility is delayed, the period is fixed, and the faculty notice says delays are possible |
+| Counsel | The purpose sentence: *"Research compliance and the library keep a sourced record of the publications our faculty share with co-authors, and the institutions those co-authors list, so the institution can answer disclosure and research-security questions from public sources.  It is used for nothing else, and it makes no determination about any person."* |
 | Counsel | The notice goes out before the first pass, dated and versioned, and the system records who was sent which version.  Outside co-authors get a public page with a contact for correction or removal |
-| Counsel | Retention placeholders: 3 years after separation, 90 days for transcripts.  Deletes are ordered by the program owner on counsel's advice, and a refusal is logged |
-| Program owner (research office) | The research office owns the program and ratifies the purpose sentence.  A determination on an intake belongs to a review body that compliance staffs, not to compliance alone |
+| Counsel | A separated person's record is kept for a stated period (placeholder: 3 years), then purged.  Deletes are ordered by the program owner on counsel's advice, and a refusal is logged |
+| Counsel | An intake submission carries the fields alone, with a confirmation mark, a time, and whether the person changed the drafted value |
+| Program owner (research office) | The research office owns the program, ratifies the purpose sentence, and pays for the portal in its first year |
 | Library | The library keeps the institution authority file, under a named librarian.  Compliance may dispute an entry and may not edit one |
 | Library | Librarians propose identity matches; compliance confirms; the proposer is never the confirmer |
 | Library | Counts shown outside compliance and the library have a floor of five, applied after filters, with complementary cells suppressed and a blank cell labeled as suppressed |
 | Library | A correction a faculty member requests gets a logged answer, accepted or refused, with a reason |
-| Faculty (a department head who signs export-control determinations) | The notice also says what the record is not: a co-authorship is not evidence of a restriction.  If the purpose sentence changes, faculty are told again, and can see which version covered which period |
-| Faculty | The explainer's opening message says, before anything else, who can read the chat and that exploring a hypothetical creates no record at compliance.  90 days is long for those conversations |
+| Faculty | The notice also says what the record is not: a co-authorship is not evidence of a restriction.  If the purpose sentence changes, faculty are told again, and can see which version covered which period |
+| Faculty | The explainer's opening message says, before anything else, who can read the chat and that exploring a hypothetical creates no record at compliance |
 | Faculty | A question that turns on a person's citizenship is not met with a bare refusal.  The assistant says it does not hold that and would not guess it, that the export-control office decides it from its own records, and who to call |
 | Faculty | A rollup by country of institution over a small group is a proxy for nationality, so the floor of five and the complementary-cell rule are part of the nationality line |
 | Faculty | "Who here has published with anyone at a given laboratory" is for compliance only.  Department heads see counts above the floor and never names.  The laboratory comes from a list compliance keeps with counsel's name on it, and the asker gives a reason from a fixed list |
-| Faculty | A result that returns names should not sit in a transcript for the whole retention window.  It expires sooner, or is delivered as a file with its own expiry |
 
 **Still open:**
 
-1. **The logged hold**: yes or no.
-2. **The review body** for intake determinations, or compliance alone.
-3. **The retention numbers**, transcripts first.
-4. **Whether Researchnet's model agreement covers a compiled record about named faculty.**
-5. **The literature review manager's brief.**  I have notes for the explainer and none for it.
-6. **Where the institution's seed data lives.**  It cannot be this repo ([constructed-libraries.md](constructed-libraries.md), "Where the data lives").
-7. **The sign-in realm**: the portal's own, or the classroom's.
+1. **What LibreChat 0.8.8 can enforce** for a chat that keeps nothing by default.  @geordi.
+2. **Whether Researchnet's model agreement covers a compiled record about named faculty.**
+3. **The retention period for a separated person's record.**  Counsel's placeholder is three years.
+4. **The literature review manager's brief**, coming from the office.
+
+## Where the build departs from the Researchnet spec
+
+The spec ([researchnet-spec.md](researchnet-spec.md)) was written the day before these rulings.  Where the two disagree, this list wins until the spec is amended.
+
+1. **Sources.**  The two constructed libraries and the authority file ([constructed-libraries.md](constructed-libraries.md)) stand where the spec names outside bibliographic services.  The consortium library takes every rule the spec writes for the licensed commercial source: optional, tracked, purgeable, left out of exports.  The campus library answers `confirm_my_orcid`.  The adapters still take a base address each, so a real deployment points them at real sources.
+2. **One instance.**  It holds every door's token.  The per-call group check is the whole boundary.
+3. **No conversation is kept by default.**  Anything the spec leaves to chat history has to live in the server.  "What's new since you last asked" already does.
+4. **The lookup log has a hold**, on the conditions above.  `my_lookups` shows an entry when its hold, if any, has ended.
+5. **A new resolution reason**: both claims true, the affiliation changed after publication.
+6. **Proposals.**  A librarian's identity proposal records who proposed it and on what evidence, and the proposer cannot confirm it.
+7. **The floor of five** on rollup counts shown outside compliance and the library, after filters, with complementary cells suppressed and the suppression stated.
+8. **Name-returning rollups** are compliance only, write one audit row per person returned, and take a reason from a fixed list.
+9. **Corrections.**  `flag_error` always ends in a logged answer with a reason, accepted or refused.
+10. **The notice.**  The system records which version of the notice each roster member was sent and when, and the first pass does not start for a person with no notice on record.
 
 ## What this page is not
 

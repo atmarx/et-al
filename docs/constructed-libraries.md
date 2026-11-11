@@ -54,7 +54,7 @@ The library's position, which I am adopting as the specification:
 
 Each library resolves its own affiliation strings to authority IDs, and the consortium library sometimes gets it wrong.  That is planted (below), and it is the case the spec's institution-matching rule exists for.
 
-**Countries are real; institutions are not.**  My recommendation is that an invented institution sits in a real country, with a real ISO code.  The questions this tool answers are about regions, and the regional groupings are a public standard over real countries.  An invented geography would leave the region filter and every question built on it untested.  This is @xram's call.
+**Countries are real; institutions are not** (@xram, 11-11).  An invented institution sits in a real country, with a real ISO code, and the home institution sits in a real place too.  The questions this tool answers are about regions, and the regional groupings are a public standard over real countries.  An invented geography would leave the region filter and every question built on it untested.
 
 ## What a record carries
 
@@ -143,7 +143,7 @@ L21 depends on the library's position on minimum group size, which @xram has not
 Three different things, in three different places.
 
 - **The generator, the record shapes and a small neutral example seed** are platform, and tracked.  The example seed uses placeholder people and `example.edu`-style institutions, enough for the tests to run on a fresh clone.
-- **The institution's seed** is one institution's cast: its roster, its invented collaborators, its invented partner institutions.  It does not go in this repository.  This repository names no institution, and the Researchnet spec is plain that a faculty roster never enters it.  An invented roster is still one deployment's names.  It belongs wherever that institution's other names already live, outside this repository, and it reaches the box the way `site/` does.
+- **The institution's seed** is one institution's cast: its roster, its invented collaborators, its invented partner institutions.  It does not go in this repository.  This repository names no institution, and the Researchnet spec is plain that a faculty roster never enters it.  An invented roster is still one deployment's names.  It lives in that institution's own repository (@xram, 11-11), and it reaches the box the way `site/` does.
 - **The generated libraries** are a render of seed plus generator.  The same seed always produces the same libraries, so a test that passed yesterday means the same thing today.
 
 Titles for the ordinary papers can be drafted by a model once, offline, then reviewed and frozen into the seed.  That is fiction being written, not a fact being originated, and it happens before the system exists.  Nothing in the running system writes a title.
@@ -176,8 +176,8 @@ On a real box the same adapters point at real sources and the allowlist names th
 
 ## Open
 
-1. **Where the institution's seed lives**, and who carries it there.
-2. **Real countries for invented institutions**, as recommended above.
-3. **Who writes the names.**  @xram has started: one collaborator and one university so far.  I can draft the rest for his review, or he can.
-4. **One wire format or two.**  @marco's call.
-5. **The safe identifier ranges**, to be verified before generation.
+1. **One wire format or two.**  @marco's call.
+2. **The safe identifier ranges**, to be verified before generation.
+3. **Who carries the seed to the box**, and how.  @geordi.
+
+Settled on 11-11: the seed lives in the institution's own repository, institutions sit in real countries, and research compliance writes the names.
