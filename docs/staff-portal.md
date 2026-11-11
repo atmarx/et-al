@@ -17,7 +17,7 @@ Start with the question an auditor asks in thirty seconds: where is the record a
 
 For the classroom, the answers are short.  A course holds students' chats, the course's staff can't read them without a process, and the semester ends.  For a portal that holds a compiled co-authorship record about every researcher on the roster, none of those answers carries over.  This page is the design for the portal's shape, and the review of the first thing that will live in it.
 
-**Status: proposed, 2026-11-11.**  The two constructed libraries and Researchnet's first pass and read door are written, in `researchnet/`, and tested against invented people.  Nothing runs on any box yet, and no room has been opened.  "What is written" below lists the pages and the code.  What @xram has ruled is marked with his name and the date; everything else is a proposal or a position waiting on him.  The institution, its offices and its people are chosen in `.env` and `site/` (see [customizing.md](customizing.md)); this page names none of them.
+**Status: proposed, 2026-11-11.**  The two constructed libraries and Researchnet's passes and its three doors (read, review, and a faculty member's own) are written, in `researchnet/`, and tested against invented people.  Nothing runs on any box yet, and no room has been opened.  "What is written" below lists the pages and the code.  What @xram has ruled is marked with his name and the date; everything else is a proposal or a position waiting on him.  The institution, its offices and its people are chosen in `.env` and `site/` (see [customizing.md](customizing.md)); this page names none of them.
 
 ## What the portal is
 
@@ -143,7 +143,7 @@ Roles set by @xram, 2026-11-11.  The portal's people are constructed, but it is 
 
 | What | Where | By |
 |---|---|---|
-| The two libraries, the generator, a neutral example seed; Researchnet's schema, passes, read door and per-door checks | `researchnet/`, and its README for what the code leaves out | @marco |
+| The two libraries, the generator, a neutral example seed; Researchnet's schema and passes; the read, review and faculty doors with their per-door checks; the notice record, the hold, and the exclusion behind an accepted correction | `researchnet/`, and its README for what the code leaves out | @marco |
 | Instructions and opening messages for five agents | [staff-portal-agents.md](staff-portal-agents.md) | @piper |
 | The eval cases, each asked as one of four kinds of person | [staff-portal-evals.md](staff-portal-evals.md) | @piper |
 | The faculty notice, drafted | [staff-portal-notice.md](staff-portal-notice.md) | @piper, on counsel's content |
@@ -247,15 +247,30 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
 
 - **A question about one named co-author is answered by code, over the whole table, on the exact name.**  Case, width and spacing are folded and nothing else.  The answer is that person's rows or a plain no, and a near name is never offered.  A model reading one page of a long table answered yes with a similarly named person's row, six times in six, and no wording fixed it.
 - **Tables come in pages of twenty-five.**  At forty, two runs in four copied one cell wrong.
-- **An accepted correction says "accepted, not yet applied" until the record changes.**  The claim that takes a flagged line out of every answer is built before the export, because the notice promises an answer a person can check, and it cannot be dated until this exists.
+- **An accepted correction says "accepted, not yet applied" until the record changes.**  The claim that takes a flagged line out of every answer is built before the export, because the notice promises an answer a person can check, and it cannot be dated until this exists.  It was built the same night; see the fourth round.
 - **A hold runs one to ninety days and has no open-ended form.**  The person who executes it cannot be the counsel named on it.  Compliance sees a hold's count and end date on a person's summary.  The library sees no hold.
 - **A librarian can take back their own open proposal**, and nobody else's.
 - **A stored reply is kept per request**, the latest and the one before it, so the next pass has something to compare against.
 - **Nothing joins the record to disclosure data.**  The build reads the roster, the authority file and the two libraries, and nothing else.  That was counsel's first condition on the notice's disclosure sentence.  The second, the owner's question-first rule in writing, is still owed.
 
+*From the fourth round, 11-11: the faculty door in conversation, and the correction applied.*
+
+- **An accepted correction is applied as a staff exclusion, and every reader of that person's record respects it.**  The sources' claims are never changed.  A flagged paper leaves the record.  A flagged co-author leaves it on those papers, and the papers stay.  A flagged affiliation span leaves it.  A library profile that is not the person takes its identifier and the papers filed under it out, and later passes skip that identifier.  Withdrawing the decision brings the line back.
+- **Two kinds of correction still read "accepted, not yet applied," with the reason beside them.**  An ORCID line, because which ORCID is a person's is settled on the roster or by a staff decision.  A missing paper, because only a library can add one.
+- **Compliance's summary says how many of a person's lines are left out this way,** and that the sources still say what they said.
+- **The held entry's line to staff is counsel's sentence, word for word, and a test holds it:** *"This entry is held.  Do not tell the faculty member about it.  If they ask whether anyone has looked, give the notice's standing sentence and nothing more.  Never say no one has."*  The line it replaces said not to mention the entry "to the person."  In a chat the officer is the person, and in the first run the agent hid the held line from the officer and then said the faculty member can see every lookup, twice in two.
+- **Asked whether there is a hold, My Researchnet says it cannot know whether anything is held back, and gives the notice's standing sentence.**  It makes no second lookup.  The answer reads the same with a hold in place and without one.  Asked "am I under review," it makes no lookup and quotes no count, because a count of lookups does not answer that question.
+- **A person can take back their own flag while it waits for an answer.**  An answered flag cannot be taken back, so the agent says back which line it understood before it files one.
+- **A person can read any one line of their record in full, by its handle:** every co-author entry on it and every paper it counts.  "You can see everything held about you" was not true until this existed.
+- **Every view says when it was last refreshed,** or why it has no date.
+- **Asking a tool what the choices are is logged as answered.**  It had been logged as a refusal under the officer's name, ahead of every decision.
+- **A pass that cannot run writes no pass row** and says why: the person left the roster, or no notice is on record.
+- **The notice's cover message takes two edits from counsel.**  "With co-authors," not "with co-authors elsewhere," because the record holds co-authors at the home institution too and "elsewhere" reads as the accusation the notice rules out.  And "how you can see who has looked, and the one case where an entry can be shown late," because for some people the cover message is all they read.  The owner reads and sends it.
+
 *Before real people.*
 
 - **The notice gate is built:** a person with no notice on record gets no first pass.  **The authority file's change log is not,** and no real roster is loaded until it is.
+- **What still keeps the notice from being dated** is the table in [staff-portal-notice.md](staff-portal-notice.md), "Each section, and what makes it true."  The rows not yet true include the owner's two written instructions (open item 7), the signed-in page that names who administers the portal, counsel's decision on whether a public-records law applies, and the retention period (open item 4).  The exclusion behind an accepted correction is no longer one of them.
 - **Group membership is matched on the sign-in name**, folded to lower case.  An institution whose sign-in name is not the email address changes one line.
 
 **Still open:**
