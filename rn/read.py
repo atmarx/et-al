@@ -17,6 +17,7 @@ import json
 import unicodedata
 from datetime import datetime, timezone
 
+from . import exclusions
 from .db import now as D_now
 
 from . import regions
@@ -76,10 +77,13 @@ def _link(link_base: str, doi: str | None, src: str | None = None, rid: str | No
 def _works(db, person_id: int, current: int | None):
     """-> {work_id: {"sources": {src: last_pass}, ...work row}}"""
     out: dict[int, dict] = {}
+    ex = exclusions.of(db, person_id)
     for r in db.execute(
-            "SELECT a.work_id, a.source, a.source_record_id, a.last_pass, a.evidence_kind, "
+            "SELECT a.work_id, a.source, a.source_record_id, a.last_pass, a.evidence_kind, a.via, "
             "w.doi, w.title, w.year FROM claim_authorship a JOIN work w ON w.id=a.work_id "
             "WHERE a.person_id=?", (person_id,)):
+        if r["work_id"] in ex.works or (r["source"], r["via"]) in ex.via:
+            continue                    # the person's own correction, accepted by staff
         e = out.setdefault(r["work_id"], {"doi": r["doi"], "title": r["title"], "year": r["year"],
                                           "sources": {}, "stale": {}, "records": {}})
         e["sources"][r["source"]] = r["evidence_kind"]
@@ -146,8 +150,10 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False,
                    "until the separation rule says otherwise.")
 
     # Identity.
-    ids = db.execute("SELECT scheme, value, source, evidence_kind, asserted_by, asserted_on FROM claim_identifier "
-                     "WHERE person_id=? ORDER BY scheme, source", (pid,)).fetchall()
+    ex = exclusions.of(db, pid)
+    ids = [i for i in db.execute("SELECT id, scheme, value, source, evidence_kind, asserted_by, asserted_on "
+                                 "FROM claim_identifier WHERE person_id=? ORDER BY scheme, source", (pid,))
+           if i["id"] not in ex.claims]
     cands = db.execute("SELECT count(*) FROM identity_candidate WHERE person_id=? AND status='open'",
                        (pid,)).fetchone()[0]
     settled = next((i for i in ids if i["scheme"] == "orcid" and i["source"] in ("staff", "self")), None)
@@ -171,9 +177,10 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False,
 
     # Affiliation history (self-reported spans).
     spans = db.execute(
-        "SELECT s.start_year, s.end_year, s.source, s.evidence_kind, s.asserted_by, s.asserted_on, i.name, i.country "
-        "FROM claim_affiliation_span s JOIN institution i ON i.id=s.institution_id "
+        "SELECT s.id, s.start_year, s.end_year, s.source, s.evidence_kind, s.asserted_by, s.asserted_on, i.name, "
+        "i.country FROM claim_affiliation_span s JOIN institution i ON i.id=s.institution_id "
         "WHERE s.person_id=? ORDER BY s.start_year", (pid,)).fetchall()
+    spans = [s for s in spans if s["id"] not in ex.spans]
     if spans:
         out.append("Affiliations: " + "; ".join(
             f"{s['name']} ({s['country']}), {s['start_year'] or '?'}–{s['end_year'] or 'present'} "
@@ -228,13 +235,21 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False,
         for r, n in sorted(held.items()):
             h = db.execute("SELECT handle FROM lookup_hold WHERE person_id=? AND coalesce(lifted_at, ends)=?",
                            (pid, r)).fetchone()
-            out.append(f"Held: {n} lookup entr{'y' if n == 1 else 'ies'} on this record "
-                       f"{'is' if n == 1 else 'are'} under hold {h['handle'] if h else '?'}, shown to {e['name']} "
-                       f"from {r[:10]}.  Don't mention {'it' if n == 1 else 'them'} to {e['name']}.")
+            # Counsel's words (staff-portal-counsel.md, section 2): in a chat the
+            # officer is "the person", and "don't mention it" invites a denial.
+            out.append(f"Held: {n} lookup entr{'y' if n == 1 else 'ies'} on this record, under hold "
+                       f"{h['handle'] if h else '?'}, shown to the faculty member from {r[:10]}.  "
+                       f"{'This entry is' if n == 1 else 'These entries are'} held.  Do not tell the faculty "
+                       "member about it.  If they ask whether anyone has looked, give the notice's standing "
+                       "sentence and nothing more.  Never say no one has.")
         rv = db.execute("SELECT reviewed_by, at FROM review WHERE person_id=? ORDER BY id DESC LIMIT 1",
                         (pid,)).fetchone()
         out.append(f"Last reviewed: {rv['at'][:10]} by {rv['reviewed_by']}." if rv else
                    "Last reviewed: never.")
+    if ex.count:
+        out.append(f"Corrections applied: {ex.count} line{'s' * (ex.count != 1)} of this record "
+                   f"{'is' if ex.count == 1 else 'are'} left out because staff accepted the person's own "
+                   "correction.  The sources still say what they said.")
     out.append(_age(db))
     return "\n".join(out + _footer(constructed)), pid
 
@@ -258,6 +273,7 @@ def ordered_rows(db, pid: int, works: dict, place: str = "", from_year: int | No
                  to_year: int | None = None) -> list[tuple[int, dict]]:
     """The co-author table's rows, most shared papers first."""
     rows: dict[int, dict] = {}
+    gone = exclusions.of(db, pid).pairs
     for wid, w in works.items():
         if from_year and (w["year"] or 0) < from_year:
             continue
@@ -266,6 +282,8 @@ def ordered_rows(db, pid: int, works: dict, place: str = "", from_year: int | No
         for a in db.execute(
                 "SELECT a.person_id, a.source, a.evidence_kind, p.display_name, p.withdrawn_at FROM claim_authorship a "
                 "JOIN person p ON p.id=a.person_id WHERE a.work_id=? AND a.person_id<>?", (wid, pid)):
+            if (a["person_id"], wid) in gone:
+                continue
             affs = db.execute(
                 "SELECT c.source, c.evidence_kind, c.accepted, c.raw_string, i.name, i.country "
                 "FROM claim_work_affiliation c LEFT JOIN institution i ON i.id=c.institution_id "

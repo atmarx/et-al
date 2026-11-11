@@ -24,7 +24,7 @@ departure 6).
 import json
 
 from . import db as D
-from . import retention
+from . import exclusions, retention
 from .read import NotFound, SOURCE_NAME, _age, _footer, _link, find_roster
 
 PREFIX = {"identity": "I", "conflict": "C", "quarantine": "Q", "institution": "K", "correction": "F"}
@@ -278,6 +278,8 @@ def decide(db, actor: str, role: str, item: str, decision: str, reason: str) -> 
                    (c["person_id"], c["work_id"], c["position"], c["raw_string"], c["institution_id"], did,
                     f"decision-{did}", p, p))
         subject = c["person_id"]
+    if kind == "correction" and decision == "accept":
+        exclusions.apply(db, row, did, D.now())
     db.execute(f"UPDATE {TABLE[kind]} SET status=? WHERE id=?", (DONE[(kind, decision)], iid))
     if kind == "identity":
         db.execute("UPDATE identity_proposal SET status=? WHERE candidate_id=? AND status='open'",
@@ -299,6 +301,7 @@ def withdraw_decision(db, actor: str, role: str, decision_id: str) -> tuple[str,
         raise Declined(f"D{s} was already withdrawn, by {d['withdrawn_by']} at {d['withdrawn_at']}.")
     db.execute("DELETE FROM claim_identifier WHERE source='staff' AND decision_id=?", (d["id"],))
     db.execute("DELETE FROM claim_work_affiliation WHERE source='staff' AND decision_id=?", (d["id"],))
+    db.execute("DELETE FROM exclusion WHERE decision_id=?", (d["id"],))
     db.execute(f"UPDATE {TABLE[d['item_kind']]} SET status='open' WHERE id=?", (d["item_id"],))
     if d["item_kind"] == "identity":
         db.execute("UPDATE identity_proposal SET status='open' WHERE candidate_id=? AND status<>'open'",

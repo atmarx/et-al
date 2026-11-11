@@ -189,6 +189,7 @@ CREATE TABLE IF NOT EXISTS claim_authorship (
   source TEXT NOT NULL,
   source_record_id TEXT NOT NULL,
   evidence_kind TEXT NOT NULL,
+  via TEXT,                         -- roster member's row: the source author ID it was filed under
   first_pass INTEGER NOT NULL,
   last_pass INTEGER NOT NULL,
   UNIQUE (source, source_record_id, position)
@@ -407,6 +408,18 @@ CREATE TABLE IF NOT EXISTS correction (
   reason TEXT NOT NULL,
   at TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'open'       -- open | accepted | refused | withdrawn
+);
+
+-- What an accepted correction takes out of a person's record (rn/exclusions.py).
+-- A staff row; the sources' claims are untouched, and withdrawing the
+-- decision removes it.
+CREATE TABLE IF NOT EXISTS exclusion (
+  id INTEGER PRIMARY KEY,
+  person_id INTEGER NOT NULL REFERENCES person(id),
+  kind TEXT NOT NULL,               -- paper | coauthor | affiliation | identity
+  ref TEXT NOT NULL,                -- JSON, as the correction's
+  decision_id INTEGER NOT NULL,
+  at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS audit_log (

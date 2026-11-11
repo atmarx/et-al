@@ -27,7 +27,7 @@ import re
 from datetime import datetime, timezone
 
 from . import db as D
-from . import notice
+from . import exclusions, notice
 from .chamber import looks_like_instructions
 from .read import SOURCE_NAME, NotFound, _footer, _link, _name_only, _person_pass, _vouched, _works
 from .review import Declined, target_line
@@ -42,8 +42,8 @@ DID = {"person_summary": "looked at your record summary",
        "mark_reviewed": "marked your record reviewed",
        "start_pass": "asked for your record to be refreshed",
        "refresh_person": "asked for your record to be refreshed"}
-ANSWER = {"record-is-wrong": "research compliance agreed the line is wrong.  The line stays as it is until "
-                             "staff change the record behind it",
+ANSWER = {"record-is-wrong": "research compliance agreed the line is wrong, and it is gone from your record.  "
+                             "The library's own record still says what it said",
           "sources-agree-with-the-record": "the libraries' records agree with the line as it stands",
           "not-enough-to-change-it": "there wasn't enough to change the line",
           "outside-what-the-record-holds": "what you flagged is outside what the record holds"}
@@ -130,7 +130,9 @@ def my_lookups(db, email: str, offset: int = 0, constructed: bool = False,
 def _identity(db, pid: int) -> list[tuple[str, dict]]:
     order = {"orcid": 0, "campus": 1, "consortium-cluster": 2}
     src_order = {"roster": 0, "self": 1, "staff": 2, "campus": 3, "consortium": 4}
-    rows = sorted(db.execute("SELECT * FROM claim_identifier WHERE person_id=?", (pid,)).fetchall(),
+    gone = exclusions.of(db, pid).claims
+    rows = sorted([r for r in db.execute("SELECT * FROM claim_identifier WHERE person_id=?", (pid,))
+                   if r["id"] not in gone],
                   key=lambda r: (order.get(r["scheme"], 9), src_order.get(r["source"], 9), r["id"]))
     out = []
     for r in rows:
@@ -178,9 +180,12 @@ def _status(db, e, ids: list) -> str:
 
 def _affiliations(db, pid: int) -> list[tuple[str, dict]]:
     groups: dict = {}
+    gone = exclusions.of(db, pid).spans
     for s in db.execute(
             "SELECT s.*, i.name, i.country FROM claim_affiliation_span s JOIN institution i ON "
             "i.id=s.institution_id WHERE s.person_id=? ORDER BY coalesce(s.start_year, 0) DESC, i.name", (pid,)):
+        if s["id"] in gone:
+            continue
         g = groups.setdefault((s["institution_id"], s["start_year"], s["end_year"]),
                               {"row": s, "ids": [], "how": []})
         g["ids"].append(s["id"])
@@ -202,11 +207,14 @@ def _affiliations(db, pid: int) -> list[tuple[str, dict]]:
 def _coauthors(db, pid: int, works: dict) -> tuple[list[tuple[str, dict]], set]:
     groups: dict = {}
     everyone = set()
+    gone = exclusions.of(db, pid).pairs
     for wid, w in works.items():
         if w["quarantined"]:
             continue
         for a in db.execute("SELECT DISTINCT a.person_id, p.display_name FROM claim_authorship a JOIN person p "
                             "ON p.id=a.person_id WHERE a.work_id=? AND a.person_id<>?", (wid, pid)):
+            if (a["person_id"], wid) in gone:
+                continue
             everyone.add(a["person_id"])
             affs = db.execute("SELECT DISTINCT c.institution_id, c.accepted, c.source FROM claim_work_affiliation c "
                               "WHERE c.work_id=? AND c.person_id=?", (wid, a["person_id"])).fetchall()
@@ -260,7 +268,16 @@ def _flags(db, pid: int, office: str) -> list[str]:
         else:
             d = db.execute("SELECT reason, at FROM decision WHERE item_kind='correction' AND item_id=? "
                            "AND withdrawn_at IS NULL ORDER BY id DESC LIMIT 1", (f["id"],)).fetchone()
-            s += f" · {f['status']} on {_d(d['at'] if d else None)}: {ANSWER.get(d['reason'], d['reason']) if d else ''}"
+            why = ANSWER.get(d["reason"], d["reason"]) if d else ""
+            if f["status"] == "accepted" and not exclusions.applies(f["target_kind"], json.loads(f["ref"])):
+                why = ("research compliance agreed, and the change is not yet applied.  "
+                       + ("A paper is added only when a library lists it, so the office takes it up with the "
+                          "library" if f["target_kind"] is None else
+                          "Which ORCID is yours is settled on the roster or by a staff decision, and the office "
+                          "makes that change"))
+                s += f" · accepted, not yet applied, on {_d(d['at'] if d else None)}: {why}"
+            else:
+                s += f" · {f['status']} on {_d(d['at'] if d else None)}: {why}"
         out.append(f"- {s}")
     if out:
         out.append(f"A person in research compliance answers every flag.  To ask about one, contact {office}.")

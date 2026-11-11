@@ -17,7 +17,7 @@ import re
 import unicodedata
 
 from . import db as D
-from . import retention
+from . import exclusions, retention
 from .notice import has_notice
 from .chamber import looks_like_instructions, norm_institution, safe_name, sanitize
 from .sources import Malformed, SourceError
@@ -168,6 +168,7 @@ class Worker:
             self._claim_identifier(person_id, "orcid", orcid, "roster" if e["orcid"] else "staff",
                                    "staff-decision")
         notes, found = [], 0
+        gone = exclusions.of(self.db, person_id).ids     # identifiers the person said aren't them
         if self.campus:
             if orcid:
                 profiles = self.campus.profiles_by_orcid(orcid)
@@ -180,6 +181,8 @@ class Worker:
                 notes.append("campus: more than one profile carries this ORCID; none used")
                 profiles = []
             for p in profiles:
+                if ("campus", str(p["source_author_id"])) in gone:
+                    continue
                 by, on = p.get("curated_by"), p.get("curated_on")
                 ev = "library-curated" if by else "self-reported"
                 self._claim_identifier(person_id, "campus", p["source_author_id"], "campus", ev, by, on)
@@ -198,6 +201,8 @@ class Worker:
                     notes.append(f"consortium: no author cluster carries this ORCID; {n} candidate "
                                  "clusters by name are queued for a person")
             for c in clusters:
+                if ("consortium-cluster", str(c["source_author_id"])) in gone:
+                    continue
                 self._claim_identifier(person_id, "consortium-cluster", c["source_author_id"], "consortium",
                                        "self-reported" if c["claimed"] else "algorithmic")
                 for w in self.consortium.works(c["source_author_id"]):
@@ -335,11 +340,15 @@ class Worker:
             else:
                 ev = "self-reported" if a.get("orcid") else "algorithmic"
             withdrawn = self._withdrawn(pid)
-            self._upsert(
+            aid = self._upsert(
                 "claim_authorship", ("source", "source_record_id", "position"),
                 dict(person_id=pid, work_id=work_id, position=pos,
                      name_as_printed=None if withdrawn else safe_name(a.get("name")), source=src,
                      source_record_id=rid, evidence_kind=ev))
+            if pid == roster_pid:
+                # Which of the person's identifiers brought this paper in, so an
+                # accepted "not me" on that identifier takes its papers too.
+                self.db.execute("UPDATE claim_authorship SET via=? WHERE id=?", (str(roster_author_id), aid))
             if withdrawn:
                 continue        # the name and listed institutions stay out; the paper stays
             aff_ev = "self-reported" if src == "campus" else "on-paper"
