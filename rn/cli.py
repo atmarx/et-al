@@ -17,6 +17,8 @@
     python -m rn.cli hold place <email> <YYYY-MM-DD> --counsel WHO [--days N]
     python -m rn.cli hold renew|lift <handle> --counsel WHO [--days N]
     python -m rn.cli hold count             the owner's two numbers: active holds, oldest in days
+    python -m rn.cli laboratories <list.yaml>
+                                            load the laboratory list compliance keeps (replaces it)
     python -m rn.cli lookups <from> <to>    the owner's quarterly read of the lookup log (YYYY-MM-DD,
                                             to is exclusive); an entry under a hold reads "held"
                                             (a hold is counsel's written instruction, carried out by
@@ -79,6 +81,8 @@ def main(argv=None) -> int:
     np_.add_argument("version", type=int)
     np_.add_argument("rest", nargs="*")
     np_.add_argument("--url", default="")
+    lb = sub.add_parser("laboratories")
+    lb.add_argument("path")
     lp = sub.add_parser("lookups")
     lp.add_argument("start")
     lp.add_argument("end")
@@ -93,6 +97,15 @@ def main(argv=None) -> int:
         from .fill import fill
         conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
         print(json.dumps(fill(conn, json.loads(Path(a.index).read_text())), indent=1, sort_keys=True))
+        return 0
+    if a.cmd == "laboratories":
+        from .rollup import load_laboratories
+        conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
+        try:
+            print(json.dumps(load_laboratories(conn, yaml.safe_load(Path(a.path).read_text()) or {}, by)))
+        except ValueError as e:
+            print(f"laboratories: {e}", file=sys.stderr)
+            return 2
         return 0
     if a.cmd == "lookups":
         from .oversight import lookup_log

@@ -65,6 +65,10 @@ PROPOSAL_REASONS = DECISIONS["identity"]["confirm"]
 # answer carries a reason (counsel, staff-portal-counsel.md section 5).
 WITHDRAW_REASONS = ("entered-in-error", "new-evidence", "person-requested", "second-review")
 
+# Why compliance asks who has published with anyone at a listed laboratory.
+# Research compliance's draft (11-11), awaiting counsel: no free text, no "other".
+NAMES_REASONS = ("disclosure-review", "agency-inquiry", "award-condition", "counsel-directed")
+
 # What flag_error takes, by the kind of line it points at.  "Something
 # missing" points at no line, and names the paper by its DOI.
 FLAG_REASONS = {
@@ -431,6 +435,18 @@ CREATE TABLE IF NOT EXISTS exclusion (
   ref TEXT NOT NULL,                -- JSON, as the correction's
   decision_id INTEGER NOT NULL,
   at TEXT NOT NULL
+);
+
+-- The laboratories research compliance may ask a name-returning question
+-- about (departure 8).  Copied in from the list compliance keeps; the
+-- question is answered for none while `counsel` is empty.
+CREATE TABLE IF NOT EXISTS laboratory (
+  institution_id TEXT PRIMARY KEY REFERENCES institution(id),
+  added TEXT,
+  added_because TEXT,
+  counsel TEXT,                     -- counsel's role and date, for the whole list; NULL: not in force
+  loaded_at TEXT NOT NULL,
+  loaded_by TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS audit_log (

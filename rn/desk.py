@@ -100,6 +100,21 @@ class Desk:
                           lambda c, who, role: rollup.rollup(c, group_by, department, college, institution, place,
                                                              from_year, to_year, offset, role, self.constructed))
 
+    def who_published_with(self, headers: dict, laboratory: str, reason: str = "",
+                           from_year: int | None = None, to_year: int | None = None) -> str:
+        args = {"laboratory": laboratory, "reason": reason, "from_year": from_year, "to_year": to_year}
+
+        def run(c, who, role):
+            if role != "compliance":
+                raise review.Declined("Only research compliance can ask a question that returns names.  "
+                                      "Counts by institution are in `rollup`.")
+            text, people = rollup.who_published_with(c, laboratory, reason, from_year, to_year, self.link_base,
+                                                     self.constructed)
+            for pid in people:        # one row per person returned, each a lookup of that person
+                audit(c, who, role, self.door, "who_published_with", args, pid, "answered")
+            return text, None
+        return self._call(headers, "who_published_with", args, run)
+
     # ---- review door ----
 
     def review_queue(self, headers: dict, kind: str = "") -> str:
@@ -220,6 +235,17 @@ def build_mcp(desk: Desk):
             returned."""
             return run(desk.rollup, group_by, department, college, institution, place, from_year, to_year,
                        offset)
+
+        @mcp.tool
+        def who_published_with(laboratory: str, reason: str = "", from_year: int | None = None,
+                               to_year: int | None = None) -> str:
+            """Research compliance only: the roster members who share a paper
+            with someone at a laboratory on the list counsel signs, with a
+            reason from a fixed list (call it with no reason to see the list).
+            Every name returned is logged as a lookup of that person, which
+            they can see.  A laboratory not on the list can't be asked about;
+            counts by institution are in `rollup`."""
+            return run(desk.who_published_with, laboratory, reason, from_year, to_year)
 
     if desk.door == "review":
         @mcp.tool

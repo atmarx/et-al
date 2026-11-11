@@ -22,14 +22,16 @@ One tool, fixed options, no free-form query.  The rules it keeps:
   by name, and that lookup is logged where the person can see it.
 - **Location is the institution's**, never a person's.
 
-Not built: the rollup that returns names ("who here has published with
-anyone at a given laboratory").  It is compliance only, writes one audit row
-per person returned, takes a reason from a fixed list and a laboratory from
-a list counsel signs (departure 8), and none of that exists yet.
+The question that returns names ("who here has published with anyone at a
+given laboratory") is `who_published_with`, below: compliance only, a
+reason from a fixed list, a laboratory from the list compliance keeps, and
+answered for none while that list has no counsel's approval on it.  The door
+writes one audit row per person returned (departure 8).
 """
 
 import json
 
+from . import db as D
 from . import exclusions, regions
 from .chamber import norm_institution
 from .read import _age, _footer, _person_pass, _works
@@ -211,3 +213,76 @@ def rollup(db, group_by: str, department: str = "", college: str = "", instituti
                    "number isn't available from any other question.")
     out += ["Location is the institution's, never a person's.", _age(db)]
     return "\n".join(out + _footer(constructed)), None
+
+
+# ---- the question that returns names (departure 8) ----------------------------------------
+
+def load_laboratories(db, doc: dict, by: str) -> dict:
+    """The list compliance keeps, as written (its own file, beside the seed).
+    The whole list is replaced; `counsel` is the list's, and while it is
+    empty no laboratory can be asked about."""
+    c = doc.get("counsel")
+    counsel = (" ".join(str(v) for v in c.values() if v) if isinstance(c, dict) else str(c).strip()) if c else None
+    rows = doc.get("laboratories") or []
+    for r in rows:
+        if not db.execute("SELECT 1 FROM institution WHERE id=?", (r.get("institution_id"),)).fetchone():
+            raise ValueError(f"laboratory {r.get('institution_id')!r} is not in the authority file")
+    db.execute("DELETE FROM laboratory")
+    for r in rows:
+        db.execute("INSERT INTO laboratory (institution_id, added, added_because, counsel, loaded_at, loaded_by) "
+                   "VALUES (?,?,?,?,?,?)", (r["institution_id"], str(r.get("added") or ""),
+                                            r.get("added_because"), counsel or None, D.now(), by))
+    return {"laboratories": len(rows), "in_force": bool(counsel)}
+
+
+def who_published_with(db, laboratory: str, reason: str, from_year: int | None = None,
+                       to_year: int | None = None, link_base: str = "",
+                       constructed: bool = False) -> tuple[str, list[int]]:
+    """Roster members who share a paper with someone whose affiliation on it
+    resolved, and checked out, to a listed laboratory.  Compliance only; the
+    door writes one audit row per person returned."""
+    reason = (reason or "").strip().lower()
+    if not reason:
+        return ("This question takes a laboratory from the list counsel signs and one of these reasons: "
+                + ", ".join(D.NAMES_REASONS) + "."), []
+    if reason not in D.NAMES_REASONS:
+        raise Declined("The reason has to be one of: " + ", ".join(D.NAMES_REASONS) + ".  There is no other.")
+    listed = db.execute("SELECT * FROM laboratory").fetchall()
+    if not listed or not any(r["counsel"] for r in listed):
+        raise Declined("No laboratory can be asked about yet: the list compliance keeps has no counsel's "
+                       "approval on it, so this question is answered for none.")
+    iid = _institution(db, laboratory)
+    lab = next((r for r in listed if r["institution_id"] == iid), None)
+    if lab is None or not lab["counsel"]:
+        raise Declined("That institution isn't on the laboratory list counsel signs, so it can't be asked "
+                       "about by name.  Counts by institution are in `rollup`.")
+    name, country = db.execute("SELECT name, country FROM institution WHERE id=?", (iid,)).fetchone()
+    found = []
+    for e in db.execute("SELECT * FROM roster_entry WHERE active=1 ORDER BY name, person_id"):
+        pid = e["person_id"]
+        gone = exclusions.of(db, pid).pairs
+        hits = []
+        for wid, w in _works(db, pid, _person_pass(db, pid)).items():
+            if w["quarantined"]:
+                continue
+            if from_year and (w["year"] or 0) < from_year or to_year and (w["year"] or 9999) > to_year:
+                continue
+            if any(iid in p["insts"] for p in _partners(db, wid, pid, gone)):
+                hits.append(w)
+        if hits:
+            found.append((e, hits))
+    from .read import _link
+    years = "".join([f" from {from_year}" if from_year else "", f" to {to_year}" if to_year else ""])
+    out = [f"Faculty who share a paper with someone at {name} ({country}){years}, asked for {reason} under the "
+           f"list counsel signed ({lab['counsel']}): {len(found)}.  Each name returned is a lookup of that "
+           "person, logged where they can see it.", ""]
+    for e, hits in found:
+        hits.sort(key=lambda w: -(w["year"] or 0))
+        links = "; ".join(f"{w['year'] or 'no year'} {_link(link_base, w['doi'], *next(iter(w['records'].items())))}"
+                          for w in hits[:3])
+        out.append(f"- {e['name']} ({e['email']}), {e['department'] or 'no department'} · {len(hits)} shared "
+                   f"paper{'s' * (len(hits) != 1)} · {links}" + (" · and more" if len(hits) > 3 else ""))
+    if not found:
+        out.append("- No one on the roster.")
+    out += ["", "A shared paper is a fact about a paper, not a finding about a person.", _age(db)]
+    return "\n".join(out + _footer(constructed)), [e["person_id"] for e, _ in found]

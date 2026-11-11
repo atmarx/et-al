@@ -19,6 +19,7 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 | `rn/passes.py` | Roster load, passes as resumable jobs, filing, conflicts, institution checks, quarantine, identity candidates |
 | `rn/read.py`, `rn/desk.py` | The read door: `person_summary` and `collaborators`, with the audit log.  `collaborators` answers 25 rows a page, and `coauthor` asks whether one name is in the whole table, matched exactly by code, never by the model reading a page |
 | `rn/rollup.py` | The read door's `rollup`: shared papers, faculty involved and partner institutions, grouped by institution, country, region, department, college, year or journal.  Confirmed identities only, with the unconfirmed named as a number; an unresolved partner affiliation is its own bucket, never dropped; the floor of five with complementary cells, for every role but compliance |
+| `rn/rollup.py` `who_published_with` | The question that returns names: research compliance only, a reason from a fixed list (`db.NAMES_REASONS`, research compliance's draft), a laboratory from the list compliance keeps (`rn.cli laboratories`, `libraries/laboratory-list.example.yaml`), answered for none while that list has no counsel's approval, and one audit row per person returned |
 | `rn/review.py` | The review door: `review_queue`, `decide`, `withdraw_decision`, `propose_match`, `withdraw_proposal`, `mark_reviewed`, `start_pass`, `refresh_person`.  Chamber-clean output only (tested against every title and affiliation string the libraries serve) |
 | `rn/faculty.py` | The faculty door (My Researchnet): `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`, `withdraw_flag`.  The caller's own record only; no tool takes a person |
 | `rn/notice.py` | The notice record (which version each roster member was sent, and when) and the hold on the lookup log.  Operator commands only |
@@ -27,15 +28,15 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 | `rn/purge.py` | Removing a source whose terms ended, with a dry run and a `purge_event` of counts (L22) |
 | `rn/fill.py` | The eval runner's `{{Lnn.key}}` values and the four personas, from the seed's index and the database |
 | `rn/auth.py` | Per-door tokens, the Groups API check with a five-minute cache, refusal when it can't be reached cold |
-| `rn/cli.py` | The worker: `work` (the service, running passes the review door queues), and from the operator's shell `authority`, `roster`, `pass`, `resume`, `status`, `purge`, `withdraw`, `fill`, `notice`, `hold`, `lookups` |
+| `rn/cli.py` | The worker: `work` (the service, running passes the review door queues), and from the operator's shell `authority`, `roster`, `pass`, `resume`, `status`, `purge`, `withdraw`, `fill`, `notice`, `hold`, `lookups`, `laboratories` |
 
-**Not built yet**, in the spec's build order: the judging model (step 3), `whats_new` and `find_candidates` (4; a pass already gathers candidates for a name-only person, so `refresh_person` covers the second), `source_coverage` (5), `export_my_web` (the last of 6), the name-returning rollup (7: compliance only, one audit row per person, a fixed reason and a laboratory list counsel signs), scheduled passes (8).  The intake room's draft-fields service and the dated-obligations tool come after Researchnet.
+**Not built yet**, in the spec's build order: the judging model (step 3), `whats_new` and `find_candidates` (4; a pass already gathers candidates for a name-only person, so `refresh_person` covers the second), `source_coverage` (5), `export_my_web` (the last of 6), scheduled passes (8).  The intake room's draft-fields service and the dated-obligations tool come after Researchnet.
 
 ## Run it
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m pytest -q                       # 123 pass; L14 skips by name
+.venv/bin/python -m pytest -q                       # 126 pass; L14 skips by name
 .venv/bin/python -m libraries.generator libraries/example-seed.yaml render/
 LIBRARY=campus RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8701
 LIBRARY=consortium RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8702

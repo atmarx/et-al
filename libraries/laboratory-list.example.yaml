@@ -1,0 +1,21 @@
+# CONSTRUCTED DATA, for the neutral example seed.
+#
+# The laboratories research compliance may ask a name-returning question
+# about ("who here has published with anyone at this laboratory"), in the
+# shape the list compliance keeps: entries by authority-file ID, and one
+# `counsel` field for the whole list.  While `counsel` is empty the question
+# is answered for no laboratory (docs/staff-portal.md, departure 8).
+#
+# Load it:  python -m rn.cli laboratories libraries/laboratory-list.example.yaml
+
+schema_version: 1
+kept_by: research compliance
+counsel: null          # the role and date of counsel's approval; empty until given
+last_reviewed: "2026-11-11"
+
+laboratories:
+  - institution_id: I-0007      # Example National Laboratory Gamma
+    added: "2026-11-11"
+    added_because: >-
+      The only national laboratory in the example seed; the planted cases
+      need one a name-returning question can be asked about.
