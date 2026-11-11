@@ -35,7 +35,7 @@ def test_an_unresolved_affiliation_is_counted_never_dropped(passed):
 
 def test_one_held_cell_takes_the_next_smallest_with_it(passed, monkeypatch):
     monkeypatch.setattr(R, "FLOOR", 2)
-    text, _ = R.rollup(passed.conn, "department", role="chair")
+    text, _ = R.rollup(passed.conn, "department", role="library")
     rows = _rows(text)
     held = [k for k, v in rows.items() if v[0] == "held back: fewer than 2 people"]
     also = [k for k, v in rows.items() if v[0].startswith("held back with the other")]

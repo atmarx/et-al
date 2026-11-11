@@ -12,13 +12,14 @@ One tool, fixed options, no free-form query.  The rules it keeps:
   resolution of a partner's affiliation checked out against the authority
   file, that partner on that paper is counted as unresolved: its own row
   when the rollup groups by place, and a line under the total otherwise.
-- **The floor of five** applies to counts shown outside research compliance
-  and the library, after filters.  A cell under five people reads "fewer
-  than 5", and when only one cell would be held back, the next smallest is
-  held back with it, so the first can't be worked out by subtraction.
-  Today only compliance and the library hold the read door, so the floor
-  is built and tested for the next room that shows counts, and applies to
-  no one yet.
+- **The floor of five** applies to every count shown to anyone but research
+  compliance, the library included (counsel and research compliance, 11-11:
+  a count of two in a department is a list of two).  A cell under five
+  people reads "fewer than 5", and when only one cell would be held back,
+  the next smallest is held back with it, so the first can't be worked out
+  by subtraction.  Compliance keeps exact counts, since for compliance a
+  count is a logged lookup; a librarian who needs a small exact number asks
+  by name, and that lookup is logged where the person can see it.
 - **Location is the institution's**, never a person's.
 
 Not built: the rollup that returns names ("who here has published with
@@ -36,7 +37,7 @@ from .review import Declined
 
 GROUPS = ("institution", "country", "region", "department", "college", "year", "journal")
 FLOOR = 5
-UNFLOORED = ("compliance", "library")      # who sees counts under five (departure 7)
+UNFLOORED = ("compliance",)                # who sees counts under five (departure 7, 11-11 sixth round)
 PAGE = 25
 UNRESOLVED = "unresolved (matched nothing in the authority file)"
 

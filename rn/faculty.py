@@ -54,9 +54,10 @@ ONCE = {"record-is-wrong": "the line was wrong",
         "sources-agree-with-the-record": "the libraries agreed with the line",
         "not-enough-to-change-it": "there wasn't enough to change it",
         "outside-what-the-record-holds": "it was outside what the record holds"}
-WITHDRAWN = {"decided-in-error": "it had been decided in error",
+WITHDRAWN = {"entered-in-error": "it had been entered in error",
              "new-evidence": "new evidence came in",
-             "asked-by-the-faculty-member": "you asked"}
+             "person-requested": "you asked",
+             "second-review": "a second review was asked for"}
 SHORT = 5          # lines per section in the overview
 PAGE = 25          # lines per page when a section is asked for
 ORCID = re.compile(r"^(\d{4})-(\d{4})-(\d{4})-(\d{3}[\dX])$")

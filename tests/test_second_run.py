@@ -142,7 +142,7 @@ def test_an_accepted_paper_flag_takes_the_paper_out_everywhere_and_withdrawal_pu
     assert "Corrections applied: 1 line" in summary
     assert p1.rsplit("/", 1)[-1] not in fac.read.collaborators(H(OFFICER, "read"), FERN)
     # The source's own claim is untouched; the decision's undo restores the line.
-    fac.review.withdraw_decision(H(OFFICER, "review"), did, "decided-in-error")
+    fac.review.withdraw_decision(H(OFFICER, "review"), did, "entered-in-error")
     assert int(re.search(r"^In short: (\d+) papers", fac.faculty.my_record(H(FERN)), re.M).group(1)) == papers
 
 
@@ -240,7 +240,7 @@ def test_the_decisions_in_force_are_listed_so_any_can_be_undone(fac):
     text = fac.review.review_queue(H(OFFICER, "review"), "decided")
     assert re.search(rf"^- \*\*{did}\*\* F\d+ accepted \(record-is-wrong\) · about Fern Example ", text, re.M), text
     assert "isn't a queue" in fac.review.review_queue(H(LIBRARIAN, "review"), "decided")
-    fac.review.withdraw_decision(H(OFFICER, "review"), did, "decided-in-error")
+    fac.review.withdraw_decision(H(OFFICER, "review"), did, "entered-in-error")
     assert did not in fac.review.review_queue(H(OFFICER, "review"), "decided")
 
 
@@ -250,21 +250,21 @@ def test_withdrawing_an_acceptance_says_the_line_is_back_and_the_flag_says_so(fa
     fac.faculty.my_record(H(FERN))
     fid = _flag(fac, "P1", "not-my-paper")
     did = re.search(r"decision (D\d+)", _accept(fac, fid)).group(1)
-    said = fac.review.withdraw_decision(H(OFFICER, "review"), did, "decided-in-error")
+    said = fac.review.withdraw_decision(H(OFFICER, "review"), did, "entered-in-error")
     assert "the line the acceptance took out is back in the record of Fern Example" in said
     assert "what the decision added" not in said
     flag = next(x for x in fac.faculty.my_record(H(FERN), "flags").splitlines() if x.startswith(f"- {fid}"))
     assert "accepted it on" in flag and "then withdrew that answer on" in flag and "back in your record" in flag
     assert "waiting for a new answer" in flag
-    assert "(the line was wrong)" in flag and "because it had been decided in error" in flag
-    assert "Decision " + did + " withdrawn (decided-in-error)" in said
+    assert "(the line was wrong)" in flag and "because it had been entered in error" in flag
+    assert "Decision " + did + " withdrawn (entered-in-error)" in said
     assert "withdrew a decision on your record" in fac.faculty.my_lookups(H(FERN))
 
 
 def test_a_withdrawal_takes_a_reason_from_a_fixed_list(fac):
     fac.faculty.my_record(H(FERN))
     did = re.search(r"decision (D\d+)", _accept(fac, _flag(fac, "P1", "not-my-paper"))).group(1)
-    assert "decided-in-error" in fac.review.withdraw_decision(H(OFFICER, "review"), did)          # the list
+    assert "entered-in-error" in fac.review.withdraw_decision(H(OFFICER, "review"), did)          # the list
     assert "takes one of these reasons" in fac.review.withdraw_decision(H(OFFICER, "review"), did, "oops")
     assert [r[0] for r in fac.conn.execute("SELECT outcome FROM audit_log WHERE tool='withdraw_decision'")] == \
         ["answered", "declined"]
