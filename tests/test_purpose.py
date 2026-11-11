@@ -144,3 +144,27 @@ def test_the_report_counts_by_office_and_purpose_and_never_attributes_a_held_ent
     assert "counsel-directed" not in text and h["handle"] not in text
     assert "person-asked, naming no flag (1), to read first" in text
     assert "Made by an operator's command" in text
+
+
+def test_the_page_and_the_command_draw_from_one_function_and_carry_the_same_numbers(fac):
+    # Zoe's section 6: the owner's page renders `report`, the command prints
+    # `lookup_log`, and nothing between them can miscopy a number.
+    from rn.oversight import lookup_log, report
+    fac.read.person_summary(H(OFFICER, "read"), REED, purpose="award-condition")
+    fac.read.person_summary(H(OFFICER, "read"), REED, purpose="promotion")
+    fac.read.collaborators(H(LIBRARIAN, "read"), REED, purpose="person-asked")
+    h = notice.place(fac.conn, FERN, "counsel", "admin", D.now()[:10], 30)
+    fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="counsel-directed", cites=h["handle"])
+    fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="hiring")
+    now = D.now()
+    rows, text = report(fac.conn, "2000-01-01", "2100-01-01", now), lookup_log(fac.conn, "2000-01-01",
+                                                                               "2100-01-01", now)
+    assert f": {rows['total']} entries, {rows['held']} of them held." in text
+    assert (rows["total"], rows["held"]) == (3, 1)
+    for c in rows["counts"]:
+        assert f"- {c['office']} · {c['purpose']}: {c['n']}" in text
+    assert f"Refused attempts ({len(rows['refused'])})" in text and len(rows["refused"]) == 2
+    assert [e["held"] for e in rows["refused"]] == [False, True]      # the refusal on Fern is under her hold
+    held = [e for e in rows["entries"] + rows["refused"] if e["held"]]
+    assert all(set(e) == {"at", "office", "held"} for e in held)       # date and office, nothing else
+    assert sum(e["read_first"] for e in rows["entries"] if not e["held"]) == 1

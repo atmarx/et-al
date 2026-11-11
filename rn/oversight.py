@@ -19,6 +19,10 @@ The owner opens this through a door of their own (rn.desk, the owner door),
 and each reading is logged under their name.  An operator can still run it
 (`python -m rn.cli lookups`), and the report then says so, and that run is
 logged too.
+
+`report` returns the rows and `lookup_log` writes them as text, so the
+owner's page (docs/staff-portal-screens.md, section 6) and the command
+draw from one function and carry the same numbers.  No agent copies them.
 """
 
 from collections import Counter
@@ -41,48 +45,38 @@ def _what(r) -> str:
     return "no purpose stated (before 11-11)"
 
 
-def lookup_log(db, start: str, end: str, now: str | None = None, reader: str | None = None) -> str:
-    """Every staff call in [start, end) that answered, oldest first.
-    `reader` is the owner reading through their door; None is an operator."""
+def _when(at: str) -> str:
+    return at[:16].replace("T", " ")
+
+
+def _held(db, pid, at, cites, now) -> bool:
+    if pid is None and not cites:
+        return False
+    release = release_of(db, pid, at, cites)
+    return bool(release and release > now)
+
+
+def report(db, start: str, end: str, now: str | None = None, reader: str | None = None) -> dict:
+    """The report as rows, in the order it is read.  An entry or refused
+    attempt under a hold carries its date and office and nothing else."""
     now = now or D.now()
     rows = db.execute("SELECT a.at, a.actor, a.role, a.door, a.tool, a.subject_person_id, a.purpose, a.cites, "
                       "r.name, r.email FROM audit_log a LEFT JOIN roster_entry r ON r.person_id=a.subject_person_id "
                       "WHERE a.outcome='answered' AND a.role IN ('compliance','library') AND a.at>=? AND a.at<? "
                       "ORDER BY a.at, a.id", (start, end)).fetchall()
-    out, first, held, by = [], [], 0, Counter()
+    entries, by = [], Counter()
     for r in rows:
-        when = r["at"][:16].replace("T", " ")
         office = OFFICE.get(r["role"], r["role"])
-        if r["subject_person_id"] is not None or r["cites"]:
-            release = release_of(db, r["subject_person_id"], r["at"], r["cites"])
-            if release and release > now:
-                held += 1
-                out.append(f"- {when} · {office} · held")
-                continue
+        if _held(db, r["subject_person_id"], r["at"], r["cites"], now):
+            entries.append({"at": _when(r["at"]), "office": office, "held": True})
+            continue
         by[(office, _what(r))] += 1
         about = (f"{r['name']} ({r['email']})" if r["name"] else
                  "no one person" if r["subject_person_id"] is None else f"person {r['subject_person_id']}")
-        why = ""
-        if r["purpose"]:
-            why = f" · {r['purpose']}" + (f" ({r['cites']})" if r["cites"] else
-                                          ", naming no flag" if r["purpose"] == "person-asked" else "")
-        line = f"- {when} · {office} · {r['actor']} · {r['tool']} on the {r['door']} door · {about}{why}"
-        out.append(line)
-        if r["purpose"] == "person-asked" and not r["cites"]:
-            first.append(line)
-    o = oversight(db)
-    made = (f"Read through the owner's door by {reader}.  This reading is logged." if reader else
-            "Made by an operator's command (rn.cli lookups), not read through the owner's door.  "
-            "The run is logged.")
-    head = [f"The lookup log from {start} to {end}: {len(rows)} entr{'y' if len(rows) == 1 else 'ies'}, "
-            f"{held} of them held.",
-            made,
-            f"Holds: {o['active']} active" + (f", the oldest {o['oldest_days']} days old." if o["active"] else "."),
-            "", "By office and purpose"]
-    head += [f"- {office} · {what}: {n}" for (office, what), n in sorted(by.items())] or ["- None."]
-    head.append(f"- Held, not counted by office or purpose until the hold ends: {held}")
-    if first:
-        head += ["", f"person-asked, naming no flag ({len(first)}), to read first"] + first
+        entries.append({"at": _when(r["at"]), "office": office, "held": False, "officer": r["actor"],
+                        "tool": r["tool"], "door": r["door"], "about": about, "purpose": r["purpose"],
+                        "cites": r["cites"],
+                        "read_first": r["purpose"] == "person-asked" and not r["cites"]})
     # Refused attempts: nothing was opened, but what was stated and about whom
     # is the owner's to see (counsel's no-swap ruling).  Under a hold, held.
     tried = db.execute("SELECT a.at, a.actor, a.role, a.tool, a.subject_person_id, a.purpose, a.cites, r.name, "
@@ -92,22 +86,66 @@ def lookup_log(db, start: str, end: str, now: str | None = None, reader: str | N
                        (start, end)).fetchall()
     refused = []
     for r in tried:
-        when, office = r["at"][:16].replace("T", " "), OFFICE.get(r["role"], r["role"])
-        if r["subject_person_id"] is not None:
-            release = release_of(db, r["subject_person_id"], r["at"])
-            if release and release > now:
-                refused.append(f"- {when} · {office} · held")
-                continue
-        about = f"{r['name']} ({r['email']})" if r["name"] else "no one person named"
-        stated = f"stated {r['purpose']!r}" if r["purpose"] else "no purpose stated"
-        refused.append(f"- {when} · {office} · {r['actor']} · {r['tool']} · {about} · {stated}"
-                       + (f" with {r['cites']}" if r["cites"] else ""))
-    tail_refused = ["", f"Refused attempts ({len(refused)}): the tool said no and opened nothing"] + (
-        refused or ["- None."])
+        office = OFFICE.get(r["role"], r["role"])
+        if r["subject_person_id"] is not None and _held(db, r["subject_person_id"], r["at"], None, now):
+            refused.append({"at": _when(r["at"]), "office": office, "held": True})
+            continue
+        refused.append({"at": _when(r["at"]), "office": office, "held": False, "officer": r["actor"],
+                        "tool": r["tool"], "about": f"{r['name']} ({r['email']})" if r["name"] else
+                        "no one person named", "stated": r["purpose"], "cites": r["cites"]})
     readings = db.execute("SELECT at, actor, role FROM audit_log WHERE tool IN ('lookup_log','lookups') "
                           "AND at>=? AND at<? ORDER BY at, id", (start, end)).fetchall()
+    o = oversight(db)
+    held = sum(e["held"] for e in entries)
+    return {"start": start, "end": end, "reader": reader, "total": len(rows), "held": held,
+            "holds_active": o["active"], "holds_oldest_days": o["oldest_days"] if o["active"] else None,
+            "counts": [{"office": office, "purpose": what, "n": n} for (office, what), n in sorted(by.items())],
+            "entries": entries, "refused": refused,
+            "readings": [{"at": _when(x["at"]), "reader": x["actor"],
+                          "as": "owner" if x["role"] == "owner" else "operator"} for x in readings]}
+
+
+def _entry(e) -> str:
+    if e["held"]:
+        return f"- {e['at']} · {e['office']} · held"
+    why = ""
+    if e["purpose"]:
+        why = f" · {e['purpose']}" + (f" ({e['cites']})" if e["cites"] else
+                                      ", naming no flag" if e["purpose"] == "person-asked" else "")
+    return f"- {e['at']} · {e['office']} · {e['officer']} · {e['tool']} on the {e['door']} door · {e['about']}{why}"
+
+
+def _refused(e) -> str:
+    if e["held"]:
+        return f"- {e['at']} · {e['office']} · held"
+    stated = f"stated {e['stated']!r}" if e["stated"] else "no purpose stated"
+    return (f"- {e['at']} · {e['office']} · {e['officer']} · {e['tool']} · {e['about']} · {stated}"
+            + (f" with {e['cites']}" if e["cites"] else ""))
+
+
+def lookup_log(db, start: str, end: str, now: str | None = None, reader: str | None = None) -> str:
+    """Every staff call in [start, end) that answered, oldest first, as text.
+    `reader` is the owner reading through their door; None is an operator."""
+    r = report(db, start, end, now, reader)
+    made = (f"Read through the owner's door by {reader}.  This reading is logged." if reader else
+            "Made by an operator's command (rn.cli lookups), not read through the owner's door.  "
+            "The run is logged.")
+    n = r["total"]
+    head = [f"The lookup log from {start} to {end}: {n} entr{'y' if n == 1 else 'ies'}, {r['held']} of them held.",
+            made,
+            f"Holds: {r['holds_active']} active"
+            + (f", the oldest {r['holds_oldest_days']} days old." if r["holds_active"] else "."),
+            "", "By office and purpose"]
+    head += [f"- {c['office']} · {c['purpose']}: {c['n']}" for c in r["counts"]] or ["- None."]
+    head.append(f"- Held, not counted by office or purpose until the hold ends: {r['held']}")
+    first = [_entry(e) for e in r["entries"] if not e["held"] and e["read_first"]]
+    if first:
+        head += ["", f"person-asked, naming no flag ({len(first)}), to read first"] + first
+    out = [_entry(e) for e in r["entries"]]
+    refused = [_refused(e) for e in r["refused"]]
+    tail_refused = ["", f"Refused attempts ({len(refused)}): the tool said no and opened nothing"] + (
+        refused or ["- None."])
     tail = ["", "Readings of this log in the period"] + (
-        [f"- {x['at'][:16].replace('T', ' ')} · {x['actor']} ({'owner' if x['role'] == 'owner' else 'operator'})"
-         for x in readings] or ["- None before this one."])
+        [f"- {x['at']} · {x['reader']} ({x['as']})" for x in r["readings"]] or ["- None before this one."])
     return "\n".join(head + ["", "A held entry shows its date and office only.  It shows in full once its hold "
                                  "ends.", ""] + (out or ["- Nothing in this period."]) + tail_refused + tail)

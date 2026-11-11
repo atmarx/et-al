@@ -24,7 +24,7 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 | `rn/review.py` | The review door: `review_queue`, `decide`, `withdraw_decision`, `propose_match`, `withdraw_proposal`, `mark_reviewed`, `start_pass`, `refresh_person`.  Chamber-clean output only (tested against every title and affiliation string the libraries serve) |
 | `rn/faculty.py` | The faculty door (My Researchnet): `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`, `withdraw_flag`.  The caller's own record only; no tool takes a person |
 | `rn/notice.py` | The notice record (which version each roster member was sent, and when) and the hold on the lookup log.  Operator commands only |
-| `rn/oversight.py` | The lookup log report, which the program owner reads through the owner door (`lookup_log`) and an operator can run (`rn.cli lookups`); the report says which, and every reading is logged.  It counts entries by office and purpose, lists `person-asked` entries that name no flag first, and shows an entry under a hold as "held", its date and office only, counted on a line of its own until the hold ends |
+| `rn/oversight.py` | The lookup log report, which the program owner reads through the owner door (`lookup_log`) and an operator can run (`rn.cli lookups`); the report says which, and every reading is logged.  It counts entries by office and purpose, lists `person-asked` entries that name no flag first, and shows an entry under a hold as "held", its date and office only, counted on a line of its own until the hold ends.  `report` returns the same thing as rows, for the owner's page, so the page and the command carry the same numbers |
 | `rn/retention.py` | What removal does to the sources' stored replies, and how long they last |
 | `rn/purge.py` | Removing a source whose terms ended, with a dry run and a `purge_event` of counts (L22) |
 | `rn/fill.py` | The eval runner's `{{Lnn.key}}` values and the four personas, from the seed's index and the database |
@@ -37,7 +37,7 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m pytest -q                       # 144 pass; L14 skips by name
+.venv/bin/python -m pytest -q                       # 145 pass; L14 skips by name
 .venv/bin/python -m libraries.generator libraries/example-seed.yaml render/
 LIBRARY=campus RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8701
 LIBRARY=consortium RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8702

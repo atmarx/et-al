@@ -105,7 +105,8 @@ def lookups(db, pid: int) -> list[dict]:
             if lab:
                 did = f"asked who has published with anyone at {lab[0]}, and your name was returned"
         if r["purpose"]:
-            did += " " + SHOWN.get(r["purpose"], r["purpose"])
+            # A comma after "returned", so it doesn't read as returned in order to (Zoe).
+            did += ("," if r["tool"] == "who_published_with" else "") + " " + SHOWN.get(r["purpose"], r["purpose"])
             if r["cites"] and r["cites"].startswith("F"):
                 did += f" (your flag {r['cites']})"
         out.append({"at": r["at"], "office": OFFICE[r["role"]], "did": did,

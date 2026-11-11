@@ -89,5 +89,5 @@ def test_a_name_returned_sees_which_laboratory_and_why(fac):
     email = fac.conn.execute("SELECT email FROM roster_entry WHERE person_id=?", (pid,)).fetchone()[0]
     assert email in said
     mine = fac.faculty.my_lookups(H(email))
-    assert f"asked who has published with anyone at {LAB}, and your name was returned to check a condition " \
+    assert f"asked who has published with anyone at {LAB}, and your name was returned, to check a condition " \
            "of an award" in mine
