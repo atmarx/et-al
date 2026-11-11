@@ -137,7 +137,7 @@ The explainer opens by saying the conversation is not kept.  Each sentence it sa
 
 | Sentence | True only when | Verified by |
 |---|---|---|
-| Under (b): "This conversation is deleted {{CHAT_HOURS}} hours after you start it.  Until then it is in your own list and no one else's." | `retentionMode: all` at that number, search off, and no admin route or Insights reads it, which the measurement found | @geordi, on 0.8.8, by trying it |
+| Under (b): "This conversation is deleted from the server {{CHAT_HOURS}} hours after it starts, even if you are still using it.  Until then it is listed in your history.  Copies in the server's backups expire within {{BACKUP_DAYS}} days." (@piper's draft, `09a6de9`, with the backup clause joined to it.)  The earlier "no one else's" is out: it overclaims, since the operator with the database can read a chat that exists | `retentionMode: all` at that number, search off, and the backup number measured.  "Deleted from the server" is never said without the backup clause in the same breath | @geordi, on 0.8.8, by trying it |
 | "Copies in the server's backups expire within {{BACKUP_DAYS}} days." | The backup holds conversations at all, and the number is the expiry | @geordi.  If backups hold the conversation database, "deleted" is not said until the number is |
 | "Nothing here is saved to a memory." | Memories are off.  A memory saved in a temporary chat outlives it, so this is the setting that makes the sentence true | @geordi |
 | "Nothing you type here is kept unless you save it." | **Never ships.**  Under the engine's documented modes it is false: either every chat expires or the person must opt in to expiry | Retired |
