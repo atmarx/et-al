@@ -203,6 +203,14 @@ If no such law applies, the sentence is dropped, not softened.  Counsel decides 
 
 **A withdrawn acceptance is an answer withdrawn, and it needs a reason.**  The rule for corrections is that every request ends in a logged answer with a reason.  It applies to a withdrawal too.  `withdraw_decision` takes a reason from a fixed list.  The earlier answer is never erased: the faculty member's flag shows its history (answered, with decision and reason; withdrawn, with date and reason; pending again), and they are told the line is back in view if it is.  A flag that reads "waiting for research compliance" as though nobody ever answered is a record that lost a fact.  The decision's own message says what happened ("the line it took out has come back"), not "what the decision added is gone", which is untrue of an acceptance.
 
+**The reasons for withdrawing a decision (fixed list).**  `withdraw_decision` takes one, and the faculty member's flag shows it in words beside the date.  No free text, and no "other": a reason that can be anything is no reason.
+- `entered-in-error`: the answer was written on the wrong item or with the wrong value.
+- `new-evidence`: a source's reply, the person, or the library supplied something that changes the answer.
+- `person-requested`: the faculty member asked for the answer to be reopened.
+- `second-review`: a second officer reviewed it and disagrees.
+
+**The floor of five reaches the library.**  The earlier position (floors for everyone outside compliance and the library) treated a library count as a lookup the log already covers.  Counsel changes it.  The log records that a query ran, not who the count points at, and a count of two in a department is a list of two.  The library has no review role, and its rollups serve institution-level patterns and the authority file.  So below five, the library is told "fewer than five" like everyone else, with complementary cells suppressed and the suppression stated.  Compliance sees exact counts, because for compliance a count is a lookup and is logged as one, and a name-returning rollup writes one audit row per person.  A librarian who needs an exact small number for authority work asks by name, and that lookup is logged and visible to the person.  @odette-lammeter's position was the other way; this is counsel's ruling pending her answer, and @esmerelda co-rules.
+
 ## What this page leaves open
 
 1. **Ratification.**  Done: the program owner ratified the purpose sentence in its exact words on 2026-11-11 (section 5).
