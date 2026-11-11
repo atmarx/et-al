@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from conftest import SEED
-from rn import read
+from rn import read, review
 
 SEEDED = yaml.safe_load(SEED.read_text())
 EMAIL = {p["key"]: p["email"] for p in SEEDED["roster"]}
@@ -255,6 +255,31 @@ def test_a_malformed_record_is_quarantined_not_filed(rig):
     set_fault(rig.state, "campus", "malformed", remaining=1)
     assert rig.run_pass([EMAIL["r-fern"]])["status"] == "done"
     assert rig.conn.execute("SELECT count(*) FROM quarantine WHERE reason='malformed'").fetchone()[0] == 1
+
+
+def test_L24_one_string_composed_two_ways_resolves_and_a_stripped_diacritic_queues(passed, rendered, index):
+    # The plant is real: the library serves the letter-plus-combining-mark spelling.
+    served = "".join(f.read_text(encoding="utf-8") for f in (rendered / "consortium").glob("snapshot-*.json"))
+    assert "o\u0301" in served or "o\\u0301" in served          # raw, or JSON-escaped
+    got = {}
+    for case in ("L24a", "L24b", "L24c"):
+        w = passed.work(_doi(index, case))
+        got[case] = passed.conn.execute(
+            "SELECT c.id, c.accepted, c.institution_id, k.id AS k FROM claim_work_affiliation c "
+            "LEFT JOIN institution_check k ON k.claim_id=c.id WHERE c.work_id=? AND c.position=2",
+            (w["id"],)).fetchone()
+    assert {r["institution_id"] for r in got.values()} == {"I-0011"}
+    assert got["L24a"]["accepted"] == 1 and got["L24a"]["k"] is None
+    assert got["L24b"]["accepted"] == 1 and got["L24b"]["k"] is None      # composition is not stripping
+    assert got["L24c"]["accepted"] == 0 and got["L24c"]["k"] is not None  # stripping is a claim; it queues
+    lines = review._institution_lines(passed.conn, "http://campus/record")
+    line = next(x for x in lines if f"**K{got['L24c']['k']}**" in x)
+    assert "differs only by diacritics" in line and '"Universidade Tecnológica Exemplo Zeta"' in line
+    assert "Universidade Tecnologica" not in line             # the printed string is never quoted
+    l15 = passed.conn.execute("SELECT k.id FROM institution_check k JOIN claim_work_affiliation c "
+                              "ON c.id=k.claim_id JOIN work w ON w.id=c.work_id WHERE w.doi=?",
+                              (_doi(index, "L15"),)).fetchone()[0]
+    assert "matches neither" in next(x for x in lines if f"**K{l15}**" in x)
 
 
 # ---- not yet: each waits on a later build step -----------------------------------

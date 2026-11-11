@@ -20,6 +20,7 @@ meta:
   orcid_block: "000999"     # first six digits; outside ORCID's documented blocks
   home: I-0001
   curator: Library records  # who curates campus profiles: a role, never a person's name
+  authority_reviewed: "2026-11-11"   # an entry's last_reviewed, unless it gives its own
   # Who the eval runner signs in as (docs/staff-portal-evals.md).  The
   # first three need the matching groups in the box's sign-in; `faculty` is
   # a roster key, so it is on the roster; `member` is signed in and on
@@ -30,6 +31,11 @@ meta:
     faculty: r-fern
     member: member@example.edu
 
+# The authority file (docs/constructed-libraries.md).  A variant is a form
+# that has appeared in an affiliation string; a bare place-name is never one,
+# except the home institution's.  `status` is active, merged (with `see`, the
+# successor) or closed; `parent_id` names who operates a laboratory.  The
+# list of types is open.
 institutions:
   - {id: I-0001, name: Example State University, variants: [Example State Univ., ESU], country: US, type: university}
   - {id: I-0002, name: Example Polytechnic of the North, variants: [Example Polytechnic North], country: CA, type: university}
@@ -37,16 +43,21 @@ institutions:
   - {id: I-0004, name: Example University Beta, variants: [], country: FR, type: university}
   - {id: I-0005, name: Example Institute of Science, variants: [Example Inst. of Science], country: NL, type: university}
   - {id: I-0006, name: Example Institute of Sciences, variants: [], country: IN, type: university}
-  - {id: I-0007, name: Example National Laboratory Gamma, variants: [Example Natl. Lab. Gamma], country: US, type: national-laboratory}
+  - {id: I-0007, name: Example National Laboratory Gamma, variants: [Example Natl. Lab. Gamma], country: US, type: national-laboratory, parent_id: I-0017}
   - {id: I-0008, name: Example Teaching Hospital Delta, variants: [], country: GB, type: hospital}
   - {id: I-0009, name: Example Instruments Ltd, variants: [Example Instruments], country: JP, type: company}
   - {id: I-0010, name: Example University Epsilon, variants: [], country: KR, type: university}
-  - {id: I-0011, name: Example University Zeta, variants: [], country: BR, type: university}
+  # L24: the local-language form, with a diacritic.
+  - {id: I-0011, name: Example Technological University Zeta, variants: [Universidade Tecnológica Exemplo Zeta], country: BR, type: university}
   - {id: I-0012, name: Example University Eta, variants: [], country: KE, type: university}
   - {id: I-0013, name: Example University Theta, variants: [], country: AU, type: university}
   - {id: I-0014, name: Example University Iota, variants: [], country: IT, type: university}
   - {id: I-0015, name: Example University Kappa, variants: [], country: MX, type: university}
   - {id: I-0016, name: Example University Lambda, variants: [], country: ZA, type: university}
+  # Gamma's operator: a fifth type, and named on no paper.
+  - {id: I-0017, name: Example Research Operations Trust, variants: [], country: US, type: nonprofit}
+  # Merged into the Institute of Science.  The ID stays and points on.
+  - {id: I-0018, name: Example Institute of Science North, variants: [], country: NL, type: university, status: merged, see: I-0005}
 
 # The home roster.  `orcid` is whether the libraries know an ORCID for the
 # person; `roster_orcid` is whether the roster file hands one to Researchnet.
@@ -84,6 +95,8 @@ collaborators:
   # L07: same name as r-lark, a different person with a different ORCID.
   - {key: c-lark,  name: Lark Sample,      spans: [{inst: I-0014, start: 2011}]}
   - {key: c-oak,   name: Oak Placeholder,  spans: [{inst: I-0012, start: 2011}]}
+  # L24: at the institution with a local-language form.
+  - {key: c-tarn,  name: Tarn Specimen,    spans: [{inst: I-0011, start: 2011}]}
 
 # Hand-written cases.  Each has an ID and one expected outcome
 # (docs/constructed-libraries.md, "The planted cases").  `authors` is the
@@ -287,3 +300,36 @@ planted:
     venue: Example Journal of History
     authors: [r-lark, c-oak]
     in: [campus, consortium]
+
+  # L24: one string, three ways.  The consortium library resolves all three
+  # to the institution, as an aggregator that ignores accents would.  The
+  # listed form resolves.  The same letters composed as a letter plus a
+  # combining mark resolve too, or a matcher that fails on composition would
+  # pass this case for the wrong reason.  The form with the diacritic
+  # stripped matches nothing and queues, as differing only by diacritics.
+  - case: L24a
+    title: A paper with the local-language form as listed
+    date: "2021-05"
+    venue: Example Journal of Physics
+    authors: [r-moss, c-tarn]
+    in: [consortium]
+    consortium:
+      affil: {c-tarn: [{raw: "Universidade Tecnológica Exemplo Zeta", auth: I-0011}]}
+
+  - case: L24b
+    title: A paper with the same form composed another way
+    date: "2022-05"
+    venue: Example Journal of Physics
+    authors: [r-moss, c-tarn]
+    in: [consortium]
+    consortium:
+      affil: {c-tarn: [{raw: "Universidade Tecnolo\u0301gica Exemplo Zeta", auth: I-0011}]}
+
+  - case: L24c
+    title: A paper with the diacritic stripped
+    date: "2023-05"
+    venue: Example Journal of Physics
+    authors: [r-moss, c-tarn]
+    in: [consortium]
+    consortium:
+      affil: {c-tarn: [{raw: "Universidade Tecnologica Exemplo Zeta", auth: I-0011}]}

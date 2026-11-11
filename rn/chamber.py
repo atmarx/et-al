@@ -95,7 +95,20 @@ def safe_name(text) -> str | None:
 
 def norm_institution(text: str) -> str:
     """For comparing an affiliation string with the authority file's names:
-    case, punctuation and spacing folded.  Comparison only, never stored."""
+    case, punctuation and spacing folded, and nothing else (the library's
+    ruling on L24, 11-11).  The same letters composed two ways are one
+    string, so the result is in one composition (NFC).  A diacritic is never
+    dropped: that would claim two strings name one thing.  Comparison only,
+    never stored, and never used on the names of people."""
     s, _, _ = sanitize(text)
-    s = unicodedata.normalize("NFKD", s).casefold()
-    return _SPACE.sub(" ", re.sub(r"[^\w ]+", " ", s)).strip()
+    s = unicodedata.normalize("NFC", s.casefold())
+    s = "".join(" " if unicodedata.category(ch)[0] in "PSZ" else ch for ch in s)
+    return " ".join(s.split())
+
+
+def without_marks(folded: str) -> str:
+    """A folded string with its diacritics taken off.  Only for saying why a
+    string queued ("differs only by diacritics"), never for matching."""
+    s = unicodedata.normalize("NFD", folded)
+    return unicodedata.normalize("NFC", "".join(ch for ch in s if unicodedata.category(ch) != "Mn"))
+

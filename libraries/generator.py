@@ -31,6 +31,8 @@ from pathlib import Path
 
 import yaml
 
+from rn import authority
+
 CONSTRUCTED = ("CONSTRUCTED DATA: every person, institution and paper here "
                "is invented.")
 
@@ -84,9 +86,14 @@ class World:
         self.meta = m
         self.rng = random.Random(m["seed"])
         self.y0, self.y1 = m["years"]
+        authority.check(seed["institutions"], home=m["home"])
         self.insts = {i["id"]: i for i in seed["institutions"]}
         self.home = m["home"]
-        self.outside = sorted(i for i in self.insts if i != self.home)
+        # Generated people sit at active institutions that print on papers:
+        # not a merged entry, and not one listed only as a laboratory's operator.
+        parents = {i.get("parent_id") for i in seed["institutions"]}
+        self.outside = sorted(i for i, e in self.insts.items() if i != self.home
+                              and (e.get("status") or "active") == "active" and i not in parents)
         self.people: dict[str, dict] = {}
         self._orcids: set = set()
         self._names = set()
@@ -266,7 +273,9 @@ class World:
                     {"id": i["id"], "name": i["name"],
                      "variants": sorted(i.get("variants") or []),
                      "country": i["country"], "type": i["type"],
-                     "replaced_by": i.get("replaced_by")}
+                     "status": i.get("status") or "active", "see": i.get("see"),
+                     "parent_id": i.get("parent_id"),
+                     "last_reviewed": str(i.get("last_reviewed") or self.meta["authority_reviewed"])}
                     for _, i in sorted(self.insts.items())]}
         index = {"constructed": True, "cases": {}, "people": {}, "personas": {}}
         for role, who in sorted((self.meta.get("personas") or {}).items()):

@@ -72,10 +72,11 @@ def _source_text(render) -> set[str]:
             out |= {a["raw"] if isinstance(a, dict) else a for c in r["creators"] for a in c["inst"]}
     names = set()
     for f in sorted(render.rglob("authority.json")):
-        names |= {i["name"] for i in json.loads(f.read_text())["institutions"]}
-    # An authority name is shown on purpose (it is the registry's, not the
-    # paper's), so a printed string identical to one isn't source text.
-    return {s for s in out if s and len(s) >= 12 and s not in names}
+        names |= {n for i in json.loads(f.read_text())["institutions"] for n in [i["name"], *i["variants"]]}
+    # An authority name or listed variant is shown on purpose (it is the
+    # registry's, not the paper's), so a printed string identical to one
+    # isn't source text.
+    return {s for s in out if s and len(s) >= 12 and sanitize(s)[0] not in names}
 
 
 # ---- what the review door shows ----------------------------------------------------------

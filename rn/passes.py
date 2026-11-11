@@ -17,7 +17,7 @@ import re
 import unicodedata
 
 from . import db as D
-from . import exclusions, retention
+from . import authority, exclusions, retention
 from .notice import has_notice
 from .chamber import looks_like_instructions, norm_institution, safe_name, sanitize
 from .sources import Malformed, SourceError
@@ -50,15 +50,21 @@ class Worker:
 
     def load_authority(self, institutions: list[dict]) -> int:
         """The library's authority file, copied in.  The table is read-only
-        to everything else in Researchnet; this is its only writer."""
+        to everything else in Researchnet; this is its only writer.  A file
+        whose pointers don't hold is refused whole, before anything is
+        written: an entry merged into nothing, or operated by an ID the file
+        doesn't have, would leave a paper pointing nowhere."""
+        authority.check(institutions)
         for i in institutions:
             self.db.execute(
-                "INSERT INTO institution (id, name, variants, country, type, replaced_by) "
-                "VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, "
-                "variants=excluded.variants, country=excluded.country, type=excluded.type, "
-                "replaced_by=excluded.replaced_by",
+                "INSERT INTO institution (id, name, variants, country, type, status, see, parent_id, "
+                "last_reviewed) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET "
+                "name=excluded.name, variants=excluded.variants, country=excluded.country, "
+                "type=excluded.type, status=excluded.status, see=excluded.see, "
+                "parent_id=excluded.parent_id, last_reviewed=excluded.last_reviewed",
                 (i["id"], i["name"], json.dumps(i.get("variants") or []), i.get("country"),
-                 i.get("type"), i.get("replaced_by")))
+                 i.get("type"), i.get("status") or "active", i.get("see"), i.get("parent_id"),
+                 i.get("last_reviewed")))
         self._names = None
         return len(institutions)
 

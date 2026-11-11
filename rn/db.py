@@ -131,14 +131,20 @@ CREATE TABLE IF NOT EXISTS roster_entry (
   updated_at TEXT NOT NULL
 );
 
--- The only table with a country.  Loaded from the authority file.
+-- The only table with a country.  Loaded from the authority file, which the
+-- library keeps (docs/constructed-libraries.md): IDs are permanent, a merged
+-- entry points at its successor, a closed one stays because papers point at
+-- it, and the list of types is open.
 CREATE TABLE IF NOT EXISTS institution (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   variants TEXT NOT NULL DEFAULT '[]',
   country TEXT,
   type TEXT,
-  replaced_by TEXT
+  status TEXT NOT NULL DEFAULT 'active',   -- active | merged | closed
+  see TEXT,                                -- merged: the successor's ID
+  parent_id TEXT,                          -- a laboratory: who operates it
+  last_reviewed TEXT
 );
 
 CREATE TABLE IF NOT EXISTS work (

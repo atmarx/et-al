@@ -24,7 +24,7 @@ departure 6).
 import json
 
 from . import db as D
-from . import exclusions, retention
+from . import authority, exclusions, retention
 from .read import NotFound, SOURCE_NAME, _age, _footer, _link, find_roster
 
 PREFIX = {"identity": "I", "conflict": "C", "quarantine": "Q", "institution": "K", "correction": "F"}
@@ -147,12 +147,25 @@ def _quarantine_lines(db, link_base) -> list[str]:
 def _institution_lines(db, link_base) -> list[str]:
     out = []
     for k in db.execute(
-            "SELECT k.id, c.work_id, c.person_id, c.source, c.institution_id FROM institution_check k "
-            "JOIN claim_work_affiliation c ON c.id=k.claim_id WHERE k.status='open' ORDER BY k.id"):
-        out.append(f"- **K{k['id']}** institution check.  On {_work(db, k['work_id'], link_base)}, the "
-                   f"{SOURCE_NAME[k['source']]} resolved {_who(db, k['person_id'])}'s affiliation to "
-                   f"{_inst(db, k['institution_id'])}, and the affiliation as printed matches neither that "
-                   "institution's name nor any listed variant.  Read the affiliation at the link.")
+            "SELECT k.id, c.work_id, c.person_id, c.source, c.institution_id, c.raw_string "
+            "FROM institution_check k JOIN claim_work_affiliation c ON c.id=k.claim_id "
+            "WHERE k.status='open' ORDER BY k.id"):
+        head = (f"- **K{k['id']}** institution check.  On {_work(db, k['work_id'], link_base)}, the "
+                f"{SOURCE_NAME[k['source']]} resolved {_who(db, k['person_id'])}'s affiliation to "
+                f"{_inst(db, k['institution_id'])}")
+        near = authority.diacritics_only(db, k["raw_string"])
+        if near:
+            # The library's ruling on L24: a form without its diacritics
+            # matches nothing until the library lists it.  The printed string
+            # is source text, so it is described by the listed form, never quoted.
+            out.append(f"{head}.  The affiliation as printed differs only by diacritics from \"{near[1]}\", "
+                       f"a listed form of {_inst(db, near[0])}: it is that form with its diacritics taken off, "
+                       "case and punctuation aside.  A form that differs "
+                       "by diacritics matches nothing until the library lists it as a variant.  Accepting "
+                       "settles this paper only; listing the form is the library's, in the authority file.")
+        else:
+            out.append(f"{head}, and the affiliation as printed matches neither that institution's name nor "
+                       "any listed variant.  Read the affiliation at the link.")
     return out
 
 
