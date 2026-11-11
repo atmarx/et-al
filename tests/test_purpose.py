@@ -168,3 +168,23 @@ def test_the_page_and_the_command_draw_from_one_function_and_carry_the_same_numb
     held = [e for e in rows["entries"] + rows["refused"] if e["held"]]
     assert all(set(e) == {"at", "office", "held"} for e in held)       # date and office, nothing else
     assert sum(e["read_first"] for e in rows["entries"] if not e["held"]) == 1
+
+
+def test_a_misspelled_purpose_is_named_alone_and_a_different_word_gets_no_list(fac):
+    # Counsel, section 5, "A misspelling is not a swap".
+    said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-conditon")
+    assert "If you meant award-condition" in said and "person-asked" not in said
+    for word in ("promotion", "hiring", "tenure"):
+        said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose=word)
+        assert "can't be made for this person in this conversation" in said, word
+        assert not any(p in said for p in D.PURPOSES), word
+    said = fac.read.who_published_with(H(OFFICER, "read"), LAB, "promotion")
+    assert "about this laboratory" in said and not any(p in said for p in D.PURPOSES)
+    # A misspelled agency-inquiry still needs its handle once it is spelled right.
+    assert "If you meant agency-inquiry" in fac.read.person_summary(H(OFFICER, "read"), FERN,
+                                                                     purpose="agency inquiry")
+    assert "taken only with the handle" in fac.read.person_summary(H(OFFICER, "read"), FERN,
+                                                                    purpose="agency-inquiry")
+    stated = [r[0] for r in fac.conn.execute("SELECT purpose FROM audit_log WHERE outcome='declined' "
+                                             "AND tool='person_summary' ORDER BY id")]
+    assert stated[0] == "award-conditon"      # logged as typed, for the owner's report

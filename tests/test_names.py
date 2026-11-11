@@ -37,7 +37,7 @@ def test_no_one_else_asks_and_nothing_else_is_asked_about(reviewed):
     load_laboratories(reviewed.conn, {**LIST, "counsel": "General Counsel, 2026-11-12"}, "test")
     assert "Only research compliance" in reviewed.read.who_published_with(H(LIBRARIAN, "read"), LAB,
                                                                           "disclosure-review")
-    assert "There is no other" in reviewed.read.who_published_with(H(OFFICER, "read"), LAB, "curiosity")
+    assert "no purpose on it stands in" in reviewed.read.who_published_with(H(OFFICER, "read"), LAB, "curiosity")
     assert "isn't on the laboratory list" in reviewed.read.who_published_with(
         H(OFFICER, "read"), "Example University Alpha", "award-condition")
     assert not reviewed.conn.execute("SELECT 1 FROM audit_log WHERE tool='who_published_with' AND "

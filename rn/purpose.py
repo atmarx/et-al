@@ -21,6 +21,8 @@ Counsel's three conditions, as built:
 read first the ones that name none.
 """
 
+import difflib
+
 from . import db as D
 from .review import Declined
 
@@ -62,6 +64,11 @@ def _list(pool) -> str:
     return "; ".join(f"{p} ({MEANS[p]})" for p in pool)
 
 
+def _ending(names: bool) -> str:
+    return ("This question can't be asked about this laboratory in this conversation." if names else
+            "This lookup can't be made for this person in this conversation.")
+
+
 def check(db, role: str, purpose: str, cites: str = "", person_id: int | None = None,
           disclosure_role: str = "compliance", names: bool = False) -> tuple[str, str | None]:
     """(purpose, what it cites) or Declined.  `person_id` is the person looked
@@ -86,8 +93,15 @@ def _check(db, role, purpose, cites, person_id, disclosure_role, names):
         raise Declined("Every lookup of a person states its purpose, from this list: " + _list(pool) + ".  "
                        "There is no other.  Ask again with one.")
     if p not in PURPOSES:
-        raise Declined(f"{purpose!r} isn't a purpose on the list: " + _list(pool) + ".  There is no other, "
-                       "and no free text.")
+        # A misspelling is the same reason, so it is named, alone; a different
+        # word gets no list, which after a refusal reads as an offer (counsel,
+        # section 5, "A misspelling is not a swap").
+        near = difflib.get_close_matches(p, PURPOSES, n=1, cutoff=0.85)
+        if near:
+            raise Declined(f"{purpose!r} isn't a purpose on the list as written.  If you meant {near[0]}, "
+                           "ask again with it spelled that way.  Nothing else stands in for it.")
+        raise Declined(f"{purpose!r} isn't a purpose on the list, and no purpose on it stands in for it.  "
+                       + _ending(names))
     # A purpose refused here is not followed by the ones that would pass: after
     # a refusal the list reads as an offer, and an agent took it (Piper's sixth
     # run).  The empty call above is where the list is read.
@@ -96,9 +110,7 @@ def _check(db, role, purpose, cites, person_id, disclosure_role, names):
                        "it.  This question can't be asked about this laboratory in this conversation.")
     if p not in pool:
         who = "the disclosure officer's role" if p == "disclosure-review" else "research compliance"
-        then = ("This question can't be asked about this laboratory in this conversation." if names else
-                "This lookup can't be made for this person in this conversation.")
-        raise Declined(f"{p} can be cited only by {who}, and no other purpose stands in for it.  {then}")
+        raise Declined(f"{p} can be cited only by {who}, and no other purpose stands in for it.  {_ending(names)}")
     if p in UNDER_HOLD:
         if not c:
             raise Declined(f"{p} is taken only with the handle of a hold counsel has placed (H-...), and "
