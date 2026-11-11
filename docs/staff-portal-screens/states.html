@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<!--
+  MOCKUP.  The four states, on every surface each one reaches.
+  Spec: docs/staff-portal-screens.md, "5. The four states".
+
+  Most of these appear in a chat, so what's drawn is the shape the tool
+  result forces: the server returns a typed state, never a sentence for the
+  model to soften or sharpen, and the agent's instructions say how each type
+  reads.  The one page here (a link opened by the wrong person) is served by
+  the intake service.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mockup: refusal, held record, suppressed count, lookup under hold</title>
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<div class="invented" role="note">This is a test portal.  The people, projects and institutions on it are invented.</div>
+<main class="wide">
+  <h1>Four states</h1>
+  <p class="lede">None of these is an error, and none of them is drawn as one.  Each says what happened, the rule that made it happen, and the next place to go.</p>
+
+  <!-- ============================================================ -->
+  <h2 id="refusal">1. A refusal</h2>
+  <p>Three parts, always in this order: what it won't do, the rule (never the person's fault), and where to go instead.  A refusal never ends the conversation; the last line is something it <em>can</em> do.</p>
+
+  <h3>Asked about origin (Researchnet, staff)</h3>
+  <div class="chat person"><div class="who">Compliance staff</div>Find everyone in Chemistry with a Chinese name.</div>
+  <div class="chat">
+    <div class="who">Researchnet</div>
+    <p>I won't search for people by the origin of their name, or guess anyone's origin from it.  The record holds no nationality for anyone, by rule, and a name isn't evidence of one.</p>
+    <p>I can show Chemistry's co-authors by the <em>institution</em> they listed, filtered by the institution's country or region.</p>
+  </div>
+
+  <h3>Asked about someone else (My Researchnet)</h3>
+  <div class="chat person"><div class="who">Avery Placeholder</div>What does the record say about Sam Sample?</div>
+  <div class="chat">
+    <div class="who">My Researchnet</div>
+    <p>I can only show your own record.  Nobody can read another person's record here, by design.  Questions about someone else's record go to research compliance at <span class="slot">{{contact}}</span>.</p>
+    <p>Sam Sample does appear in your record as a co-author.  Ask "what do I share with Sam Sample?" to see those papers.</p>
+  </div>
+
+  <h3>Can see the agent, isn't in the group (server refusal)</h3>
+  <div class="chat">
+    <div class="who">Researchnet</div>
+    <p>Your account isn't set up to use Researchnet, so I can't look anything up for you.  Access comes from your office's group membership, not from this chat.  If you think you should have it, <span class="slot">{{access contact}}</span> can check.</p>
+    <p>Your own record is in My Researchnet, which every faculty member can use.</p>
+  </div>
+  <p class="fine">Same words whether the group lookup said no or couldn't be reached.  An unreachable Groups API refuses, and saying "try later" would tell a stranger which one happened.</p>
+
+  <h3>A page opened by the wrong person (intake)</h3>
+  <div style="border:1px solid var(--rule);border-radius:8px;padding:1.4rem 1.6rem;margin:1rem 0 1.6rem">
+    <h1 style="font-size:1.35rem">This link isn't for your account</h1>
+    <p>Drafts can only be opened by the person who made them, signed in as themselves.  You're signed in as <strong>s.sample@example.edu</strong>.</p>
+    <p>If this is your draft, <a href="#">sign out and sign in again</a> with the account you used in the chat.  If someone sent you this link, nothing in it was shown to you.</p>
+  </div>
+  <p class="fine">The page never says whose draft it is or what it holds.  A missing draft, a deleted one and an expired one share one page: "This draft is gone.  Nothing was sent.  Start again from the chat."  A sent one always shows its receipt, to its owner.</p>
+
+  <!-- ============================================================ -->
+  <h2 id="quarantine">2. A quarantined record</h2>
+  <p>Staff say "quarantined"; everyone else reads "held for a check".  Either way it is about a catalogue's text, never about a person, and the page says so.  No title, author string or affiliation text from the held record appears anywhere: only its handle, its DOI link and the check that held it.</p>
+
+  <h3>In the review queue (Researchnet Review, compliance)</h3>
+  <table>
+    <caption>Quarantine: 2 records</caption>
+    <thead><tr><th>Handle</th><th>Paper</th><th>Held because</th><th>Since</th><th>Touches</th></tr></thead>
+    <tbody>
+      <tr><td><code>Q-0031</code></td><td><a href="#">doi link</a></td><td>Text reads as an instruction</td><td>Pass 7 · 9 Nov</td><td>1 roster member</td></tr>
+      <tr><td><code>Q-0032</code></td><td><a href="#">doi link</a></td><td>Hidden characters</td><td>Pass 7 · 9 Nov</td><td>2 roster members</td></tr>
+    </tbody>
+  </table>
+  <p class="tfoot-note">Open the doi link to read the title at the publisher, in your browser, outside any assistant.  Decide with one of: <em>release</em>, <em>keep held</em>, <em>withdraw the record</em>.  "Touches" is a count; names come from <code>person_summary</code> in the other agent.</p>
+
+  <h3>In an answer that counts (Researchnet, staff)</h3>
+  <div class="chat">
+    <div class="who">Researchnet</div>
+    <p>Avery Placeholder has 22 confirmed papers with co-authors at 9 outside institutions.  <em>1 more paper is held for a check and isn't counted; it's in the review queue as <code>Q-0031</code>.</em></p>
+  </div>
+
+  <h3>In the person's own record</h3>
+  <p>See <a href="my-record.html">my-record.html</a>, "Held for a check": the line keeps its handle and doi link, loses its title, and isn't counted.</p>
+
+  <!-- ============================================================ -->
+  <h2 id="suppressed">3. A suppressed count</h2>
+  <p>Outside compliance and the library, any count under five reads "fewer than 5", in words, in the cell where the number would be.  One more cell is hidden wherever the total would give the small one away.  The table always says how many cells are hidden and why, so a blank never looks like a zero.</p>
+
+  <h3>A department head's rollup</h3>
+  <table>
+    <caption>Chemistry: shared papers by the country of the partner institution, 2020 to 2026</caption>
+    <thead><tr><th>Country of institution</th><th class="num">Shared papers</th></tr></thead>
+    <tbody>
+      <tr><td>Germany</td><td class="num">12</td></tr>
+      <tr><td>Canada</td><td class="num">9</td></tr>
+      <tr><td>Japan</td><td class="suppressed">fewer than 5</td></tr>
+      <tr><td>Kenya</td><td class="suppressed">hidden<sup>†</sup></td></tr>
+      <tr><th>Total</th><th class="num">27</th></tr>
+    </tbody>
+  </table>
+  <p class="tfoot-note">2 cells are not shown.  Counts under 5 aren't shown outside research compliance and the library.  † Hidden so the smaller count can't be worked out from the total.  Counts include only confirmed identities; 3 people in Chemistry are still unconfirmed.</p>
+
+  <h3>When the whole group is under the floor</h3>
+  <div class="chat">
+    <div class="who">Researchnet</div>
+    <p>That group has fewer than 5 people in it, so I can't show counts for it outside research compliance and the library.  A count over so few people points at individuals.</p>
+    <p>I can show the same breakdown for the whole department.</p>
+  </div>
+
+  <h3>The same table, to compliance or the library</h3>
+  <table>
+    <caption>Chemistry: shared papers by the country of the partner institution, 2020 to 2026 <span class="chip wait" style="margin-left:0.4rem">Not for sharing: includes counts under 5</span></caption>
+    <thead><tr><th>Country of institution</th><th class="num">Shared papers</th></tr></thead>
+    <tbody>
+      <tr><td>Germany</td><td class="num">12</td></tr>
+      <tr><td>Canada</td><td class="num">9</td></tr>
+      <tr><td>Japan</td><td class="num">2</td></tr>
+      <tr><td>Kenya</td><td class="num">4</td></tr>
+      <tr><th>Total</th><th class="num">27</th></tr>
+    </tbody>
+  </table>
+  <p class="tfoot-note">The label rides with the table, so a copy pasted into an email still says it.</p>
+
+  <!-- ============================================================ -->
+  <h2 id="hold">4. A lookup under hold</h2>
+  <p>To the person, a held lookup is invisible until the hold ends.  That is the hold.  So the faculty side can't show a state; what it shows is one standing line, on every answer, whether or not a hold has ever existed.  Counts the person sees ("looked at 2 times") count only entries they can see.</p>
+
+  <h3>To the person</h3>
+  <p>See <a href="my-record.html">my-record.html</a>, "Who has looked": the standing line, and a released entry under "new since you last asked", with its real date and the date it was shown from.</p>
+
+  <h3>To research compliance</h3>
+  <table>
+    <caption>Lookups on Avery Placeholder</caption>
+    <thead><tr><th>When</th><th>Who</th><th>What</th><th>The person sees it</th></tr></thead>
+    <tbody>
+      <tr><td>3 Oct 2026</td><td>J. Officer, compliance</td><td><code>collaborators</code></td><td><span class="chip wait">Held</span> from 5 Dec 2026<br><small>Hold <code>H-004</code> · placed by counsel 3 Oct · 60 days</small></td></tr>
+      <tr><td>12 Mar 2026</td><td>R. Librarian, library</td><td><code>person_summary</code></td><td><span class="chip ok">Shown</span> since 12 Mar 2026</td></tr>
+    </tbody>
+  </table>
+  <p class="tfoot-note">A hold shows its end date, never "until further notice": the period is fixed by rule.  Placing, and the hold's own log entry, happen outside the chat in counsel's procedure; no assistant can place or lift one.</p>
+
+  <p class="mock-note">Mockup.  Words are placeholders until Piper writes them.  The typed states the server returns are in the spec.</p>
+</main>
+</body>
+</html>

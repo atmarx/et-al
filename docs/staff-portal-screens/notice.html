@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!--
+  MOCKUP.  The faculty notice, as a page.  Spec: docs/staff-portal-screens.md,
+  "2. The faculty notice".
+
+  PUBLIC: no sign-in.  The notice is mailed as a link before the first pass,
+  and someone who isn't signed in has to be able to read what they were sent.
+  Each version has its own permanent address (/notice/v2/), and /notice/ is
+  the current one.  A superseded version stays readable forever and says at
+  the top that it is superseded, and by what.
+
+  Order is fixed and matches counsel's list, so a person comparing two
+  versions finds the same thing in the same place.  The words are Nora's
+  content in Piper's voice; what's here holds the places.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The co-authorship record: what it holds about you · notice, version 2</title>
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<div class="invented" role="note">This is a test portal.  The people, projects and institutions on it are invented.</div>
+<main>
+  <p class="fine" style="margin:0 0 0.4rem">Notice to faculty · <strong>Version 2</strong> · in effect from 2 December 2026 · <a href="#versions">all versions</a></p>
+  <h1>The co-authorship record: what the institution holds about you</h1>
+
+  <div class="where">
+    <strong>What changed from version 1</strong>
+    The record now uses a second library as a source (see "Where it comes from").  Nothing else changed.  Version 1 covered 14 November to 1 December 2026.
+  </div>
+
+  <h2 id="what">What the record is</h2>
+  <p class="slot">{{counsel's purpose sentence, verbatim:}}</p>
+  <p><em>"Research compliance and the library keep a sourced record of the publications our faculty share with co-authors, and the institutions those co-authors list, so the institution can answer disclosure and research-security questions from public sources.  It is used for nothing else, and it makes no determination about any person."</em></p>
+
+  <h2 id="not">What the record is not</h2>
+  <p>A co-authorship is not evidence that anything is restricted or wrong.  The record holds no nationality, citizenship or birthplace for anyone, and nothing is ever inferred from a name.  Places belong to institutions, not to people.  Nobody's record is scored or ranked.</p>
+
+  <h2 id="holds">What it holds about you</h2>
+  <ul>
+    <li>The papers you co-wrote, and who else is on each one.</li>
+    <li>The institution each author listed on each paper.</li>
+    <li>Your ORCID, if you or a library record supplied one.</li>
+    <li>The institutions you have listed over time, with years.</li>
+  </ul>
+
+  <h2 id="from">Where it comes from</h2>
+  <p>Two library catalogues: <span class="slot">{{campus library}}</span> and <span class="slot">{{consortium library}}</span>.  Nothing comes from a web search, social media or anything you didn't publish.  Each line in your record says which source it came from.</p>
+
+  <h2 id="who">Who can look at it</h2>
+  <dl class="record">
+    <dt>Research compliance</dt><dd>Your whole record, to answer disclosure and research-security questions.</dd>
+    <dt>The library</dt><dd>Your record and counts across departments, for partnership reports.  Not compliance's notes or decisions.</dd>
+    <dt>Department heads</dt><dd>Counts only, never names, and never a count under five.</dd>
+    <dt>You</dt><dd>Your own record, any time, in <span class="slot">{{PLATFORM}}</span> under "My Researchnet".</dd>
+    <dt>Administrators of the system</dt><dd><span class="slot">{{named people and roles}}</span>.  They can reach the database to keep it running.  They don't read records as part of that work.</dd>
+  </dl>
+
+  <h2 id="log">You can see who looked</h2>
+  <p>Every time someone looks at your record, it is logged, and you can read that log in My Researchnet.  In rare cases counsel can delay when an entry appears to you, for a fixed period.  The entry is still written at the time of the lookup, and it appears with its real date when the period ends.</p>
+
+  <h2 id="correct">How to correct it</h2>
+  <p>In My Researchnet, point at any line and say what's wrong: not your paper, not your institution, wrong years, or something missing.  Staff answer every request, accepted or refused, with a reason, and you can see the answer there.  Adding your ORCID is the single most useful thing you can do: it stops the record confusing you with someone who shares your name.</p>
+
+  <h2 id="keep">How long it is kept</h2>
+  <p>While you're on the roster.  If you leave the institution, for <span class="slot">{{3 years}}</span>, then it is deleted.  Deletion on request is decided by <span class="slot">{{program owner}}</span> on counsel's advice, and a refusal is logged with its reason.</p>
+
+  <h2 id="contact">Who to ask</h2>
+  <p><span class="slot">{{office, address, email}}</span></p>
+
+  <hr>
+
+  <h2 id="versions">Versions of this notice</h2>
+  <table>
+    <thead><tr><th>Version</th><th>In effect</th><th>What changed</th></tr></thead>
+    <tbody>
+      <tr><td><strong>2</strong> (this page)</td><td>2 December 2026 to now</td><td>A second library added as a source</td></tr>
+      <tr><td><a href="/notice/v1/">1</a></td><td>14 November to 1 December 2026</td><td>First version</td></tr>
+    </tbody>
+  </table>
+  <p class="fine">Which version was sent to you, and when, is in your own record in My Researchnet.  If the purpose of the record ever changes, you will be sent the new version.</p>
+
+  <p class="mock-note">Mockup.  Slots in <span class="slot">{{braces}}</span> are filled per deployment or by counsel.  The v1 page has the same layout with a "superseded by version 2" line where this page has "what changed".</p>
+</main>
+</body>
+</html>

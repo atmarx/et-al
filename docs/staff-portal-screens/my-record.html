@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!--
+  MOCKUP.  How a person's own record reads in the My Researchnet chat.
+  Spec: docs/staff-portal-screens.md, "3. Your own record".
+
+  This one IS chat, drawn here because what it looks like is decided by the
+  tool's output, not by the model.  my_record returns a `display` block the
+  server renders (fixed order, escaped, a handle on every line), and the
+  agent's instructions say to show it as given.  The model writes the one
+  line above it and answers follow-ups; it never rewrites the record.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mockup: your own record, as it reads in the chat</title>
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<main class="wide">
+  <h1>Your own record, in the chat</h1>
+  <p class="fine">Mockup of one My Researchnet turn.  Everything below the assistant's first sentence is the server's <code>display</code> block, shown as given.</p>
+
+  <div class="chat person"><div class="who">Avery Placeholder</div>What do you have on me?</div>
+
+  <div class="chat">
+    <div class="who">My Researchnet</div>
+    <p>Here's everything the record holds about you, as of this morning.</p>
+
+    <p><strong>In short:</strong> 23 papers, 31 co-authors at 9 institutions outside ours.  Your identity is confirmed by your ORCID.  Last refreshed 11 Nov 2026 (today).  Looked at 2 times this year.  1 paper is held for a check.  You were sent notice version 2 on 2 Dec 2026.</p>
+
+    <h4>Who the record thinks you are</h4>
+    <ul>
+      <li><code>I1</code> ORCID 0000-0000-0000-0000 · <em>you supplied this, 4 Nov 2026</em></li>
+      <li><code>I2</code> Campus library author record · <em>matched to your ORCID</em></li>
+      <li><code>I3</code> Consortium library author cluster · <em>the library's own automatic grouping, not confirmed by a person</em></li>
+    </ul>
+
+    <h4>Institutions you've listed</h4>
+    <ul>
+      <li><code>A1</code> Example University, 2014 to now · <em>campus library, consortium library</em></li>
+      <li><code>A2</code> Sample Polytechnic, 2011 to 2014 · <em>campus library</em></li>
+    </ul>
+
+    <h4>Your co-authors, by their institution</h4>
+    <p>Busiest first.  The country is the institution's, never a person's.</p>
+    <ul>
+      <li><code>C1</code> <strong>Fixture Water Institute</strong> (Canada) · 7 shared papers · Kit Fixture, Lee Instance · <em>campus library, consortium library</em></li>
+      <li><code>C2</code> <strong>Sample National Laboratory</strong> (Germany) · 4 shared papers · Sam Sample · <em>campus library</em></li>
+      <li><code>C3</code> <strong>Instance College</strong> (Japan) · 2 shared papers · Robin Stub, Morgan Mock · <em>consortium library only</em></li>
+      <li>and 6 more institutions.  Ask for "all co-authors" or name one.</li>
+    </ul>
+
+    <h4>Your papers, newest first</h4>
+    <ul>
+      <li><code>P1</code> 2026 · Drift correction for unattended river sensors · <em>Journal of Example Instruments</em> · <a href="#">doi</a> · <em>both libraries</em></li>
+      <li><code>P2</code> 2025 · Low-power sampling schedules in cold water · <em>Sample Methods Letters</em> · <a href="#">doi</a> · <em>campus library</em></li>
+      <li><code>P3</code> 2025 · <em>Held for a check.</em> <a href="#">doi</a> · see below</li>
+      <li>and 20 more.  Ask for "all papers" or a year.</li>
+    </ul>
+
+    <h4>Held for a check</h4>
+    <p><code>P3</code> One paper's catalogue entry didn't pass an automatic text check, so its title isn't shown and it isn't counted yet.  That's about the catalogue's text, not about you or the paper.  Staff will look at it.  You can open it at the publisher with the doi link.</p>
+
+    <h4>What you can do here</h4>
+    <ul>
+      <li>Say what's wrong with a line by its handle: "<code>C3</code> isn't my co-author" or "<code>P2</code> isn't my paper".</li>
+      <li>Ask who has looked at your record.</li>
+      <li>Ask to export your collaboration web.</li>
+    </ul>
+    <p class="fine" style="margin:0">The people, papers and institutions on this portal are invented.</p>
+  </div>
+
+  <h2>Who has looked</h2>
+  <p class="fine">The same turn shape, from <code>my_lookups</code>.  The line about delays is on every answer, whether or not any entry was ever delayed: if it appeared only when a hold existed, the line itself would be the disclosure.</p>
+
+  <div class="chat person"><div class="who">Avery Placeholder</div>Who has looked at my record?</div>
+  <div class="chat">
+    <div class="who">My Researchnet</div>
+    <p>Two lookups this year.</p>
+    <p><strong>New since you last asked (14 Nov):</strong> 1 entry</p>
+    <ul>
+      <li><code>L2</code> 3 Oct 2026 · research compliance · looked at your co-authors · <em>shown from 5 Dec, after a delay counsel set</em></li>
+    </ul>
+    <p><strong>All entries</strong></p>
+    <ul>
+      <li><code>L2</code> 3 Oct 2026 · research compliance · looked at your co-authors</li>
+      <li><code>L1</code> 12 Mar 2026 · the library · looked at your record summary</li>
+    </ul>
+    <p class="fine" style="margin:0">Each entry shows the office, not the person.  Counsel can delay when an entry appears, for a fixed period; it appears with its real date when that ends.  The notice explains this.</p>
+  </div>
+
+  <p class="mock-note">Mockup.  Two open questions are in the spec: whether a released entry says it was delayed (shown here; counsel's call), and whether lookups show the office or the person (the office here).</p>
+</main>
+</body>
+</html>
