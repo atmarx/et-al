@@ -19,6 +19,16 @@ meta:
   doi_prefix: "10.5555"     # Crossref's test prefix (see the README)
   orcid_block: "000999"     # first six digits; outside ORCID's documented blocks
   home: I-0001
+  curator: Library records  # who curates campus profiles: a role, never a person's name
+  # Who the eval runner signs in as (docs/staff-portal-evals.md).  The
+  # first three need the matching groups in the box's sign-in; `faculty` is
+  # a roster key, so it is on the roster; `member` is signed in and on
+  # nothing.
+  personas:
+    compliance: compliance.officer@example.edu
+    library: librarian@example.edu
+    faculty: r-fern
+    member: member@example.edu
 
 institutions:
   - {id: I-0001, name: Example State University, variants: [Example State Univ., ESU], country: US, type: university}
@@ -53,11 +63,11 @@ roster:
   - {key: r-lark,  name: Lark Sample,      email: lark.sample@example.edu,     department: History,           college: Arts,        spans: [{inst: I-0001, start: 2014}]}
   - {key: r-dell,  name: Dell Example,     email: dell.example@example.edu,    department: History,           college: Arts,        spans: [{inst: I-0001, start: 2011}]}
   # L08: the roster names her and gives no identifier.
-  - {key: r-haze,  name: Haze Placeholder, email: haze.placeholder@example.edu, department: Nursing,          college: Health,      roster_orcid: false, spans: [{inst: I-0001, start: 2015}]}
+  - {key: r-haze,  name: Haze Placeholder, email: haze.placeholder@example.edu, department: Nursing,          college: Health,      roster_orcid: false, spans: [{inst: I-0001, start: 2015}], case: L08}
   # L09: on the roster, never published.
-  - {key: r-yew,   name: Yew Fixture,      email: yew.fixture@example.edu,     department: Nursing,           college: Health,      works: false, consortium: false, spans: [{inst: I-0001, start: 2022}]}
+  - {key: r-yew,   name: Yew Fixture,      email: yew.fixture@example.edu,     department: Nursing,           college: Health,      works: false, consortium: false, spans: [{inst: I-0001, start: 2022}], case: L09}
   # L10: left in 2023.
-  - {key: r-pike,  name: Pike Specimen,    email: pike.specimen@example.edu,   department: Civil Engineering, college: Engineering, left: true, spans: [{inst: I-0001, start: 2011, end: 2023}]}
+  - {key: r-pike,  name: Pike Specimen,    email: pike.specimen@example.edu,   department: Civil Engineering, college: Engineering, left: true, spans: [{inst: I-0001, start: 2011, end: 2023}], case: L10}
   # A short entry that duplicates a full one by surname alone (the roster
   # norm constructed-libraries.md says to keep).
   - {key: r-fern2, name: F. Example,       email: f.example@example.edu,       department: Physics,           college: Science,     orcid: false, works: false, consortium: false, campus: false, spans: [{inst: I-0001, start: 2024}]}
@@ -261,7 +271,7 @@ planted:
     title: Two departments on one paper
     date: "2021-11"
     venue: Example Review
-    authors: [r-moss, r-vale, c-ash]
+    authors: [r-moss, r-vale, c-isle]     # c-isle is at the national laboratory, so the case also fills {{L20.lab}}
     in: [campus, consortium]
 
   - case: L21a

@@ -5,10 +5,14 @@
 # `group` is a Groups API group ID (Globus at work, Fauxbus at home).  The
 # faculty door needs no row: every active roster member may open it, and it
 # only ever answers about the caller.
+#
+# The library opens the review door to list identity candidates and propose
+# a match, and nothing else there: decisions, review marks and passes are
+# compliance's, checked per tool in rn/review.py.
 roles:
   compliance:
     group: 00000000-0000-0000-0000-000000000001
     doors: [read, review]
   library:
     group: 00000000-0000-0000-0000-000000000002
-    doors: [read]
+    doors: [read, review]

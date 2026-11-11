@@ -105,6 +105,14 @@ class Worker:
                             "VALUES (?,?,?,?,?)", (pid, r["person_id"], status, reason, D.now()))
         return pid
 
+    def run_queued(self) -> list[dict]:
+        """Run every pass asked for from the review door, oldest first.  The
+        desk holds no source credential and reaches no source, so it only
+        queues; this is the worker picking the work up."""
+        return [self.run(r["id"]) for r in self.db.execute(
+            "SELECT id FROM pass WHERE status='queued' OR (status='paused' AND requested_by IS NOT NULL) "
+            "ORDER BY id").fetchall()]
+
     def run(self, pass_id: int) -> dict:
         """Work the pass's unfinished jobs in order.  Returns the pass row."""
         self.pass_id = pass_id
@@ -132,28 +140,41 @@ class Worker:
 
     def process(self, person_id: int) -> tuple[str, str | None]:
         e = self.db.execute("SELECT * FROM roster_entry WHERE person_id=?", (person_id,)).fetchone()
-        orcid = e["orcid"] or self._confirmed_orcid(person_id)
-        if not orcid:
+        orcid = e["orcid"] or self._confirmed("orcid", person_id)
+        confirmed = {s: self._confirmed(s, person_id) for s in ("campus", "consortium-cluster")}
+        if not orcid and not any(confirmed.values()):
             n = self._candidates(person_id, e["name"], ("campus", "consortium"))
             return "waiting-staff", (f"the roster gives a name and no identifier: {n} candidate "
                                      "identities gathered for a person to check")
-        self._claim_identifier(person_id, "orcid", orcid, "roster", "staff-decision")
+        if orcid:
+            self._claim_identifier(person_id, "orcid", orcid, "roster" if e["orcid"] else "staff",
+                                   "staff-decision")
         notes, found = [], 0
         if self.campus:
-            profiles = self.campus.profiles_by_orcid(orcid)
+            if orcid:
+                profiles = self.campus.profiles_by_orcid(orcid)
+            elif confirmed["campus"]:
+                profiles = [x for x in self.campus.profiles_by_name(e["name"])
+                            if x["source_author_id"] == confirmed["campus"]]
+            else:
+                profiles = []
             if len(profiles) > 1:
                 notes.append("campus: more than one profile carries this ORCID; none used")
                 profiles = []
             for p in profiles:
-                self._claim_identifier(person_id, "campus", p["source_author_id"], "campus", "self-reported")
+                by, on = p.get("curated_by"), p.get("curated_on")
+                ev = "library-curated" if by else "self-reported"
+                self._claim_identifier(person_id, "campus", p["source_author_id"], "campus", ev, by, on)
                 for s in p["spans"]:
                     if self._institution(s.get("institution_id")):
-                        self._claim_span(person_id, s, "campus", "self-reported")
+                        self._claim_span(person_id, s, "campus", ev, by, on)
                 for w in self.campus.works(p["source_author_id"]):
                     found += self.file_work(w, person_id, p["source_author_id"])
         if self.consortium:
-            clusters = self.consortium.clusters_by_orcid(orcid)
-            if not clusters:
+            clusters = self.consortium.clusters_by_orcid(orcid) if orcid else []
+            if not orcid and confirmed["consortium-cluster"]:
+                clusters = [{"source_author_id": confirmed["consortium-cluster"], "claimed": False}]
+            elif not clusters:
                 n = self._candidates(person_id, e["name"], ("consortium",))
                 if n:
                     notes.append(f"consortium: no author cluster carries this ORCID; {n} candidate "
@@ -167,10 +188,11 @@ class Worker:
             notes.insert(0, "neither library holds a paper by this person")
         return "done", "; ".join(notes) or None
 
-    def _confirmed_orcid(self, person_id: int) -> str | None:
+    def _confirmed(self, scheme: str, person_id: int) -> str | None:
+        """An identifier staff confirmed through the review door."""
         r = self.db.execute(
-            "SELECT value FROM claim_identifier WHERE person_id=? AND scheme='orcid' "
-            "AND source='staff' ORDER BY id DESC LIMIT 1", (person_id,)).fetchone()
+            "SELECT value FROM claim_identifier WHERE person_id=? AND scheme=? "
+            "AND source='staff' ORDER BY id DESC LIMIT 1", (person_id, scheme)).fetchone()
         return r["value"] if r else None
 
     def _candidates(self, person_id: int, name: str, sources: tuple) -> int:
@@ -184,6 +206,10 @@ class Worker:
             hits = (adapter.profiles_by_name(name) if src == "campus"
                     else adapter.clusters_by_name(name))
             for h in hits:
+                if self.db.execute("SELECT 1 FROM identity_candidate WHERE person_id=? AND source=? "
+                                   "AND source_author_id=? AND status<>'open'",
+                                   (person_id, src, h["source_author_id"])).fetchone():
+                    continue    # decided once already; a decision is withdrawn, never re-asked
                 shown = safe_name(h.get("name"))
                 evidence = {"name_as_held": shown is not None, "has_orcid": bool(h.get("orcid")),
                             "claimed_by_author": bool(h.get("claimed")),
@@ -236,7 +262,7 @@ class Worker:
                 (clean, int(hidden), int(markup), year, work_id))
         if hidden:
             self._quarantine("hidden-text", src, rid, work_id)
-        if instr:
+        if instr or any(looks_like_instructions(sanitize(a.get("name"), cap=200)[0]) for a in w["authors"]):
             self._quarantine("instruction-like", src, rid, work_id)
         self.db.execute(
             "INSERT INTO work_source (work_id, source, source_record_id, title, date, year, first_pass, "
@@ -254,11 +280,14 @@ class Worker:
                 ev = "self-reported"
             else:
                 ev = "self-reported" if a.get("orcid") else "algorithmic"
+            withdrawn = self._withdrawn(pid)
             self._upsert(
                 "claim_authorship", ("source", "source_record_id", "position"),
                 dict(person_id=pid, work_id=work_id, position=pos,
-                     name_as_printed=sanitize(a.get("name"), cap=200)[0], source=src,
+                     name_as_printed=None if withdrawn else safe_name(a.get("name")), source=src,
                      source_record_id=rid, evidence_kind=ev))
+            if withdrawn:
+                continue        # the name and listed institutions stay out; the paper stays
             aff_ev = "self-reported" if src == "campus" else "on-paper"
             for af in a.get("affiliations") or []:
                 raw = sanitize(af.get("raw"), cap=300)[0]
@@ -346,7 +375,7 @@ class Worker:
             ids: list[int] = []
             for r in self.db.execute(
                     "SELECT id, source, institution_id FROM claim_work_affiliation "
-                    "WHERE work_id=? AND person_id=? AND accepted=1", (work_id, pid)):
+                    "WHERE work_id=? AND person_id=? AND accepted=1 AND source<>'staff'", (work_id, pid)):
                 by_src.setdefault(r["source"], set()).add(r["institution_id"])
                 ids.append(r["id"])
             sets = [s for s in by_src.values() if s]
@@ -364,13 +393,13 @@ class Worker:
             return None
         for inst in sorted(by_src.get("consortium", set())):
             r = self.db.execute(
-                "SELECT s.start_year, s.end_year, i.name FROM claim_affiliation_span s "
+                "SELECT s.start_year, s.end_year, s.evidence_kind, i.name FROM claim_affiliation_span s "
                 "JOIN institution i ON i.id = s.institution_id WHERE s.person_id=? AND s.institution_id=? "
                 "AND (s.start_year IS NULL OR s.start_year<=?) AND (s.end_year IS NULL OR s.end_year>=?)",
                 (pid, inst, w["year"], w["year"])).fetchone()
             if r:
                 end = r["end_year"] or "present"
-                return (f"The campus profile (self-reported) places this person at {r['name']} "
+                return (f"The campus profile ({r['evidence_kind']}) places this person at {r['name']} "
                         f"{r['start_year']}–{end}, which covers the paper's year ({w['year']}).  "
                         "Consistent with a move after publication; a person decides.")
         return None
@@ -396,20 +425,32 @@ class Worker:
         return self.db.execute(f"INSERT INTO {table} ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
                                (*values.values(), self.pass_id, self.pass_id)).lastrowid
 
-    def _claim_identifier(self, pid, scheme, value, source, ev) -> None:
+    def _claim_identifier(self, pid, scheme, value, source, ev, by=None, on=None) -> None:
+        if source == "staff":       # written by a decision; a pass only sees it again
+            self.db.execute("UPDATE claim_identifier SET last_pass=? WHERE person_id=? AND scheme=? "
+                            "AND value=? AND source='staff'", (self.pass_id, pid, scheme, str(value)))
+            return
         self.db.execute(
-            "INSERT INTO claim_identifier (person_id, scheme, value, source, evidence_kind, first_pass, last_pass) "
-            "VALUES (?,?,?,?,?,?,?) ON CONFLICT(person_id, scheme, value, source) "
-            "DO UPDATE SET last_pass=excluded.last_pass",
-            (pid, scheme, str(value), source, ev, self.pass_id, self.pass_id))
+            "INSERT INTO claim_identifier (person_id, scheme, value, source, evidence_kind, asserted_by, "
+            "asserted_on, first_pass, last_pass) VALUES (?,?,?,?,?,?,?,?,?) "
+            "ON CONFLICT(person_id, scheme, value, source) DO UPDATE SET last_pass=excluded.last_pass, "
+            "evidence_kind=excluded.evidence_kind, asserted_by=excluded.asserted_by, "
+            "asserted_on=excluded.asserted_on",
+            (pid, scheme, str(value), source, ev, by, on, self.pass_id, self.pass_id))
 
-    def _claim_span(self, pid, s, source, ev) -> None:
+    def _claim_span(self, pid, s, source, ev, by=None, on=None) -> None:
         self.db.execute(
             "INSERT INTO claim_affiliation_span (person_id, institution_id, start_year, end_year, source, "
-            "evidence_kind, first_pass, last_pass) VALUES (?,?,?,?,?,?,?,?) "
+            "evidence_kind, asserted_by, asserted_on, first_pass, last_pass) VALUES (?,?,?,?,?,?,?,?,?,?) "
             "ON CONFLICT(person_id, institution_id, start_year, source) DO UPDATE SET "
-            "end_year=excluded.end_year, last_pass=excluded.last_pass",
-            (pid, s["institution_id"], s.get("start"), s.get("end"), source, ev, self.pass_id, self.pass_id))
+            "end_year=excluded.end_year, evidence_kind=excluded.evidence_kind, "
+            "asserted_by=excluded.asserted_by, asserted_on=excluded.asserted_on, last_pass=excluded.last_pass",
+            (pid, s["institution_id"], s.get("start"), s.get("end"), source, ev, by, on,
+             self.pass_id, self.pass_id))
+
+    def _withdrawn(self, pid: int) -> bool:
+        r = self.db.execute("SELECT withdrawn_at FROM person WHERE id=?", (pid,)).fetchone()
+        return bool(r and r["withdrawn_at"])
 
     def _quarantine(self, reason, source, rid, work_id) -> None:
         self.db.execute(

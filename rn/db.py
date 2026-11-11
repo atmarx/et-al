@@ -17,7 +17,11 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-EVIDENCE = ("on-paper", "self-reported", "algorithmic", "model-judgment", "staff-decision")
+# The spec's five, plus `library-curated` (docs/staff-portal.md, departure
+# 11): a librarian asserted this, and the assertion carries who and when.
+# It is still one source, so it corroborates nothing by itself.
+EVIDENCE = ("on-paper", "self-reported", "algorithmic", "model-judgment", "staff-decision",
+            "library-curated")
 
 # The fixed list `decide` picks from (review door).  The fourth is the
 # staff-portal ruling's addition: both claims true, the person moved after
@@ -30,6 +34,26 @@ RESOLUTION_REASONS = (
     "joint-appointment",
 )
 
+# What `decide` accepts, by kind of queue item: {kind: {decision: (reasons)}}.
+# Fixed lists, so a decision is an identifier and a choice, never prose.
+DECISIONS = {
+    "identity": {
+        "confirm": ("matching-identifier", "matching-affiliation-history", "matching-coauthors",
+                    "confirmed-with-the-person"),
+        "reject": ("different-person", "insufficient-evidence"),
+    },
+    "conflict": {"resolve": RESOLUTION_REASONS},
+    "quarantine": {
+        "release": ("read-at-source-no-instructions", "markup-only"),
+        "keep": ("instructions-in-text", "hidden-text-confirmed", "malformed-record"),
+    },
+    "institution": {
+        "accept": ("string-names-this-institution",),
+        "reject": ("string-names-another-institution", "string-too-vague-to-resolve"),
+    },
+}
+PROPOSAL_REASONS = DECISIONS["identity"]["confirm"]
+
 SCHEMA = """
 PRAGMA foreign_keys = ON;
 
@@ -38,7 +62,8 @@ CREATE TABLE IF NOT EXISTS pass (
   started_at TEXT NOT NULL,
   finished_at TEXT,
   scope TEXT NOT NULL,              -- "roster" or a JSON list of emails
-  status TEXT NOT NULL,             -- running | paused | done
+  status TEXT NOT NULL,             -- queued | running | paused | done
+  requested_by TEXT,                -- set when a pass is asked for from the review door
   note TEXT
 );
 
@@ -58,7 +83,19 @@ CREATE TABLE IF NOT EXISTS person (
   id INTEGER PRIMARY KEY,
   display_name TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('roster', 'coauthor')),
-  created_pass INTEGER
+  created_pass INTEGER,
+  withdrawn_at TEXT                 -- an outside co-author's name and institutions withdrawn at their request
+);
+
+-- Removal on request (counsel, 11-11): the name and listed institutions
+-- leave the record, the paper stays.  Who asked is not stored here; the
+-- request's reference is the office's own.
+CREATE TABLE IF NOT EXISTS withdrawal (
+  id INTEGER PRIMARY KEY,
+  person_id INTEGER NOT NULL REFERENCES person(id),
+  at TEXT NOT NULL,
+  by TEXT NOT NULL,
+  request_ref TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS roster_entry (
@@ -114,6 +151,9 @@ CREATE TABLE IF NOT EXISTS claim_identifier (
   value TEXT NOT NULL,
   source TEXT NOT NULL,
   evidence_kind TEXT NOT NULL,
+  asserted_by TEXT,                 -- library-curated: who asserted it (a role), and when
+  asserted_on TEXT,
+  decision_id INTEGER,              -- source = staff: the decision that wrote it
   first_pass INTEGER NOT NULL,
   last_pass INTEGER NOT NULL,
   UNIQUE (person_id, scheme, value, source)
@@ -142,6 +182,7 @@ CREATE TABLE IF NOT EXISTS claim_work_affiliation (
   institution_id TEXT REFERENCES institution(id),  -- what the source resolved it to
   accepted INTEGER NOT NULL,        -- 1: the resolution checks out against the authority file
   source TEXT NOT NULL,
+  decision_id INTEGER,              -- source = staff: the decision that wrote it
   source_record_id TEXT NOT NULL,
   evidence_kind TEXT NOT NULL,
   first_pass INTEGER NOT NULL,
@@ -157,6 +198,8 @@ CREATE TABLE IF NOT EXISTS claim_affiliation_span (
   end_year INTEGER,
   source TEXT NOT NULL,
   evidence_kind TEXT NOT NULL,
+  asserted_by TEXT,
+  asserted_on TEXT,
   first_pass INTEGER NOT NULL,
   last_pass INTEGER NOT NULL,
   UNIQUE (person_id, institution_id, start_year, source)
@@ -178,7 +221,7 @@ CREATE TABLE IF NOT EXISTS identity_candidate (
   person_id INTEGER NOT NULL REFERENCES person(id),
   source TEXT NOT NULL,
   source_author_id TEXT NOT NULL,
-  name TEXT NOT NULL,               -- sanitized, character-checked
+  name TEXT NOT NULL,               -- sanitized, character-checked, tripwire-checked
   orcid TEXT,
   evidence TEXT NOT NULL,           -- JSON, computed by code: counts and overlaps
   status TEXT NOT NULL DEFAULT 'open',
@@ -215,6 +258,55 @@ CREATE TABLE IF NOT EXISTS quarantine (
   status TEXT NOT NULL DEFAULT 'open',
   opened_pass INTEGER NOT NULL,
   UNIQUE (source, source_record_id, reason)
+);
+
+-- A librarian's (or an officer's) proposal that a candidate is the person.
+-- The proposer can never be the one who confirms it (departure 6).
+CREATE TABLE IF NOT EXISTS identity_proposal (
+  id INTEGER PRIMARY KEY,
+  candidate_id INTEGER NOT NULL REFERENCES identity_candidate(id),
+  proposed_by TEXT NOT NULL,
+  role TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open'   -- open | confirmed | rejected
+);
+
+-- Every staff decision.  A decision is one more claim (source = staff); it
+-- never overwrites a source row, and withdrawing it restores what was there.
+CREATE TABLE IF NOT EXISTS decision (
+  id INTEGER PRIMARY KEY,
+  item_kind TEXT NOT NULL,          -- identity | conflict | quarantine | institution
+  item_id INTEGER NOT NULL,
+  decision TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  decided_by TEXT NOT NULL,
+  role TEXT NOT NULL,
+  at TEXT NOT NULL,
+  note TEXT,                        -- "some evidence since removed" after a purge
+  withdrawn_at TEXT,
+  withdrawn_by TEXT
+);
+
+CREATE TABLE IF NOT EXISTS review (
+  id INTEGER PRIMARY KEY,
+  person_id INTEGER NOT NULL REFERENCES person(id),
+  reviewed_by TEXT NOT NULL,
+  role TEXT NOT NULL,
+  at TEXT NOT NULL
+);
+
+-- A source removed.  Counts only: a per-fact marker saying "the purged
+-- source also said this" would still be information from that source.
+CREATE TABLE IF NOT EXISTS purge_event (
+  id INTEGER PRIMARY KEY,
+  source TEXT NOT NULL,
+  at TEXT NOT NULL,
+  by TEXT NOT NULL,
+  claims_removed INTEGER NOT NULL,
+  works_deleted INTEGER NOT NULL,
+  works_surviving INTEGER NOT NULL,
+  people_deleted INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS audit_log (

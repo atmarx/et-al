@@ -98,6 +98,8 @@ class CampusAdapter(Adapter):
     def _profile(self, p: dict) -> dict:
         return {"source": self.name, "source_author_id": str(p.get("campus_id")),
                 "name": p.get("name"), "orcid": p.get("orcid"), "claimed": True,
+                "curated_by": (p.get("curation") or {}).get("by"),
+                "curated_on": (p.get("curation") or {}).get("on"),
                 "spans": [{"institution_id": a.get("authority_id"), "raw": a.get("entered"),
                            "start": a.get("start"), "end": a.get("end")}
                           for a in p.get("affiliations") or []]}

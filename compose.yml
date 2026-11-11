@@ -45,13 +45,37 @@ services:
       - ./researchnet/roles.yaml:/config/roles.yaml:ro
     restart: unless-stopped
 
-  # The worker runs passes from the operator's shell for now
-  # (`docker compose run --rm researchnet-worker pass`); scheduled passes are
-  # build step 8.
+  # The review door: same image, its own token, its own process.
+  researchnet-review:
+    profiles: ["researchnet"]
+    build: ./researchnet
+    command: ["python", "-m", "rn.desk"]
+    environment:
+      RESEARCHNET_DOOR: review
+      RESEARCHNET_DB: /data/researchnet.sqlite
+      RESEARCHNET_ROLES: /config/roles.yaml
+      RESEARCHNET_TOKEN_REVIEW: ${RESEARCHNET_TOKEN_REVIEW:?}
+      RESEARCHNET_LINK_BASE: ${RESEARCHNET_LINK_BASE:-}
+      RESEARCHNET_CONSTRUCTED: ${RESEARCHNET_CONSTRUCTED:-0}
+      GROUPS_BASE_URL: ${GROUPS_BASE_URL:?}
+      GROUPS_AUTH_URL: ${GROUPS_AUTH_URL:?}
+      GROUPS_CLIENT_ID: ${GROUPS_CLIENT_ID:?}
+      GROUPS_CLIENT_SECRET: ${GROUPS_CLIENT_SECRET:?}
+    volumes:
+      - researchnet-db:/data
+      - ./researchnet/roles.yaml:/config/roles.yaml:ro
+    restart: unless-stopped
+
+  # The worker runs the passes the review door queues (`work`), and the
+  # operator's commands from the shell:
+  #   docker compose run --rm researchnet-worker pass
+  #   docker compose run --rm researchnet-worker purge consortium --dry-run
+  # Scheduled passes are build step 8.
   researchnet-worker:
     profiles: ["researchnet"]
     build: ./researchnet
     entrypoint: ["python", "-m", "rn.cli"]
+    command: ["work"]
     environment:
       RESEARCHNET_DB: /data/researchnet.sqlite
       CAMPUS_URL: http://campus-library:8080
@@ -59,6 +83,7 @@ services:
     volumes:
       - researchnet-db:/data
       - ./researchnet/roster.yaml:/config/roster.yaml:ro
+    restart: unless-stopped
 
 volumes:
   researchnet-libraries: {}

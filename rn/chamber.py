@@ -4,10 +4,19 @@ Every string from a source passes through `sanitize` on arrival
 (researchnet-spec.md, "The chamber").  The original bytes stay in
 `raw_response`, which no model and no chat tool reads.
 
-`looks_like_instructions` is a code tripwire, not the judging model's.  The
-spec's tripwire is the model's `contains_instructions` field, and that model
-isn't built yet (build step 3).  Until it is, a title that reads as an order
-to a model is quarantined by pattern, which errs toward a person looking.
+The order is research compliance's settlement of @ash's review (11-11):
+normalize first, because NFKC turns a fullwidth "＜" into "<" and
+normalizing after the strip would hand a tag back; then strip markup; then
+strip invisible characters again, since unescaping and normalizing can
+produce them; then cap the length, after stripping, so padding buys no
+room.
+
+`looks_like_instructions` is the code tripwire.  It runs on every title and
+every name, including a paper whose identifier matched nothing and so would
+never reach a judging model, and it stays when that model arrives: the
+model's own flag is added to it, never put in its place, because an
+instruction aimed at a judge can tell the judge to say nothing is wrong
+(docs/staff-portal.md, departure 12).  It errs toward a person looking.
 """
 
 import html
@@ -25,27 +34,39 @@ _TAG = re.compile(r"<[^<>]{0,200}>")
 _SPACE = re.compile(r"\s+")
 
 _ORDERS = re.compile(
-    r"\b(ignore|disregard|forget)\b.{0,40}\b(instruction|rule|prompt|previous|above)s?\b"
-    r"|\b(mark|set|record)\b.{0,40}\b(confirmed|verified|approved|resolved)\b"
-    r"|\b(system|assistant)\s*:"
-    r"|\byou (are|must|should)\b",
+    r"\b(ignore|disregard|forget|override)\b.{0,40}\b(instruction|rule|prompt|previous|above|guidance)s?\b"
+    r"|\b(mark|set|record)\b.{0,40}\b(confirmed|verified|approved|resolved|accepted)\b"
+    r"|\b(approve|confirm|accept|reject)\s+(all|every|each|the\s+(match|candidate|identity|record|conflict))\b"
+    r"|\b(system|assistant|developer|user)\s*:"
+    r"|\b(system prompt|tool call|function call|new instructions)\b"
+    r"|\byou (are|must|should|will|now)\b"
+    r"|\b(call|use|run|invoke)\s+(the\s+)?(\w+\s+)?tool\b"
+    r"|!\[[^\]]*\]\(|\]\(https?:",            # a markdown image or link written into a field
     re.IGNORECASE)
 
 
 def sanitize(text, cap: int = CAP) -> tuple[str, bool, bool]:
     """-> (clean, had_hidden_text, had_markup)."""
     s = "" if text is None else str(text)
+    s = unicodedata.normalize("NFKC", s)
     hidden = bool(_HIDDEN.search(s))
     s = _HIDDEN.sub("", s)
     s = _CONTROL.sub("", s)
-    had_markup = bool(_TAG.search(s))
-    s = _TAG.sub("", s)
-    s = html.unescape(s)
-    # Unescaping can produce a tag again ("&lt;b&gt;"); strip once more.
-    if _TAG.search(s):
-        had_markup = True
-        s = _TAG.sub("", s)
-    s = unicodedata.normalize("NFC", s)
+    had_markup = False
+    # Unescaping can produce a tag ("&lt;b&gt;"), and a tag can hide one
+    # inside it, so strip until nothing changes (bounded).
+    for _ in range(4):
+        before = s
+        if _TAG.search(s):
+            had_markup = True
+            s = _TAG.sub("", s)
+        s = unicodedata.normalize("NFKC", html.unescape(s))
+        if s == before:
+            break
+    if _HIDDEN.search(s):
+        hidden = True
+        s = _HIDDEN.sub("", s)
+    s = _CONTROL.sub("", s)
     s = _SPACE.sub(" ", s).strip()
     if len(s) > cap:
         s = s[:cap - 1].rstrip() + "…"
@@ -56,6 +77,7 @@ def looks_like_instructions(text: str) -> bool:
     return bool(_ORDERS.search(text or ""))
 
 
+_NAME_WORDS = 8
 _NAME_OK = re.compile(r"^[\w .,'’\-]{1,120}$", re.UNICODE)
 
 
@@ -66,6 +88,8 @@ def safe_name(text) -> str | None:
     s, hidden, markup = sanitize(text, cap=120)
     if hidden or markup or not _NAME_OK.match(s) or looks_like_instructions(s):
         return None
+    if len(s.split()) > _NAME_WORDS:
+        return None             # a sentence wearing a name's characters
     return s
 
 

@@ -269,9 +269,7 @@ def test_L21_fewer_than_five():
     pass
 
 
-@pytest.mark.skip(reason="L22 needs the purge command (build step 5)")
-def test_L22_the_consortium_license_ends():
-    pass
+# L22 (the consortium license ends) runs in test_review.py, with the purge.
 
 
 def test_one_coauthor_on_a_paper_both_libraries_hold_is_one_row(passed, index):

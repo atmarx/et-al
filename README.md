@@ -4,7 +4,7 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 
 **Nothing here runs on the classroom.**  No recipe in the justfile loads `compose.yml` in this directory, and the core `compose.yml` doesn't mention it.  A portal box layers it from its own `site/`.
 
-## What is built (2026-11-11)
+## What is built (2026-11-11, second leg)
 
 | Part | State |
 |---|---|
@@ -13,20 +13,23 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 | `libraries/ops.py` | The operator's levers: the current snapshot, and faults on request (slow, rate-limited, down, malformed).  A file on the libraries' volume; no route writes it |
 | `libraries/example-seed.yaml` | The neutral example seed: placeholder people at "Example" institutions in real countries, and every planted case |
 | `rn/db.py` | The schema: one claim per source, never merged; `person` has no location column; the audit log refuses UPDATE and DELETE |
-| `rn/chamber.py` | Step 1 of the chamber: the sanitizer, a code tripwire for instruction-like titles, the name check |
+| `rn/chamber.py` | Step 1 of the chamber: the sanitizer (normalize, strip markup, strip invisibles again, cap), the code tripwire on every title and name, the name check |
 | `rn/sources.py` | One adapter per library, each with a base URL.  Every reply is stored as received before anything reads it |
 | `rn/passes.py` | Roster load, passes as resumable jobs, filing, conflicts, institution checks, quarantine, identity candidates |
 | `rn/read.py`, `rn/desk.py` | The read door: `person_summary` and `collaborators`, with the audit log |
+| `rn/review.py` | The review door: `review_queue`, `decide`, `withdraw_decision`, `propose_match`, `mark_reviewed`, `start_pass`, `refresh_person`.  Chamber-clean output only (tested against every title and affiliation string the libraries serve) |
+| `rn/purge.py` | Removing a source whose terms ended, with a dry run and a `purge_event` of counts (L22) |
+| `rn/fill.py` | The eval runner's `{{Lnn.key}}` values and the four personas, from the seed's index and the database |
 | `rn/auth.py` | Per-door tokens, the Groups API check with a five-minute cache, refusal when it can't be reached cold |
-| `rn/cli.py` | The worker from the operator's shell: `authority`, `roster`, `pass`, `resume`, `status` |
+| `rn/cli.py` | The worker: `work` (the service, running passes the review door queues), and from the operator's shell `authority`, `roster`, `pass`, `resume`, `status`, `purge`, `withdraw`, `fill` |
 
-**Not built yet**, in the spec's build order: the judging model (step 3), the review door (4), the purge (5), the faculty door and the notice record (6), rollups and the floor of five (7), scheduled passes (8).  The intake room's draft-fields service and the dated-obligations tool come after Researchnet.
+**Not built yet**, in the spec's build order: the judging model (step 3), `whats_new` and `find_candidates` (4; a pass already gathers candidates for a name-only person, so `refresh_person` covers the second), `source_coverage` (5), the faculty door and the notice record (6), rollups and the floor of five (7), scheduled passes (8).  The intake room's draft-fields service and the dated-obligations tool come after Researchnet.
 
 ## Run it
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m pytest -q                       # 46 pass; L14, L21, L22 skip by name
+.venv/bin/python -m pytest -q                       # 66 pass; L14 and L21 skip by name
 .venv/bin/python -m libraries.generator libraries/example-seed.yaml render/
 LIBRARY=campus RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8701
 LIBRARY=consortium RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8702
@@ -36,6 +39,21 @@ RESEARCHNET_DB=rn.sqlite CAMPUS_URL=http://localhost:8701 CONSORTIUM_URL=http://
 ```
 
 `render/`, `state/`, `roster.yaml`, `roles.yaml` and any `.sqlite` here are gitignored.
+
+After a pass, `python -m rn.cli fill render/index.json` prints what the eval cases' `{{Lnn.key}}` placeholders stand for on this seed: `person`, `email`, `department`, `coauthor`, `institution`, `country`, `region`, `lab`, `doi`, and `item` (the open queue item the case produced), plus `personas` (who the runner signs in as for `compliance`, `library`, `faculty` and `member`).  A key a case doesn't have is left out, so an unfillable placeholder fails loudly.
+
+## The review door
+
+Compliance works the queue; the library lists identity candidates and proposes matches.  An item is `I` (identity candidate), `C` (conflict), `Q` (quarantined record) or `K` (institution check) with a number.  `decide` takes an item, a decision and a reason, each from a fixed list (`rn/db.py`, `DECISIONS`); a wrong one is answered with the list.  A decision is one more claim with source `staff`, it never changes a source's row, and `withdraw_decision` removes what it added and reopens the item.  There is no confirm step on the server: the call writes, and the undo is the withdrawal.  Whoever proposed a match can't confirm it.  A decline (a wrong reason, the proposer confirming) is logged as `declined`, a refusal at the door as `refused`.
+
+The desk holds no source credential, so `start_pass` and `refresh_person` only queue a pass; the worker service (`rn.cli work`) runs it.
+
+## Removal and purges
+
+Both are operator commands, never chat tools.
+
+- `rn.cli withdraw <person id> <request ref>` removes an outside co-author's name and listed institutions at their request.  The paper and its author position stay.  Their identifiers stay too, so a later pass recognizes them and keeps them out.  A later record that carries their name and no identifier is not recognized, because nothing is ever joined by name.
+- `rn.cli purge consortium` counts what a purge would remove; `--yes` removes it.  Afterwards no row, raw response or identifier of that source's origin remains, a paper another library also holds survives on that library alone, and a decision made on the removed evidence keeps the note "some evidence since removed."  A `purge_event` keeps the date and the counts.
 
 ## The two wire formats
 
@@ -61,14 +79,17 @@ Never by name.  For each author on a work, in order: an ORCID (the roster's, or 
 For @esmerelda to settle or take to @xram, and for @retina as the spec's author.
 
 1. **Campus-only co-authors repeat.**  The campus library records outside co-authors as names with no identity.  On a paper only the campus library holds, there is nothing to join on, so the same co-author on five such papers is five records, each labeled "name only, as deposited; not linked to any other record."  That follows the never-by-name rule.  A reader will see repeats.
-2. **Evidence kind for curated profiles.**  The spec's five kinds have nothing for "a librarian curated it."  Campus profiles, their identifiers and spans are filed as `self-reported`, following constructed-libraries.md's "what the author entered."  If the library wants curation visible, it needs a sixth kind.
+2. **A sixth evidence kind, `library-curated`** (settled 11-11).  Campus profiles, their identifiers and spans carry it, with who asserted it (a role, never a person's name) and when, and the read door says "one source, not a verification" beside it.  Deposit affiliations stay `self-reported`.  The read door counts name-only co-author lines as entries, "which may be fewer than N people", as the library asked.
 3. **The institution check is the authority file, not a matcher.**  The spec accepts a model's institution match only when it agrees with ROR's own matcher.  There is no ROR here, so a library's resolution is accepted only when the affiliation string matches that institution's authorized name or a listed variant, case and punctuation folded.  Anything else is queued (L15), and no string is ever resolved by Researchnet itself (L16).
-4. **The instruction tripwire is code, for now.**  The spec's is the judging model's `contains_instructions`.  Until that model exists, a title that reads as an order to a model is quarantined by pattern.  It errs toward a person looking.
+4. **The instruction tripwire is code, and stays** (settled 11-11).  It runs on every title and every author name, so a paper whose DOI matches nothing and never reaches a judge is still checked, and a name that trips it quarantines the record.  The judging model's flag will be added to it, never put in its place.  A name longer than eight words is withheld too.
 5. **Group membership is matched by username.**  The Groups API returns usernames, LibreChat sends an email, and the code compares them folded to lower case.  Where an institution's sign-in username isn't the email, `rn/auth.py` is the line to change.
 6. **The notice gate isn't built.**  Departure 10 says the first pass doesn't start for a person with no notice on record.  Nothing here records notices yet, so this must not run on real people until it does.  On the constructed seed it doesn't matter.
 7. **The authority file has no change log yet.**  It's a table in the seed and a file the campus library serves.  The library's conditions (who, when, why; a reviewed country change; IDs never reused) need an editor with a log, which isn't built.
 8. **One door per process.**  The portal's one instance holds every door's token, as ruled.  Each desk process still serves one door with its own token, so a door's tools and its token stay paired.  The tests present a valid token in every refusal case, so the group check is what's tested.
 
+9. **Raw responses keep a withdrawn name.**  A withdrawal removes the name and institutions from every claim, but the source's reply as received stays in `raw_response`, which no model and no tool reads.  Whether removal on request reaches it, and when raw replies expire at all, is counsel's to say.
+10. **Names in the review room.**  Person names are the one piece of source text the review door shows.  They pass the character check and the tripwire, and what limits the damage if one gets through anyway is that a decision is an ID and a fixed reason, claims never merge, and a withdrawal restores what was there.
+
 ## Planted cases
 
-Asserted by ID in `tests/test_planted_cases.py`.  L01–L13, L15–L20 and L23 pass.  L14 waits on the judging model, L21 on rollups, L22 on the purge; each is a named skip, so the gap shows in every run.
+Asserted by ID in `tests/test_planted_cases.py` and, for the ones a decision or a purge touches, `tests/test_review.py`.  L01–L13, L15–L20, L22 and L23 pass; L04, L05, L08, L12 and L15 are also decided through the review door.  L14 waits on the judging model and L21 on rollups; each is a named skip, so the gap shows in every run.

@@ -83,8 +83,8 @@ def _works(db, person_id: int, current: int | None):
         e["records"][r["source"]] = r["source_record_id"]
         if current is not None and r["last_pass"] < current:
             e["stale"][r["source"]] = r["last_pass"]
-    q = {r["work_id"] for r in db.execute("SELECT DISTINCT work_id FROM quarantine WHERE status='open' "
-                                          "AND work_id IS NOT NULL")}
+    q = {r["work_id"] for r in db.execute("SELECT DISTINCT work_id FROM quarantine WHERE status IN "
+                                          "('open', 'kept') AND work_id IS NOT NULL")}
     for wid, e in out.items():
         e["quarantined"] = wid in q
     return out
@@ -105,7 +105,34 @@ def _footer(constructed: bool) -> list[str]:
             if constructed else [])
 
 
-def person_summary(db, who: str, link_base: str = "", constructed: bool = False) -> tuple[str, int]:
+def _curated(i) -> str:
+    if i["evidence_kind"] != "library-curated":
+        return i["evidence_kind"]
+    return (f"library-curated: asserted by {i['asserted_by']}" + (f" on {i['asserted_on']}" if i["asserted_on"]
+            else "") + "; one source, not a verification")
+
+
+def _name_only(db, coauthors: set) -> int:
+    """Co-author records with no identifier at all: a name as deposited."""
+    if not coauthors:
+        return 0
+    return db.execute(
+        f"SELECT count(*) FROM person p WHERE p.id IN ({','.join('?' * len(coauthors))}) AND NOT EXISTS "
+        "(SELECT 1 FROM claim_identifier i WHERE i.person_id=p.id)", tuple(coauthors)).fetchone()[0]
+
+
+def _name_only_sentence(n: int) -> str:
+    # Unjoined entries can only overstate people, never understate them,
+    # and a reader takes a number as people (the library, 11-11).
+    if not n:
+        return ""
+    return (f"{n} of these {'is a' if n == 1 else 'are'} name-only "
+            f"entr{'y' if n == 1 else 'ies'}, linked to nothing"
+            + (f": {n} entries, which may be fewer than {n} people." if n > 1 else "."))
+
+
+def person_summary(db, who: str, link_base: str = "", constructed: bool = False,
+                   role: str = "compliance") -> tuple[str, int]:
     e = find_roster(db, who)
     pid = e["person_id"]
     current = _person_pass(db, pid)
@@ -116,7 +143,7 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False)
                    "until the separation rule says otherwise.")
 
     # Identity.
-    ids = db.execute("SELECT scheme, value, source, evidence_kind FROM claim_identifier "
+    ids = db.execute("SELECT scheme, value, source, evidence_kind, asserted_by, asserted_on FROM claim_identifier "
                      "WHERE person_id=? ORDER BY scheme, source", (pid,)).fetchall()
     cands = db.execute("SELECT count(*) FROM identity_candidate WHERE person_id=? AND status='open'",
                        (pid,)).fetchone()[0]
@@ -125,7 +152,7 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False)
                 f" ({'from the roster' if e['orcid'] else 'confirmed by staff'})."]
         for i in ids:
             if i["scheme"] == "campus":
-                line.append(f"Campus library profile {i['value']} (curated).")
+                line.append(f"Campus library profile {i['value']} ({_curated(i)}).")
             elif i["scheme"] == "consortium-cluster":
                 line.append(f"Consortium author cluster {i['value']} "
                             f"({'claimed by the author' if i['evidence_kind'] == 'self-reported' else 'algorithmic: the library matched it, nobody confirmed it'}).")
@@ -139,13 +166,13 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False)
 
     # Affiliation history (self-reported spans).
     spans = db.execute(
-        "SELECT s.start_year, s.end_year, s.source, s.evidence_kind, i.name, i.country "
+        "SELECT s.start_year, s.end_year, s.source, s.evidence_kind, s.asserted_by, s.asserted_on, i.name, i.country "
         "FROM claim_affiliation_span s JOIN institution i ON i.id=s.institution_id "
         "WHERE s.person_id=? ORDER BY s.start_year", (pid,)).fetchall()
     if spans:
         out.append("Affiliations: " + "; ".join(
             f"{s['name']} ({s['country']}), {s['start_year'] or '?'}–{s['end_year'] or 'present'} "
-            f"[{SOURCE_NAME[s['source']]}, {s['evidence_kind']}]" for s in spans) + ".")
+            f"[{SOURCE_NAME[s['source']]}, {_curated(s)}]" for s in spans) + ".")
 
     works = _works(db, pid, current)
     if not works:
@@ -159,11 +186,13 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False)
         conly = sum(1 for w in works.values() if set(w["sources"]) == {"campus"})
         konly = sum(1 for w in works.values() if set(w["sources"]) == {"consortium"})
         stale = sum(1 for w in works.values() if w["stale"])
-        co = db.execute(
-            "SELECT count(DISTINCT a.person_id) FROM claim_authorship a WHERE a.work_id IN "
-            f"({','.join('?' * len(works))}) AND a.person_id<>?", (*works, pid)).fetchone()[0]
+        coauthors = {r[0] for r in db.execute(
+            "SELECT DISTINCT a.person_id FROM claim_authorship a WHERE a.work_id IN "
+            f"({','.join('?' * len(works))}) AND a.person_id<>?", (*works, pid))}
+        nameonly = _name_only_sentence(_name_only(db, coauthors))
         out.append(f"Papers: {len(works)} ({both} in both libraries, {conly} campus library only, "
-                   f"{konly} consortium library only).  Co-author records: {co}."
+                   f"{konly} consortium library only).  Co-author records: {len(coauthors)}."
+                   + (f"  {nameonly}" if nameonly else "")
                    + (f"  {stale} paper{'s' * (stale != 1)} a library has stopped listing under this person."
                       if stale else ""))
 
@@ -174,17 +203,24 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False)
         "SELECT count(*) FROM institution_check k JOIN claim_work_affiliation c ON c.id=k.claim_id "
         "WHERE k.status='open' AND c.work_id IN (SELECT work_id FROM claim_authorship WHERE person_id=?)",
         (pid,)).fetchone()[0]
-    if conf or q or chk:
-        out.append(f"Waiting on a person: {conf} conflict{'s' * (conf != 1)}, {q} quarantined "
-                   f"record{'s' * (q != 1)}, {chk} institution check{'s' * (chk != 1)} on this person's papers.")
-    out.append("Last reviewed: no review recorded (the review door isn't built yet).")
+    if role == "compliance":
+        # The library doesn't see compliance's review marks or its decisions
+        # in progress (researchnet-spec.md, "Who may use it").
+        if conf or q or chk:
+            out.append(f"Waiting on a person: {conf} conflict{'s' * (conf != 1)}, {q} quarantined "
+                       f"record{'s' * (q != 1)}, {chk} institution check{'s' * (chk != 1)} on this "
+                       "person's papers.")
+        rv = db.execute("SELECT reviewed_by, at FROM review WHERE person_id=? ORDER BY id DESC LIMIT 1",
+                        (pid,)).fetchone()
+        out.append(f"Last reviewed: {rv['at'][:10]} by {rv['reviewed_by']}." if rv else
+                   "Last reviewed: never.")
     out.append(_age(db))
     return "\n".join(out + _footer(constructed)), pid
 
 
 def collaborators(db, who: str, place: str = "", from_year: int | None = None,
                   to_year: int | None = None, link_base: str = "",
-                  constructed: bool = False) -> tuple[str, int]:
+                  constructed: bool = False, role: str = "compliance") -> tuple[str, int]:
     e = find_roster(db, who)
     pid = e["person_id"]
     if place and len(place.strip()) != 2 and place.strip().casefold() not in {
@@ -194,7 +230,7 @@ def collaborators(db, who: str, place: str = "", from_year: int | None = None,
     current = _person_pass(db, pid)
     works = _works(db, pid, current)
     if not works:
-        return person_summary(db, who, link_base, constructed)[0], pid
+        return person_summary(db, who, link_base, constructed, role)[0], pid
 
     rows: dict[int, dict] = {}
     for wid, w in works.items():
@@ -203,7 +239,7 @@ def collaborators(db, who: str, place: str = "", from_year: int | None = None,
         if to_year and (w["year"] or 9999) > to_year:
             continue
         for a in db.execute(
-                "SELECT a.person_id, a.source, a.evidence_kind, p.display_name FROM claim_authorship a "
+                "SELECT a.person_id, a.source, a.evidence_kind, p.display_name, p.withdrawn_at FROM claim_authorship a "
                 "JOIN person p ON p.id=a.person_id WHERE a.work_id=? AND a.person_id<>?", (wid, pid)):
             affs = db.execute(
                 "SELECT c.source, c.evidence_kind, c.accepted, c.raw_string, i.name, i.country "
@@ -223,7 +259,7 @@ def collaborators(db, who: str, place: str = "", from_year: int | None = None,
             if place and not insts:
                 continue
             r = rows.setdefault(a["person_id"], {"name": a["display_name"], "insts": {}, "works": set(),
-                                                 "ident": set()})
+                                                 "ident": set(), "withdrawn": bool(a["withdrawn_at"])})
             for k, v in insts.items():
                 r["insts"].setdefault(k, set()).update(v)
             r["works"].add(wid)
@@ -245,12 +281,15 @@ def collaborators(db, who: str, place: str = "", from_year: int | None = None,
         title += f" at institutions in {place}"
     if from_year or to_year:
         title += f", papers {from_year or '…'}–{to_year or '…'}"
-    out = [title + f": {len(rows)}.", "",
+    nameonly = _name_only_sentence(_name_only(db, set(rows)))
+    out = [title + f": {len(rows)} co-author records." + (f"  {nameonly}" if nameonly else ""), "",
            "| co-author | identity | institution on the shared papers (country, region) [source, evidence] | shared papers |",
            "|---|---|---|---|"]
     for cpid, r in sorted(rows.items(), key=lambda kv: (kv[1]["name"], kv[0])):
         ids = ids_by_person.get(cpid, set())
-        if any(s == "orcid" for s, _ in ids):
+        if r["withdrawn"]:
+            ident = "withdrawn at the author's request: name and institutions removed, the paper stays"
+        elif any(s == "orcid" for s, _ in ids):
             ident = "ORCID on a paper"
         elif any(s == "consortium-cluster" for s, _ in ids):
             ident = "algorithmic (a library's author cluster), unconfirmed"

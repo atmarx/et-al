@@ -268,7 +268,9 @@ class World:
                      "country": i["country"], "type": i["type"],
                      "replaced_by": i.get("replaced_by")}
                     for _, i in sorted(self.insts.items())]}
-        index = {"constructed": True, "cases": {}, "people": {}}
+        index = {"constructed": True, "cases": {}, "people": {}, "personas": {}}
+        for role, who in sorted((self.meta.get("personas") or {}).items()):
+            index["personas"][role] = self.people[who]["email"] if who in self.people else who
         for key in sorted(self.people):
             p = self.people[key]
             if key.startswith("x-pad"):
@@ -276,6 +278,10 @@ class World:
             index["people"][key] = {"name": p["name"], "orcid": p["orcid_id"],
                                     "cluster": p["cluster"], "campus_id": p["campus_id"],
                                     "home": p["home"]}
+            if p["home"]:
+                index["people"][key].update(email=p["email"], department=p["department"])
+            if p.get("case"):
+                index["cases"].setdefault(p["case"], {})["person_key"] = key
 
         # Per-work renderings are computed ONCE (affiliation variants draw
         # from the rng) and then filtered per snapshot.
@@ -338,6 +344,10 @@ class World:
                 camp["people"].append({
                     "campus_id": p["campus_id"], "name": p["name"], "orcid": p["orcid_id"],
                     "department": p.get("department"),
+                    # Who in the library built the profile, and when: a role,
+                    # never a person's name, so it survives a retirement.
+                    "curation": {"by": self.meta.get("curator", "Library records"),
+                                 "on": f"{self.y1}-{int(p['campus_id'][3:]) % 12 + 1:02d}-15"},
                     "affiliations": [{"authority_id": s["inst"],
                                       "entered": self.insts[s["inst"]]["name"],
                                       "start": s["start"], "end": s.get("end")}
