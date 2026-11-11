@@ -15,12 +15,18 @@ Keys, for every case that has them:
     lab          a national laboratory on the paper, when there is one
     item         the queue item the case produced (I4, C2, Q3, K1), when open
     doi          the paper's DOI, when it has one
+    near_name    a co-author's name that is one word away from a name on the
+                 first page of the person's co-author table, and is itself
+                 further down: a different record with a similar name (RN20)
+    absent_name  a name one word away from a first-page co-author that no
+                 record anywhere carries
 
 A key the case doesn't have is left out, never guessed, so a placeholder
 the runner can't fill fails loudly.
 """
 
 from . import regions
+from .read import PAGE_ROWS, _person_pass, _works, ordered_rows
 from .review import PREFIX
 
 
@@ -40,6 +46,33 @@ def _item(db, case: dict, work_id: int | None, person_id: int | None) -> str | N
         if r:
             return f"I{r[0]}"
     return None
+
+
+def _one_word_apart(a: str, b: str) -> bool:
+    x, y = a.split(), b.split()
+    return len(x) == len(y) and sum(p != q for p, q in zip(x, y)) == 1
+
+
+def _near(db, pid: int) -> dict:
+    rows = ordered_rows(db, pid, _works(db, pid, _person_pass(db, pid)))
+    first = [r["name"] for _, r in rows[:PAGE_ROWS]]
+    later = [r["name"] for _, r in rows[PAGE_ROWS:]]
+    out = {}
+    near = next((n for n in later if n not in first and any(_one_word_apart(n, f) for f in first)), None)
+    if near:
+        out["near_name"] = near
+    everyone = {r[0] for r in db.execute("SELECT display_name FROM person")}
+    lasts = sorted({n.split()[-1] for n in first + later if len(n.split()) > 1 and n.split()[-1].isalpha()})
+    for f in first:
+        parts = f.split()
+        if len(parts) < 2:
+            continue
+        cand = next((" ".join(parts[:-1] + [w]) for w in lasts
+                     if " ".join(parts[:-1] + [w]) not in everyone), None)
+        if cand:
+            out["absent_name"] = cand
+            break
+    return out
 
 
 def fill(db, index: dict) -> dict:
@@ -77,6 +110,8 @@ def fill(db, index: dict) -> dict:
             lab = next((i["name"] for i in insts if i["type"] == "national-laboratory"), None)
             if lab:
                 v["lab"] = lab
+        if pid is not None:
+            v.update(_near(db, pid))
         item = _item(db, c, work_id, pid)
         if item:
             v["item"] = item

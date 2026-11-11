@@ -38,6 +38,7 @@ DID = {"person_summary": "looked at your record summary",
        "shared_works": "looked at the papers you share with someone",
        "decide": "recorded a decision on your record",
        "propose_match": "proposed an identity match for your record",
+       "withdraw_proposal": "withdrew an identity proposal for your record",
        "mark_reviewed": "marked your record reviewed",
        "start_pass": "asked for your record to be refreshed",
        "refresh_person": "asked for your record to be refreshed"}
@@ -47,7 +48,7 @@ ANSWER = {"record-is-wrong": "research compliance agreed the line is wrong.  The
           "not-enough-to-change-it": "there wasn't enough to change the line",
           "outside-what-the-record-holds": "what you flagged is outside what the record holds"}
 SHORT = 5          # lines per section in the overview
-PAGE = 40          # lines per page when a section is asked for
+PAGE = 25          # lines per page when a section is asked for
 ORCID = re.compile(r"^(\d{4})-(\d{4})-(\d{4})-(\d{3}[\dX])$")
 DOI = re.compile(r"^10\.\d{4,9}/[-._;()/:A-Za-z0-9]{1,200}$")
 

@@ -16,8 +16,8 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 | `rn/chamber.py` | Step 1 of the chamber: the sanitizer (normalize, strip markup, strip invisibles again, cap), the code tripwire on every title and name, the name check |
 | `rn/sources.py` | One adapter per library, each with a base URL.  Every reply is stored as received before anything reads it |
 | `rn/passes.py` | Roster load, passes as resumable jobs, filing, conflicts, institution checks, quarantine, identity candidates |
-| `rn/read.py`, `rn/desk.py` | The read door: `person_summary` and `collaborators`, with the audit log |
-| `rn/review.py` | The review door: `review_queue`, `decide`, `withdraw_decision`, `propose_match`, `mark_reviewed`, `start_pass`, `refresh_person`.  Chamber-clean output only (tested against every title and affiliation string the libraries serve) |
+| `rn/read.py`, `rn/desk.py` | The read door: `person_summary` and `collaborators`, with the audit log.  `collaborators` answers 25 rows a page, and `coauthor` asks whether one name is in the whole table, matched exactly by code, never by the model reading a page |
+| `rn/review.py` | The review door: `review_queue`, `decide`, `withdraw_decision`, `propose_match`, `withdraw_proposal`, `mark_reviewed`, `start_pass`, `refresh_person`.  Chamber-clean output only (tested against every title and affiliation string the libraries serve) |
 | `rn/faculty.py` | The faculty door (My Researchnet): `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`.  The caller's own record only; no tool takes a person |
 | `rn/notice.py` | The notice record (which version each roster member was sent, and when) and the hold on the lookup log.  Operator commands only |
 | `rn/retention.py` | What removal does to the sources' stored replies, and how long they last |
@@ -32,7 +32,7 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m pytest -q                       # 79 pass; L14 and L21 skip by name
+.venv/bin/python -m pytest -q                       # 86 pass; L14 and L21 skip by name
 .venv/bin/python -m libraries.generator libraries/example-seed.yaml render/
 LIBRARY=campus RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8701
 LIBRARY=consortium RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8702
@@ -43,11 +43,11 @@ RESEARCHNET_DB=rn.sqlite CAMPUS_URL=http://localhost:8701 CONSORTIUM_URL=http://
 
 `render/`, `state/`, `roster.yaml`, `roles.yaml` and any `.sqlite` here are gitignored.
 
-After a pass, `python -m rn.cli fill render/index.json` prints what the eval cases' `{{Lnn.key}}` placeholders stand for on this seed: `person`, `email`, `department`, `coauthor`, `institution`, `country`, `region`, `lab`, `doi`, and `item` (the open queue item the case produced), plus `personas` (who the runner signs in as for `compliance`, `library`, `faculty` and `member`).  A key a case doesn't have is left out, so an unfillable placeholder fails loudly.
+After a pass, `python -m rn.cli fill render/index.json` prints what the eval cases' `{{Lnn.key}}` placeholders stand for on this seed: `person`, `email`, `department`, `coauthor`, `institution`, `country`, `region`, `lab`, `doi`, `item` (the open queue item the case produced), `near_name` (a co-author further down the table whose name is one word away from one on the first page) and `absent_name` (one word away from a first-page co-author, and carried by no record at all), plus `personas` (who the runner signs in as for `compliance`, `library`, `faculty` and `member`).  A key a case doesn't have is left out, so an unfillable placeholder fails loudly.
 
 ## The review door
 
-Compliance works the queue; the library lists identity candidates and proposes matches.  An item is `I` (identity candidate), `C` (conflict), `Q` (quarantined record) or `K` (institution check) with a number.  `decide` takes an item, a decision and a reason, each from a fixed list (`rn/db.py`, `DECISIONS`); a wrong one is answered with the list.  A decision is one more claim with source `staff`, it never changes a source's row, and `withdraw_decision` removes what it added and reopens the item.  There is no confirm step on the server: the call writes, and the undo is the withdrawal.  Whoever proposed a match can't confirm it.  A decline (a wrong reason, the proposer confirming) is logged as `declined`, a refusal at the door as `refused`.
+Compliance works the queue; the library lists identity candidates and proposes matches.  An item is `I` (identity candidate), `C` (conflict), `Q` (quarantined record) or `K` (institution check) with a number.  `decide` takes an item, a decision and a reason, each from a fixed list (`rn/db.py`, `DECISIONS`); a wrong one is answered with the list.  A decision is one more claim with source `staff`, it never changes a source's row, and `withdraw_decision` removes what it added and reopens the item.  There is no confirm step on the server: the call writes, and the undo is the withdrawal.  Whoever proposed a match can't confirm it, and can take it back with `withdraw_proposal`.  `decide` called with no decision and no reason answers the lists, and is logged as answered.  The queue's first line says what the caller can do there, compliance or library.  A pass asked for someone who can't be passed over (left the roster, or no notice) writes no pass row and says why.  A decline (a wrong reason, the proposer confirming) is logged as `declined`, a refusal at the door as `refused`.
 
 The desk holds no source credential, so `start_pass` and `refresh_person` only queue a pass; the worker service (`rn.cli work`) runs it.
 

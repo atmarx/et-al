@@ -212,8 +212,12 @@ def queue(db, kind: str = "", role: str = "compliance", link_base: str = "",
         rows = lines()
         counts.append(f"{len(rows)} {title.lower()}")
         out += [f"**{title}: {len(rows)}**", *rows, ""]
+    can = ("You are in research compliance: you can decide any item here by its ID, and withdraw a decision."
+           if role == "compliance" else
+           "You are in the library: you can propose a match on an identity candidate, or take your proposal "
+           "back.  Research compliance decides; you can't.")
     head = ("The review queue: " + ", ".join(counts) + ".  Papers are links; open one to read its title "
-            "and affiliations.  Decide an item by its ID.")
+            "and affiliations.  " + can)
     return "\n".join([head, "", *out, _age(db)] + _footer(constructed)), None
 
 
@@ -227,8 +231,16 @@ def decide(db, actor: str, role: str, item: str, decision: str, reason: str) -> 
     if role != "compliance":
         raise Declined("Decisions are research compliance's.  A librarian can propose an identity "
                        "match with propose_match.")
-    kind, iid = parse_item(item)
     decision, reason = (decision or "").strip().lower(), (reason or "").strip().lower()
+    if not decision and not reason:
+        # Asking for the lists, which the tool's description invites.  An
+        # answer, so the log doesn't show a refusal before every decision.
+        if not (item or "").strip():
+            return "The decisions and their reasons, by kind of item:\n" + "\n".join(
+                f"- {PREFIX[k]} ({k}): {_options(k)}" for k in D.DECISIONS), None
+        kind, iid = parse_item(item)
+        return f"For {item.strip().upper()} the decisions and their reasons are: {_options(kind)}.", None
+    kind, iid = parse_item(item)
     row = db.execute(f"SELECT * FROM {TABLE[kind]} WHERE id=?", (iid,)).fetchone()
     if row is None:
         raise Declined(f"There is no item {item.upper()}.  review_queue lists the open ones.")
@@ -317,6 +329,17 @@ def propose_match(db, actor: str, role: str, item: str, reason: str) -> tuple[st
             "someone in research compliance other than you to confirm or reject it."), c["person_id"]
 
 
+def withdraw_proposal(db, actor: str, role: str, item: str) -> tuple[str, int | None]:
+    kind, iid = parse_item(item)
+    r = db.execute("SELECT p.id, c.person_id FROM identity_proposal p JOIN identity_candidate c ON "
+                   "c.id=p.candidate_id WHERE p.candidate_id=? AND p.proposed_by=? AND p.status='open'",
+                   (iid, actor)).fetchone() if kind == "identity" else None
+    if r is None:
+        raise Declined(f"You have no open proposal on {item.upper()}.  Only the proposer can take one back.")
+    db.execute("UPDATE identity_proposal SET status='withdrawn' WHERE id=?", (r["id"],))
+    return f"Your proposal on {item.upper()} is withdrawn.  The candidate stays open in the queue.", r["person_id"]
+
+
 def mark_reviewed(db, actor: str, role: str, person: str) -> tuple[str, int]:
     if role != "compliance":
         raise Declined("Review marks are research compliance's.")
@@ -331,10 +354,18 @@ def request_pass(db, actor: str, role: str, people: list[str] | None = None) -> 
     writes the pass and its jobs; the worker runs queued passes."""
     if role != "compliance":
         raise Declined("Starting work is research compliance's.")
+    from .notice import has_notice
     from .passes import Worker
     emails = None
     if people:
         emails = [find_roster(db, p)["email"] for p in people]
+    scope = db.execute("SELECT person_id, name, active FROM roster_entry" + (
+        f" WHERE email IN ({','.join('?' * len(emails))})" if emails else ""), tuple(emails or ())).fetchall()
+    if not any(r["active"] and has_notice(db, r["person_id"]) for r in scope):
+        why = "; ".join(f"{r['name']}: " + ("not active on the roster" if not r["active"] else "no notice on record")
+                        for r in scope[:10]) or "the roster is empty"
+        return (f"No pass queued: nobody asked for can be passed over ({why}).  A person who has left the "
+                "roster isn't passed over, and a first pass waits for the notice."), None
     pid = Worker(db).start_pass(emails)
     db.execute("UPDATE pass SET status='queued', requested_by=? WHERE id=?", (actor, pid))
     counts = {r["status"]: r["n"] for r in db.execute(
@@ -344,7 +375,7 @@ def request_pass(db, actor: str, role: str, people: list[str] | None = None) -> 
                if emails and len(emails) == 1 else None)
     return (f"Pass {pid} is queued for {counts.get('queued', 0)} "
             f"{'person' if counts.get('queued', 0) == 1 else 'people'}"
-            + (f" ({skipped} skipped: not active on the roster)" if skipped else "")
+            + (f" ({skipped} skipped: not active on the roster, or no notice on record)" if skipped else "")
             + ".  The worker picks it up within a minute; ask how it's going any time."), subject
 
 

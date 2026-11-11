@@ -290,7 +290,7 @@ CREATE TABLE IF NOT EXISTS identity_proposal (
   role TEXT NOT NULL,
   reason TEXT NOT NULL,
   at TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'open'   -- open | confirmed | rejected
+  status TEXT NOT NULL DEFAULT 'open'   -- open | confirmed | rejected | withdrawn | superseded
 );
 
 -- Every staff decision.  A decision is one more claim (source = staff); it

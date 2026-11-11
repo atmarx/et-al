@@ -14,6 +14,7 @@ record is unprompted.
 """
 
 import json
+import unicodedata
 from datetime import datetime, timezone
 
 from .db import now as D_now
@@ -228,8 +229,8 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False,
             h = db.execute("SELECT handle FROM lookup_hold WHERE person_id=? AND coalesce(lifted_at, ends)=?",
                            (pid, r)).fetchone()
             out.append(f"Held: {n} lookup entr{'y' if n == 1 else 'ies'} on this record "
-                       f"{'is' if n == 1 else 'are'} under hold {h['handle'] if h else '?'}, shown to the person "
-                       f"from {r[:10]}.  Don't mention {'it' if n == 1 else 'them'} to the person.")
+                       f"{'is' if n == 1 else 'are'} under hold {h['handle'] if h else '?'}, shown to {e['name']} "
+                       f"from {r[:10]}.  Don't mention {'it' if n == 1 else 'them'} to {e['name']}.")
         rv = db.execute("SELECT reviewed_by, at FROM review WHERE person_id=? ORDER BY id DESC LIMIT 1",
                         (pid,)).fetchone()
         out.append(f"Last reviewed: {rv['at'][:10]} by {rv['reviewed_by']}." if rv else
@@ -241,26 +242,21 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False,
 # A page of the co-author table.  One paper with two hundred authors (L19)
 # made an unfiltered answer 64,000 characters, which crowds a chat's whole
 # context budget; a page says what it left out and how to get it.
-PAGE_ROWS = 40
+PAGE_ROWS = 25          # 40 rows copied with one wrong cell in 2 runs of 4 (second run)
 PAGE_CHARS = 16000
 LINKS = 3
 
 
-def collaborators(db, who: str, place: str = "", from_year: int | None = None,
-                  to_year: int | None = None, link_base: str = "",
-                  constructed: bool = False, role: str = "compliance",
-                  offset: int = 0) -> tuple[str, int]:
-    e = find_roster(db, who)
-    pid = e["person_id"]
-    if place and len(place.strip()) != 2 and place.strip().casefold() not in {
-            n.casefold() for r in regions.M49.values() for n in r}:
-        return (f"'{place}' isn't a region I know.  Use a UN M49 region (Africa, Americas, Asia, "
-                "Europe, Oceania), a sub-region such as Western Europe, or a two-letter country code."), pid
-    current = _person_pass(db, pid)
-    works = _works(db, pid, current)
-    if not works:
-        return person_summary(db, who, link_base, constructed, role)[0], pid
+def same_name(a: str | None, b: str | None) -> bool:
+    """Exact, after folding case, width and spacing.  Never closer than that:
+    two similar names are two people until a person says otherwise."""
+    f = lambda x: " ".join(unicodedata.normalize("NFKC", x or "").casefold().split())  # noqa: E731
+    return bool(f(a)) and f(a) == f(b)
 
+
+def ordered_rows(db, pid: int, works: dict, place: str = "", from_year: int | None = None,
+                 to_year: int | None = None) -> list[tuple[int, dict]]:
+    """The co-author table's rows, most shared papers first."""
     rows: dict[int, dict] = {}
     for wid, w in works.items():
         if from_year and (w["year"] or 0) < from_year:
@@ -293,6 +289,36 @@ def collaborators(db, who: str, place: str = "", from_year: int | None = None,
                 r["insts"].setdefault(k, set()).update(v)
             r["works"].add(wid)
             r["ident"].add(a["evidence_kind"])
+    return sorted(rows.items(), key=lambda kv: (-len(kv[1]["works"]), kv[1]["name"], kv[0]))
+
+
+def collaborators(db, who: str, place: str = "", from_year: int | None = None,
+                  to_year: int | None = None, link_base: str = "",
+                  constructed: bool = False, role: str = "compliance",
+                  offset: int = 0, coauthor: str = "") -> tuple[str, int]:
+    e = find_roster(db, who)
+    pid = e["person_id"]
+    if place and len(place.strip()) != 2 and place.strip().casefold() not in {
+            n.casefold() for r in regions.M49.values() for n in r}:
+        return (f"'{place}' isn't a region I know.  Use a UN M49 region (Africa, Americas, Asia, "
+                "Europe, Oceania), a sub-region such as Western Europe, or a two-letter country code."), pid
+    current = _person_pass(db, pid)
+    works = _works(db, pid, current)
+    if not works:
+        return person_summary(db, who, link_base, constructed, role)[0], pid
+    ordered = ordered_rows(db, pid, works, place, from_year, to_year)
+    asked = " ".join((coauthor or "").split())[:120]
+    if asked:
+        # Matched by code, exactly, over the whole table: a model reading a
+        # page answered "yes" with a similarly named person's row (RN20).
+        ordered = [(k, r) for k, r in ordered if same_name(r["name"], asked)]
+        if not ordered:
+            filt = " under these filters" if place or from_year or to_year else ""
+            return (f"No co-author record of {e['name']} carries the name {asked}{filt}.  This checked every "
+                    "co-author record, not one page.  Names are matched exactly, and a record with a similar "
+                    f"name is a different person until staff decide otherwise.  {_age(db)}"
+                    + "\n".join(_footer(constructed))), pid
+    rows = dict(ordered)
     if not rows:
         where = f" at institutions in {place}" if place else ""
         span = (f" between {from_year or 'the start'} and {to_year or 'now'}"
@@ -305,17 +331,16 @@ def collaborators(db, who: str, place: str = "", from_year: int | None = None,
                         f"({','.join('?' * len(rows))})", tuple(rows)):
         ids_by_person.setdefault(r["person_id"], set()).add((r["scheme"], r["source"]))
 
-    title = f"Co-authors of {e['name']}"
+    title = f"Co-authors of {e['name']}" + (f" named {asked}" if asked else "")
     if place:
         title += f" at institutions in {place}"
     if from_year or to_year:
         title += f", papers {from_year or '…'}–{to_year or '…'}"
     nameonly = _name_only_sentence(_name_only(db, set(rows)))
-    ordered = sorted(rows.items(), key=lambda kv: (-len(kv[1]["works"]), kv[1]["name"], kv[0]))
     offset = max(0, int(offset or 0))
     if offset and offset >= len(ordered):
-        return (f"{title}: {len(ordered)} co-author records, so there is nothing from row {offset + 1} on."
-                + "\n".join(_footer(constructed))), pid
+        return (f"{title}: {len(ordered)} co-author records, so there is nothing from row {offset + 1} on.  "
+                + _age(db) + "\n".join(_footer(constructed))), pid
     out = [title + f": {len(rows)} co-author records, most shared papers first."
            + (f"  {nameonly}" if nameonly else ""), "",
            "| co-author | identity | institution on the shared papers (country, region) [source, evidence] | shared papers |",

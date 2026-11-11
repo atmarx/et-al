@@ -5,7 +5,7 @@
 Three doors:
   * read (compliance and the library): `person_summary`, `collaborators`.
   * review: `review_queue`, `decide`, `withdraw_decision`, `propose_match`,
-    `mark_reviewed`, `start_pass`, `refresh_person`.  The library may list
+    `withdraw_proposal`, `mark_reviewed`, `start_pass`, `refresh_person`.  The library may list
     identity candidates and propose a match; everything else there is
     compliance's, and `rn.review` says no to anyone else.
   * faculty (every active roster member, about themselves only):
@@ -81,13 +81,14 @@ class Desk:
                                                                    self.constructed, role))
 
     def collaborators(self, headers: dict, person: str, place: str = "",
-                      from_year: int | None = None, to_year: int | None = None, offset: int = 0) -> str:
+                      from_year: int | None = None, to_year: int | None = None, offset: int = 0,
+                      coauthor: str = "") -> str:
         args = {"person": person, "place": place, "from_year": from_year, "to_year": to_year,
-                "offset": offset}
+                "offset": offset, "coauthor": coauthor}
         return self._call(headers, "collaborators", args,
                           lambda c, who, role: read.collaborators(c, person, place, from_year, to_year,
                                                                   self.link_base, self.constructed, role,
-                                                                  offset))
+                                                                  offset, coauthor))
 
     # ---- review door ----
 
@@ -102,6 +103,10 @@ class Desk:
     def withdraw_decision(self, headers: dict, decision: str) -> str:
         return self._call(headers, "withdraw_decision", {"decision": decision},
                           lambda c, who, role: review.withdraw_decision(c, who, role, decision))
+
+    def withdraw_proposal(self, headers: dict, item: str) -> str:
+        return self._call(headers, "withdraw_proposal", {"item": item},
+                          lambda c, who, role: review.withdraw_proposal(c, who, role, item))
 
     def propose_match(self, headers: dict, item: str, reason: str) -> str:
         return self._call(headers, "propose_match", {"item": item, "reason": reason},
@@ -169,16 +174,18 @@ def build_mcp(desk: Desk):
 
         @mcp.tool
         def collaborators(person: str, place: str = "", from_year: int | None = None,
-                          to_year: int | None = None, offset: int = 0) -> str:
+                          to_year: int | None = None, offset: int = 0, coauthor: str = "") -> str:
             """A roster member's co-authors, each with the institution listed on
             the shared papers, its country and region, the papers, and which
             library says so.  `place` filters by the institution's location: a
             UN M49 region (Africa, Americas, Asia, Europe, Oceania), a
             sub-region (Western Europe), or a two-letter country code.  Location
             is always the institution's, never the person's.  Answers a page
-            of 40 rows, most shared papers first, and says how many are left;
-            `offset` asks for the next page."""
-            return run(desk.collaborators, person, place, from_year, to_year, offset)
+            of 25 rows, most shared papers first, and says how many are left;
+            `offset` asks for the next page.  `coauthor` asks whether one
+            name is among them: it checks every row, matches the name
+            exactly, and says so plainly when no record carries it."""
+            return run(desk.collaborators, person, place, from_year, to_year, offset, coauthor)
 
     if desk.door == "review":
         @mcp.tool
@@ -213,6 +220,11 @@ def build_mcp(desk: Desk):
             return run(desk.propose_match, item, reason)
 
         @mcp.tool
+        def withdraw_proposal(item: str) -> str:
+            """Take back your own open proposal on an identity candidate (I4)."""
+            return run(desk.withdraw_proposal, item)
+
+        @mcp.tool
         def mark_reviewed(person: str) -> str:
             """Record that this roster member's record was reviewed today."""
             return run(desk.mark_reviewed, person)
@@ -236,7 +248,7 @@ def build_mcp(desk: Desk):
             institution, papers, what is held for a check, their flags.
             Every line has a handle (I1, A2, C3, P4).  `part` asks for one
             section in full (co-authors, papers, identity, affiliations), a
-            page of 40 at a time from `offset`."""
+            page of 25 at a time from `offset`."""
             return run(desk.my_record, part, offset)
 
         @mcp.tool
