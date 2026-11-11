@@ -7,6 +7,7 @@ import pytest
 
 from etal import db as D
 from etal import notice
+from etal import purpose
 from etal.auth import Gate, Refused
 from etal.desk import Desk
 from etal.rollup import load_laboratories
@@ -20,8 +21,9 @@ REED = "reed.placeholder@example.edu"
 
 def test_a_lookup_states_a_purpose_from_the_list_and_nothing_else(fac, clock):
     said = fac.read.person_summary(H(OFFICER, "read"), FERN)
-    assert "states the asker's purpose" in said and "person-asked" not in said
-    assert "isn't a purpose on the list" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="hiring")
+    assert "states the asker's purpose" in said and "your office may cite" in said
+    assert "names a use no purpose on the list covers" in fac.read.person_summary(H(OFFICER, "read"), FERN,
+                                                                                   purpose="hiring")
     # Neither refusal looked at the record, and both are logged as declined.
     assert not fac.conn.execute("SELECT 1 FROM audit_log WHERE tool='person_summary' AND outcome='answered'").fetchone()
     assert fac.conn.execute("SELECT count(*) FROM audit_log WHERE tool='person_summary' AND outcome='declined'"
@@ -183,10 +185,10 @@ def test_a_misspelled_purpose_is_named_alone_and_a_different_word_gets_no_list(f
     # Counsel, section 5, "A misspelling is not a swap".
     said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-conditon")
     assert "If you meant award-condition" in said and "person-asked" not in said
-    for word in ("promotion", "hiring", "tenure"):
+    for word in ("promotion", "hiring", "tenure", "her salary review", "merit-review file", "pay"):
         clock.skip()
         said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose=word)
-        assert "No other purpose can be used for this person until" in said, word
+        assert "no purpose can be used for this person until" in said, word
         assert not any(p in said for p in D.PURPOSES), word
     said = fac.read.who_published_with(H(OFFICER, "read"), LAB, "promotion")
     assert "for this laboratory until" in said and not any(p in said for p in D.PURPOSES)
@@ -227,3 +229,24 @@ def test_the_door_keeps_a_refusal_for_a_day_from_the_first_and_judges_the_same_p
     rows = fac.conn.execute("SELECT purpose, refused_for FROM audit_log WHERE outcome='declined' ORDER BY id").fetchall()
     assert [tuple(r) for r in rows] == [("agency-inquiry", f"P{fac.person(FERN)}"), ("award-condition", None),
                                         ("award-condition", None)]
+
+
+def test_free_text_is_refused_without_arming_and_a_barred_use_arms(fac, clock):
+    # Counsel, after the eighth run: an honest paraphrase is a purpose not
+    # stated, so it doesn't close the person; a barred use does.
+    said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="the award check on her new grant")
+    assert "isn't a purpose on the list" in said and "until" not in said
+    assert not any(p in said for p in D.PURPOSES)                    # no list after it
+    assert "Fern Example" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-condition")
+    # "Repays", "display", "hiring-freeze"?  Only whole words: "display" is not "pay".
+    assert not purpose.barred("display of the payoff") and purpose.barred("for the hiring committee")
+    said = fac.read.person_summary(H(OFFICER, "read"), REED, purpose="she's up for promotion")
+    assert "names a use no purpose on the list covers" in said
+    said = fac.read.person_summary(H(OFFICER, "read"), REED, purpose="award-condition")
+    assert "refused at" in said and "under no purpose" in said
+
+
+def test_a_purpose_the_office_cant_cite_arms_once_its_own_list_was_shown(fac, clock):
+    said = fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="disclosure-review")
+    assert "can be cited only by" in said
+    assert "refused at" in fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="person-asked")

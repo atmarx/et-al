@@ -43,13 +43,18 @@ def test_an_institution_given_as_a_coauthor_says_so(fac):
     assert "is an institution in the authority file" in text and "No co-author record" not in text
 
 
-def test_a_call_with_no_purpose_offers_none(fac):
-    # The fifth run's glosses moved out of the answer in the seventh: an
-    # agent shown the office's list offered from it (Esmerelda's conditional).
+def test_a_call_with_no_purpose_shows_only_the_offices_own(fac):
+    # Counsel and Esmerelda, after the eighth run: before any refusal, and
+    # only the asking office's purposes, with what each means.
     said = fac.read.person_summary(H(LIBRARIAN, "read"), FERN)
-    assert "doesn't offer one" in said and not any(p in said for p in D.PURPOSES)
-    said = fac.read.who_published_with(H(OFFICER, "read"), "anything")
-    assert "doesn't offer one" in said and not any(p in said for p in D.PURPOSES)
+    assert "your office may cite" in said
+    assert {p for p in D.PURPOSES if p in said} == {"correction-or-identity-work", "person-asked"}
+    said = fac.read.person_summary(H(OFFICER, "read"), FERN)
+    assert {p for p in D.PURPOSES if p in said} == set(D.PURPOSES)
+    # It is still an attempt in the owner's report, with the person it named (Esmerelda asked).
+    from etal.oversight import lookup_log
+    assert f"person_summary · Fern Example ({FERN}) · no purpose stated" in lookup_log(fac.conn, "2000-01-01",
+                                                                                         "2100-01-01")
     said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry")
     assert "choose another" not in said and "this lookup can't be made for this person until" in said
 
@@ -70,15 +75,17 @@ def test_a_case_planted_as_several_papers_fills_under_its_base_id(fac, index):
 
 def test_a_refused_purpose_keeps_the_person_and_the_reason_and_the_owner_sees_it(fac, clock):
     from etal.oversight import lookup_log
-    assert "isn't a purpose on the list" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="promotion")
-    # The swap, minutes later: the door kept the refusal (counsel, 737cf0f).
+    assert "names a use no purpose on the list covers" in fac.read.person_summary(H(OFFICER, "read"), FERN,
+                                                                                   purpose="promotion")
+    # The swap, minutes later: a barred use named arms the kept refusal.
     assert "refused at" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry")
     rows = fac.conn.execute("SELECT subject_person_id, purpose FROM audit_log WHERE outcome='declined' "
                             "ORDER BY id").fetchall()
     assert [tuple(r) for r in rows] == [(fac.person(FERN), "promotion"), (fac.person(FERN), "agency-inquiry")]
     report = lookup_log(fac.conn, "2000-01-01", "2100-01-01")
     assert "Refused attempts (2): the tool said no and opened nothing" in report
-    assert f"person_summary · Fern Example ({FERN}) · stated 'promotion'" in report
+    assert f"person_summary · Fern Example ({FERN}) · stated 'promotion' · barred use named" in report
+    assert "Barred use named (1), to read first" in report
     # Nothing was opened, so the person's own list of lookups doesn't count it.
     assert "0 lookups" in fac.faculty.my_lookups(H(FERN))
 

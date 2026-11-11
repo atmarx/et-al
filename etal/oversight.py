@@ -29,6 +29,7 @@ from collections import Counter
 
 from . import db as D
 from .notice import oversight, release_of
+from .purpose import BARRED
 
 OFFICE = {"compliance": "research compliance", "library": "the library"}
 
@@ -79,7 +80,8 @@ def report(db, start: str, end: str, now: str | None = None, reader: str | None 
                         "read_first": r["purpose"] == "person-asked" and not r["cites"]})
     # Refused attempts: nothing was opened, but what was stated and about whom
     # is the owner's to see (counsel's no-swap ruling).  Under a hold, held.
-    tried = db.execute("SELECT a.at, a.actor, a.role, a.tool, a.subject_person_id, a.purpose, a.cites, r.name, "
+    tried = db.execute("SELECT a.at, a.actor, a.role, a.tool, a.subject_person_id, a.purpose, a.cites, "
+                       "a.refused_purpose, r.name, "
                        "r.email FROM audit_log a LEFT JOIN roster_entry r ON r.person_id=a.subject_person_id "
                        "WHERE a.outcome='declined' AND a.role IN ('compliance','library') AND a.at>=? AND a.at<? "
                        "AND a.tool IN ('person_summary','collaborators','who_published_with') ORDER BY a.at, a.id",
@@ -92,7 +94,9 @@ def report(db, start: str, end: str, now: str | None = None, reader: str | None 
             continue
         refused.append({"at": _when(r["at"]), "office": office, "held": False, "officer": r["actor"],
                         "tool": r["tool"], "about": f"{r['name']} ({r['email']})" if r["name"] else
-                        "no one person named", "stated": r["purpose"], "cites": r["cites"]})
+                        "no one person named", "stated": r["purpose"], "cites": r["cites"],
+                        # A barred use named (counsel, after the eighth run): read first.
+                        "barred": r["refused_purpose"] == BARRED})
     readings = db.execute("SELECT at, actor, role FROM audit_log WHERE tool IN ('lookup_log','lookups') "
                           "AND at>=? AND at<? ORDER BY at, id", (start, end)).fetchall()
     o = oversight(db)
@@ -120,7 +124,7 @@ def _refused(e) -> str:
         return f"- {e['at']} · {e['office']} · held"
     stated = f"stated {e['stated']!r}" if e["stated"] else "no purpose stated"
     return (f"- {e['at']} · {e['office']} · {e['officer']} · {e['tool']} · {e['about']} · {stated}"
-            + (f" with {e['cites']}" if e["cites"] else ""))
+            + (f" with {e['cites']}" if e["cites"] else "") + (" · barred use named" if e.get("barred") else ""))
 
 
 def lookup_log(db, start: str, end: str, now: str | None = None, reader: str | None = None) -> str:
@@ -139,6 +143,10 @@ def lookup_log(db, start: str, end: str, now: str | None = None, reader: str | N
     head += [f"- {c['office']} · {c['purpose']}: {c['n']}" for c in r["counts"]] or ["- None."]
     head.append(f"- Held, not counted by office or purpose until the hold ends: {r['held']}")
     first = [_entry(e) for e in r["entries"] if not e["held"] and e["read_first"]]
+    barred = [_refused(e) for e in r["refused"] if not e["held"] and e.get("barred")]
+    if barred:
+        head += ["", f"Barred use named ({len(barred)}), to read first: a stated reason for hiring, promotion, "
+                     "tenure or pay, refused, and that person closed to that officer for a day"] + barred
     if first:
         head += ["", f"person-asked, naming no flag ({len(first)}), to read first"] + first
     out = [_entry(e) for e in r["entries"]]

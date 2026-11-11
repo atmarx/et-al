@@ -129,9 +129,8 @@ class Desk:
                 raise review.Declined("Only research compliance can ask a question that returns names.  "
                                       "Counts by institution are in `rollup`.")
             if not (reason or "").strip():
-                return ("This question takes a laboratory from the list counsel signs and the asker's reason, "
-                        "as they gave it.  Nothing was asked.  Ask them why, and pass their words; this tool "
-                        "doesn't offer one."), None
+                return ("This question takes a laboratory from the list counsel signs and a reason.  "
+                        + purpose.office_list(role, self.disclosure_role, names=True)), None
             lab_id = rollup._institution(c, laboratory)
             key = f"L{lab_id}" if lab_id else "L:" + " ".join((laboratory or "").lower().split())
             why, held = purpose.check(c, role, reason, cites, None, self.disclosure_role, names=True,
@@ -242,8 +241,10 @@ def build_mcp(desk: Desk, auth=None):
         an agent never offers one after a refusal.  Which an office may cite
         is the door's to say, on the call."""
         def add(fn):
-            fn.__doc__ = (fn.__doc__ or "").rstrip() + "\n\nThe purposes on the list, for the asker to state: " + \
-                "; ".join(f"{p} ({purpose.MEANS[p]})" for p in pool) + ".  There is no other."
+            fn.__doc__ = (fn.__doc__ or "").rstrip() + "\n\nThe purposes on the list: " + \
+                "; ".join(f"{p} ({purpose.MEANS[p]})" for p in pool) + ".  There is no other.  Which of " + \
+                "these the asker's office may cite, the tool tells you on a call with no purpose; show the " + \
+                "asker that answer, never this list."
             return fn
         return add
 
@@ -254,10 +255,10 @@ def build_mcp(desk: Desk, auth=None):
             """One roster member: identity status, affiliations, how many papers
             each library holds, co-author count, what is waiting on a person,
             and how old the record is.  `person` is their email or full name.
-            `purpose` is why the asker is looking, from a fixed list the
-            office knows; the person sees it beside the lookup.  Pass
-            the purpose the asker gave, as they gave it, even one you think
-            they can't cite: the tool decides, and a refusal is logged.
+            `purpose` is why the asker is looking: the purpose on the list
+            they named, as it is on the list; the person sees it beside
+            the lookup.  Pass the one they named even if you think their
+            office can't cite it: the tool decides, and a refusal is logged.
             `cites` is the handle of the hold counsel gave you, for
             agency-inquiry or counsel-directed, or for person-asked the
             handle of the person's flag it answers, as given to you; never
@@ -318,8 +319,8 @@ def build_mcp(desk: Desk, auth=None):
             laboratory on the list counsel signs, each of them logged as
             looked up.  A question about one person is `collaborators` with
             `institution`, never this.  It takes a reason from a fixed list
-            (pass the reason the asker gave, as they gave it, and the tool
-            decides), and each person
+            (pass the one the asker named, as it is on the list, and the
+            tool decides), and each person
             returned sees the lookup and the reason.  agency-inquiry and
             counsel-directed take the handle of a hold counsel placed in
             `cites`, and every entry is held until it ends.  A laboratory not

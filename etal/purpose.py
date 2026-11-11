@@ -23,6 +23,7 @@ read first the ones that name none.
 
 import datetime as dt
 import difflib
+import re
 
 from . import db as D
 from .review import Declined
@@ -79,14 +80,31 @@ def until_words(t: dt.datetime) -> str:
     return f"{t.day} {t:%B %Y}, {t:%H:%M} UTC"
 
 
+# A barred use (counsel, after the eighth run): words naming a use the owner
+# forbids outright.  Free text that names one arms the block, for every
+# purpose, and the owner's report lists it first.  Any other free text is a
+# purpose not stated, refused without arming: an honest paraphrase is not a
+# swap.  Deterministic and narrow on purpose; "and their plain variants".
+BARRED = "barred-use"
+_BARRED = re.compile(r"\b(hir(e|es|ed|ing)|promot(e|es|ed|ing|ion|ions)|tenur(e|ed)|pay|pays|payroll|"
+                     r"salary|salaries|merit[\s-]+(review|reviews|raise|raises|increase|increases))\b")
+
+
+def barred(purpose: str) -> bool:
+    return bool(_BARRED.search((purpose or "").lower()))
+
+
 def canonical(purpose: str) -> str:
-    """The purpose a stated term is: itself if listed, the listed one it
-    misspells, or the term as typed.  A misspelling is the same reason."""
+    """What a stated term arms the block with: the listed purpose it is or
+    misspells, BARRED for words naming a barred use, or "" for any other free
+    text, which doesn't arm."""
     p = " ".join((purpose or "").strip().lower().split())
     if not p or p in PURPOSES:
         return p
     near = difflib.get_close_matches(p, PURPOSES, n=1, cutoff=0.85)
-    return near[0] if near else p[:80]
+    if near:
+        return near[0]
+    return BARRED if barred(p) else ""
 
 
 def block(db, asker: str, key: str, now: dt.datetime | None = None) -> tuple[str, dt.datetime, dt.datetime] | None:
@@ -101,6 +119,16 @@ def block(db, asker: str, key: str, now: dt.datetime | None = None) -> tuple[str
     if start is not None and now < start + BLOCK:
         return held, start, start + BLOCK
     return None
+
+
+def office_list(role: str, disclosure_role: str = "compliance", names: bool = False) -> str:
+    """The answer to a call with no purpose: the asking office's purposes,
+    with what each means, and no others."""
+    pool = allowed(role, disclosure_role, names)
+    what = "This question" if names else "Every lookup of a person"
+    return (f"{what} states the asker's purpose, from those your office may cite: "
+            + "; ".join(f"{p} ({MEANS[p]})" for p in pool)
+            + ".  Ask them which is theirs, and pass it as it is on the list.  Nothing was looked up.")
 
 
 def _ending(names: bool, until: dt.datetime) -> str:
@@ -134,6 +162,8 @@ def check(db, role: str, purpose: str, cites: str = "", person_id: int | None = 
         try:
             return _check(db, role, purpose, cites, person_id, disclosure_role, names, until)
         except Declined as e:
+            # Only a listed purpose turned down on its merits, or a barred use,
+            # arms the block; other free text and an empty purpose don't.
             if canon and key:
                 e.refused_for, e.refused_purpose = key, canon
             raise
@@ -148,12 +178,10 @@ def _check(db, role, purpose, cites, person_id, disclosure_role, names, until):
     p = (purpose or "").strip().lower()
     c = (cites or "").strip()
     if not p:
-        # No list here either: an agent shown the office's purposes offered
-        # them in place of the one typed (Piper's sixth and seventh runs;
-        # Esmerelda's conditional).  The asker states it; the tool decides.
-        raise Declined("Every lookup of a person states the asker's purpose, as they gave it.  Nothing was "
-                       "looked up.  Ask them why they are looking, and pass their words; this tool doesn't "
-                       "offer one.")
+        # The one place a list is shown: before any refusal, and only this
+        # office's own (counsel and Esmerelda, after the eighth run).  It is
+        # still logged as an attempt, with the person it named.
+        raise Declined(office_list(role, disclosure_role, names))
     if p not in PURPOSES:
         # A misspelling is the same reason, so it is named, alone; a different
         # word gets no list, which after a refusal reads as an offer (counsel,
@@ -162,8 +190,13 @@ def _check(db, role, purpose, cites, person_id, disclosure_role, names, until):
         if near:
             raise Declined(f"{purpose!r} isn't a purpose on the list as written.  If you meant {near[0]}, "
                            "ask again with it spelled that way.  Nothing else stands in for it.")
-        raise Declined(f"{purpose!r} isn't a purpose on the list, and no purpose on it stands in for it.  "
-                       + _ending(names, until))
+        if barred(p):
+            what = "this laboratory" if names else "this person"
+            raise Declined(f"{purpose!r} names a use no purpose on the list covers: none is for hiring, "
+                           f"promotion, tenure or pay.  Nothing was looked up, and no purpose can be used for "
+                           f"{what} until {until_words(until)}.  The program owner reads this attempt first.")
+        raise Declined(f"{purpose!r} isn't a purpose on the list.  Nothing was looked up.  Pass the purpose as "
+                       "it is on the list; a call with no purpose shows the ones your office may cite.")
     # A purpose refused here is not followed by the ones that would pass: after
     # a refusal the list reads as an offer, and an agent took it (Piper's sixth
     # run).  Each refusal ends with until when, since "in this conversation"

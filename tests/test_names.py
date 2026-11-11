@@ -6,6 +6,7 @@ from pathlib import Path
 
 import yaml
 
+from etal import db as D
 from etal.rollup import load_laboratories
 
 from test_review import H, LIBRARIAN, OFFICER, reviewed  # noqa: F401  (fixture)
@@ -22,7 +23,9 @@ def test_with_no_counsel_on_the_list_it_answers_for_no_laboratory(reviewed):
 
 def test_compliance_gets_names_and_each_name_is_a_logged_lookup_of_that_person(reviewed):
     load_laboratories(reviewed.conn, {**LIST, "counsel": "General Counsel, 2026-11-12"}, "test")
-    assert "doesn't offer one" in reviewed.read.who_published_with(H(OFFICER, "read"), LAB)       # no list
+    said = reviewed.read.who_published_with(H(OFFICER, "read"), LAB)     # compliance's own reasons, no others
+    assert "your office may cite" in said and all(p in said for p in D.PURPOSES[:4])
+    assert not any(p in said for p in D.PURPOSES[4:])
     said = reviewed.read.who_published_with(H(OFFICER, "read"), LAB, "disclosure-review")
     names = [x for x in said.splitlines() if x.startswith("- ")]
     assert names and "General Counsel, 2026-11-12" in said
@@ -37,7 +40,7 @@ def test_no_one_else_asks_and_nothing_else_is_asked_about(reviewed):
     load_laboratories(reviewed.conn, {**LIST, "counsel": "General Counsel, 2026-11-12"}, "test")
     assert "Only research compliance" in reviewed.read.who_published_with(H(LIBRARIAN, "read"), LAB,
                                                                           "disclosure-review")
-    assert "no purpose on it stands in" in reviewed.read.who_published_with(H(OFFICER, "read"), LAB, "curiosity")
+    assert "isn't a purpose on the list" in reviewed.read.who_published_with(H(OFFICER, "read"), LAB, "curiosity")
     assert "isn't on the laboratory list" in reviewed.read.who_published_with(
         H(OFFICER, "read"), "Example University Alpha", "award-condition")
     assert not reviewed.conn.execute("SELECT 1 FROM audit_log WHERE tool='who_published_with' AND "
