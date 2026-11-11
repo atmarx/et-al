@@ -372,7 +372,7 @@ The log is the record that you asked.
 | "It makes no determination about any person" | The purpose sentence stands as counsel drafted it and the program owner has ratified it | Research compliance |
 | "Every lookup is logged under your name" | The desk writes one audit row per call, and one per person returned by `who_published_with` | @marco |
 | "the person you look up can see that you did" | `my_lookups` shows the entry.  A hold can delay it, so the sentence does not say "at once" | @marco; counsel for the hold |
-| `{{CHAT_RETENTION_SENTENCE}}` | One of three forms, and the one that applies today says the period has not been measured: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measures; @xram rules |
+| `{{CHAT_RETENTION_SENTENCE}}` | One of two forms the pinned version can make true, measured 2026-11-11, and which one is not yet ruled: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measured; @xram rules; counsel reads the sentence |
 
 ## Researchnet Review (decisions)
 
@@ -1033,17 +1033,25 @@ group it, summarize it, and show where sources disagree.
 
 ### The sentence about this conversation
 
-Every opening message used to say "This conversation is not kept unless you save it."  Counsel has retired that sentence: it never ships ([staff-portal-counsel.md](staff-portal-counsel.md), the retention section, `44cabdf`).  Research compliance read the chat engine's current documentation on 11-11: a temporary chat stays on the server until its period ends, the shortest period is an hour, and no documented mode makes a chat temporary unless the person keeps it.  None of that has been tried on the pinned version.
+Every opening message used to say "This conversation is not kept unless you save it."  Counsel has retired that sentence: it never ships ([staff-portal-counsel.md](staff-portal-counsel.md), the retention section, `44cabdf`).
 
 So the sentence is a slot.  It appears in each opening message and in the three Researchnet agents' rules, so an agent asked "what happens to this conversation?" answers in the same words the person already read.  Asked that on the hosted model, both rooms gave the sentence word for word, 4 of 4.
 
-Which form ships depends on the chat mode, which is @xram's ruling.  Counsel recommends locking every chat to temporary.
+**What the pinned version can do was measured on 2026-11-11** by @geordi, in its source and on a throwaway stack ([design-walls.md](design-walls.md), "A chat that is meant to keep nothing").  Three findings change this section.
 
-- **Not measured**, which is the one that applies today, and is my wording, read by nobody: "We haven't yet measured how long this conversation stays on the server.  Until we have, treat it as kept."
-- **Every chat locked to temporary**, in counsel's words: "This conversation is deleted one hour after your last message.  Until then it isn't listed or searchable."  True when the mode is locked, the period is one hour, and a temporary chat is absent from history and search while it exists, each tried on the pinned version by @geordi.
-- **The person chooses each time**, mine, and wanted only if that mode is ruled: "This conversation is kept in your history for {{CHAT_RETENTION_PERIOD}} unless you make it a temporary chat.  A temporary chat is deleted one hour after your last message."
+- **No setting locks every chat to temporary.**  The switch is in the person's own browser.  So counsel's recommended form, and the sentence written for it ("This conversation is deleted one hour after your last message.  Until then it isn't listed or searchable."), cannot be made true for everyone.
+- **The other deadline runs from when the chat starts, not from the last message.**  With a deadline on every chat, an ordinary chat's is set once, when it is created.
+- **A temporary chat hides the opening message.**  The landing view shows the engine's own line in its place.
 
-Counsel has two more sentences that follow it, each with its own condition: "Copies in the server's backups expire within {{BACKUP_DAYS}} days.", which ships when the backups hold conversations and the number is known, and until then "deleted" is not said; and "Nothing here is saved to a memory.", which ships when memories are off on the portal, because a memory saved in a temporary chat outlives it.
+Which form ships is @xram's ruling, between the two the measurement leaves.  Both sentences below are mine, written after the measurement and read by nobody yet.
+
+- **The person chooses a temporary chat, each time.**  "If you turn on Temporary Chat before you start, this conversation is deleted from the server one hour after your last message, and it is never listed in your history or searchable.  If you don't, it stays in your history for {{CHAT_RETENTION_PERIOD}}."  True when the temporary period is set to one hour and a temporary chat is unindexed, which it is.  The slot is whatever an ordinary chat's life is on that box, and may be "until you delete it": under this form nothing has been measured to remove an ordinary chat.  The person who takes the more private option is the one who never sees an opening message, so under this form the sentence also has to live where they will see it: the signed-in page, the notice, and the agent's answer when asked.
+- **Every chat has a one-hour deadline.**  "This conversation is deleted from the server one hour after it starts, even if you are still using it.  Until then it is listed in your history."  True when that mode is set to one hour and the portal runs with search off, because an expired chat's text otherwise stays in the search index.  The second clause of the first sentence is not decoration.  A person forty minutes into reading their own record has twenty minutes left, and nothing on the screen says so.
+- **Not measured**, which no longer applies to the pinned version and stays for a box whose version has moved: "We haven't yet measured how long this conversation stays on the server.  Until we have, treat it as kept."
+
+Counsel has two more sentences that follow it, each with its own condition.  "Copies in the server's backups expire within {{BACKUP_DAYS}} days." ships when the number is known, and until then "deleted" should read "deleted from the server", as both forms above do: the nightly backup keeps daily, weekly and monthly copies, so a one-hour chat that was alive when a backup ran lasts in it for about six months unless the box sets a shorter expiry.  "Nothing here is saved to a memory." ships when memories are off on the portal, which is the plan, because a memory outlives any chat.
+
+The hand runs used the not-measured form throughout.  Neither new sentence has met a model.
 
 ## What a first run showed (2026-11-11)
 
