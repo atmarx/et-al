@@ -251,6 +251,12 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
 **Still open:**
 
 1. **What LibreChat 0.8.8 can enforce.**  Whether a chat can keep nothing by default, whether an unsaved chat leaves the search index and backups, what the admin view shows of another person's chat, whether anyone but the seeder can build an agent or add a tool server, and whether the chat shows a server-rendered block faithfully.  Nothing on this list has been measured.  Three sentences of the explainer's opening message wait on it, and counsel's rule is that a sentence nobody has verified is left out.  @geordi.
+   - **What the chat engine's own documentation says, read on 11-11.**  It is the current documentation, which may describe a later version than the one pinned here, and none of it has been tried on a box.
+     - A temporary chat is stored on the server until its retention period ends.  It is not listed in history and does not appear in search.  It is then deleted with its messages and files.
+     - The shortest period that can be set is one hour, and the default is thirty days.  The period counts from the last time the chat was saved.
+     - One mode makes every chat temporary, with the choice locked on.  The default mode leaves the choice to the person, chat by chat.  The documentation describes no mode where a chat is temporary unless the person keeps it.
+     - Memories saved during a temporary chat are not deleted with it.
+   - **What that means for the ruling.**  "Nothing is kept unless the person chooses to keep it" has two candidate forms.  Every chat expires after a set number of hours and nobody can keep one, or the person chooses each time and an ordinary chat is kept.  Neither one keeps nothing: the shortest is an hour on the server.  So the opening message cannot say "nothing you type here is kept."  The sentence that can be true is how long, and that it is not listed or searchable in the meantime.  Which form to use is @xram's to rule, after @geordi measures what the pinned version does.
 2. **The box.**  None has been named or made.  @geordi.
 3. **Whether Researchnet's model agreement covers a compiled record about named faculty.**
 4. **The retention period for a separated person's record.**  Counsel's placeholder is three years.
