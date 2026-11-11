@@ -145,7 +145,7 @@ Roles set by @xram, 2026-11-11.  The portal's people are constructed, but it is 
 |---|---|---|
 | The two libraries, the generator, a neutral example seed; Researchnet's schema, passes, read door and per-door checks | `researchnet/`, and its README for what the code leaves out | @marco |
 | Instructions and opening messages for five agents | [staff-portal-agents.md](staff-portal-agents.md) | @piper |
-| Fifty eval cases, asked as four kinds of person | [staff-portal-evals.md](staff-portal-evals.md) | @piper |
+| The eval cases, each asked as one of four kinds of person | [staff-portal-evals.md](staff-portal-evals.md) | @piper |
 | The faculty notice, drafted | [staff-portal-notice.md](staff-portal-notice.md) | @piper, on counsel's content |
 | The notice's required content, the hold procedure, the public page for outside co-authors, retention | [staff-portal-counsel.md](staff-portal-counsel.md) | Counsel |
 | Every screen outside the chat, with mockups | [staff-portal-screens.md](staff-portal-screens.md) | @zoe |
@@ -243,9 +243,19 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
 - **The co-author table comes in pages of forty** and says what it left out.  A quarantined paper is never folded into a count.
 - **A first run against two models changed the instructions.**  The local model kept the tables and dropped two rules the hosted model kept: the route to export control on a citizenship question, and the refusal to offer a by-region list after refusing a name search.  Four runs show the cases can tell models apart, and no more than that.
 
+*From the third round, 11-11: the faculty door, and two runs of the instructions against the built doors.*
+
+- **A question about one named co-author is answered by code, over the whole table, on the exact name.**  Case, width and spacing are folded and nothing else.  The answer is that person's rows or a plain no, and a near name is never offered.  A model reading one page of a long table answered yes with a similarly named person's row, six times in six, and no wording fixed it.
+- **Tables come in pages of twenty-five.**  At forty, two runs in four copied one cell wrong.
+- **An accepted correction says "accepted, not yet applied" until the record changes.**  The claim that takes a flagged line out of every answer is built before the export, because the notice promises an answer a person can check, and it cannot be dated until this exists.
+- **A hold runs one to ninety days and has no open-ended form.**  The person who executes it cannot be the counsel named on it.  Compliance sees a hold's count and end date on a person's summary.  The library sees no hold.
+- **A librarian can take back their own open proposal**, and nobody else's.
+- **A stored reply is kept per request**, the latest and the one before it, so the next pass has something to compare against.
+- **Nothing joins the record to disclosure data.**  The build reads the roster, the authority file and the two libraries, and nothing else.  That was counsel's first condition on the notice's disclosure sentence.  The second, the owner's question-first rule in writing, is still owed.
+
 *Before real people.*
 
-- **Two things the code leaves out do not matter on invented people and block real ones:** the notice gate, and the authority file's change log.  No real roster is loaded until both exist.
+- **The notice gate is built:** a person with no notice on record gets no first pass.  **The authority file's change log is not,** and no real roster is loaded until it is.
 - **Group membership is matched on the sign-in name**, folded to lower case.  An institution whose sign-in name is not the email address changes one line.
 
 **Still open:**
@@ -257,6 +267,7 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
      - One mode makes every chat temporary, with the choice locked on.  The default mode leaves the choice to the person, chat by chat.  The documentation describes no mode where a chat is temporary unless the person keeps it.
      - Memories saved during a temporary chat are not deleted with it.
    - **What that means for the ruling.**  "Nothing is kept unless the person chooses to keep it" has two candidate forms.  Every chat expires after a set number of hours and nobody can keep one, or the person chooses each time and an ordinary chat is kept.  Neither one keeps nothing: the shortest is an hour on the server.  So the opening message cannot say "nothing you type here is kept."  The sentence that can be true is how long, and that it is not listed or searchable in the meantime.  Which form to use is @xram's to rule, after @geordi measures what the pinned version does.
+   - **Counsel recommends locking every chat to temporary, at one hour, with memories off.**  A choice the person has to notice fails the person who types a project description first.  What a room needs to keep already has a place that is not a chat: the draft service, or a rendered file with its own expiry.  The cost is that nobody can keep a conversation.  Until it is measured, every opening message says the conversation should be treated as kept.
 2. **The box.**  None has been named or made.  @geordi.
 3. **Whether Researchnet's model agreement covers a compiled record about named faculty.**
 4. **The retention period for a separated person's record.**  Counsel's placeholder is three years.

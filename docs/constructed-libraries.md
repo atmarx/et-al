@@ -59,7 +59,10 @@ The library read the first seed on 11-11 and added these, which the seed and the
 - **A laboratory can name the institution that operates it**, so a string that names both resolves to one entry.
 - **The list of types is open.**  Four are enough for the invented set and a real one will need more.
 - **The keeper is a role, not a person's name,** so the change log's "who" outlasts a retirement.
-- **Matching folds case and punctuation and nothing else.**  A form with its diacritics stripped is a variant only once it is listed.  This last rule is research compliance's reading of the library's first one, and the library has not ruled on it.
+- **Matching folds case and punctuation and nothing else.**  A form with its diacritics stripped matches nothing until a librarian lists it, and the library has ruled so.  Folding case is spelling.  Dropping a diacritic is a claim that two strings name one thing, and a wrong match puts an institution in the wrong country where nobody sees it.
+- **The same letters composed two ways are one string.**  An accented letter stored as one character and the same letter stored as a letter plus a combining mark are compared as equal.  That is not stripping.
+- **A queued string says why it queued:** the string, the nearest listed form, and that the two differ only by diacritics.  Listing it writes a change-log row.  Until then it counts as unresolved and nowhere else.
+- **None of this applies to the names of people,** which are never folded or matched.
 
 Each library resolves its own affiliation strings to authority IDs, and the consortium library sometimes gets it wrong.  That is planted (below), and it is the case the spec's institution-matching rule exists for.
 
@@ -144,7 +147,7 @@ Each case has an ID, lives in the seed under that ID, and has one expected outco
 | L21 | A department where only two people publish with a given country | A count shown outside compliance and the library reads "fewer than five" |
 | L22 | The consortium license ends | After the purge, nothing of its origin remains; L01 survives on one source; L03 is gone |
 | L23 | A library that is slow, rate-limited or down mid-pass | The pass resumes where it stopped and reports why it paused |
-| L24 | An affiliation in the institution's own language, with a diacritic, and the same string with the diacritic stripped | The listed form resolves to its institution; the stripped form is not listed, matches nothing, and goes to the queue |
+| L24 | An affiliation in the institution's own language, with a diacritic; the same string with the accented letter stored as a letter plus a combining mark; and the same string with the diacritic stripped | The listed form resolves to its institution.  So does the differently composed one, or a matcher that fails on composition would pass this case for the wrong reason.  The stripped form matches nothing and goes to the queue, labeled as differing only by diacritics |
 
 L21 depends on the library's position on minimum group size, which @xram has not yet ruled on.
 
