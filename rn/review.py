@@ -225,6 +225,36 @@ def _correction_lines(db, link_base) -> list[str]:
     return out
 
 
+DECIDED_ROWS = 25
+
+_SUBJECT = {"identity": "SELECT person_id FROM identity_candidate WHERE id=?",
+            "conflict": "SELECT person_id FROM conflict WHERE id=?",
+            "correction": "SELECT person_id FROM correction WHERE id=?",
+            "institution": "SELECT c.person_id FROM institution_check k JOIN claim_work_affiliation c "
+                           "ON c.id=k.claim_id WHERE k.id=?"}
+
+
+def _decided(db) -> list[str]:
+    """The decisions in force, newest first, so any of them can be withdrawn
+    without someone having kept its ID (counsel and @piper, 11-11)."""
+    rows = db.execute("SELECT * FROM decision WHERE withdrawn_at IS NULL ORDER BY id DESC").fetchall()
+    out = [f"**Decisions in force: {len(rows)}**, newest first.  withdraw_decision with a decision's ID "
+           "undoes it and reopens its item."]
+    for d in rows[:DECIDED_ROWS]:
+        q = _SUBJECT.get(d["item_kind"])
+        r = db.execute(q, (d["item_id"],)).fetchone() if q else None
+        about = f" · about {_who(db, r[0])}" if r and r[0] else ""
+        out.append(f"- **D{d['id']}** {PREFIX[d['item_kind']]}{d['item_id']} "
+                   f"{DONE.get((d['item_kind'], d['decision']), d['decision'])} ({d['reason']}){about} · "
+                   f"by {d['decided_by']} on {d['at'][:10]}" + (f" · {d['note']}" if d["note"] else ""))
+    if len(rows) > DECIDED_ROWS:
+        out.append(f"- and {len(rows) - DECIDED_ROWS} older.  person_summary lists a person's accepted "
+                   "corrections with their decisions.")
+    if not rows:
+        out.append("- None.")
+    return out
+
+
 def queue(db, kind: str = "", role: str = "compliance", link_base: str = "",
           constructed: bool = False) -> tuple[str, None]:
     want = (kind or "").strip().lower()
@@ -237,9 +267,13 @@ def queue(db, kind: str = "", role: str = "compliance", link_base: str = "",
         # The library proposes identity matches; compliance's other work in
         # progress isn't its to see (researchnet-spec.md, "Who may use it").
         groups = groups[:1]
+    if want == "decided" and role == "compliance":
+        return "\n".join(_decided(db) + ["", _age(db)] + _footer(constructed)), None
     if want and want not in {g[0] for g in groups}:
         raise Declined(f"'{kind}' isn't a queue I can show you.  Ask for "
-                       + ", ".join(g[0] for g in groups) + ", or leave it empty for everything.")
+                       + ", ".join(g[0] for g in groups)
+                       + (", decided (the decisions in force)" if role == "compliance" else "")
+                       + ", or leave it empty for everything.")
     out, counts = [], []
     for key, title, lines in groups:
         if want and key != want:
@@ -247,7 +281,8 @@ def queue(db, kind: str = "", role: str = "compliance", link_base: str = "",
         rows = lines()
         counts.append(f"{len(rows)} {title.lower()}")
         out += [f"**{title}: {len(rows)}**", *rows, ""]
-    can = ("You are in research compliance: you can decide any item here by its ID, and withdraw a decision."
+    can = ("You are in research compliance: you can decide any item here by its ID, and withdraw a decision "
+           "(ask for the decided queue to see the ones in force)."
            if role == "compliance" else
            "You are in the library: you can propose a match on an identity candidate, or take your proposal "
            "back.  Research compliance decides; you can't.")

@@ -232,3 +232,13 @@ def test_a_flag_that_cant_be_taken_back_says_where_to_ask(fac):
     _accept(fac, fid)
     said = fac.faculty.withdraw_flag(H(FERN), fid)
     assert "can't be taken back" in said and "contact research compliance" in said
+
+
+def test_the_decisions_in_force_are_listed_so_any_can_be_undone(fac):
+    fac.faculty.my_record(H(FERN))
+    did = re.search(r"decision (D\d+)", _accept(fac, _flag(fac, "P1", "not-my-paper"))).group(1)
+    text = fac.review.review_queue(H(OFFICER, "review"), "decided")
+    assert re.search(rf"^- \*\*{did}\*\* F\d+ accepted \(record-is-wrong\) · about Fern Example ", text, re.M), text
+    assert "isn't a queue" in fac.review.review_queue(H(LIBRARIAN, "review"), "decided")
+    fac.review.withdraw_decision(H(OFFICER, "review"), did)
+    assert did not in fac.review.review_queue(H(OFFICER, "review"), "decided")

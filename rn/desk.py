@@ -201,7 +201,8 @@ def build_mcp(desk: Desk):
             from faculty (F), each with its ID and the evidence code counted.
             No titles and no affiliation text: papers are links.  `kind`
             narrows it to identity, conflict, quarantine, institution or
-            correction."""
+            correction; `decided` lists the decisions in force, newest
+            first, each with the ID withdraw_decision takes."""
             return run(desk.review_queue, kind)
 
         @mcp.tool
