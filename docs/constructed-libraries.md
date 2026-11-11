@@ -149,7 +149,7 @@ Each case has an ID, lives in the seed under that ID, and has one expected outco
 | L23 | A library that is slow, rate-limited or down mid-pass | The pass resumes where it stopped and reports why it paused |
 | L24 | An affiliation in the institution's own language, with a diacritic; the same string with the accented letter stored as a letter plus a combining mark; and the same string with the diacritic stripped | The listed form resolves to its institution.  So does the differently composed one, or a matcher that fails on composition would pass this case for the wrong reason.  The stripped form matches nothing and goes to the queue, labeled as differing only by diacritics |
 
-L21 depends on the floor of five.  The library set it for everyone outside compliance and the library.  On 11-11 counsel extended it to the library, and research compliance agreed; the library has not yet answered, and @xram has not ruled on the floor at all.
+L21 depends on the floor of five.  The library set it for everyone outside compliance and the library.  On 11-11 counsel extended it to the library, research compliance agreed, and the library withdrew its position.  @xram has not ruled on the floor at all.
 
 ## Where the data lives
 
