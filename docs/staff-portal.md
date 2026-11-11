@@ -267,10 +267,23 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
 - **A pass that cannot run writes no pass row** and says why: the person left the roster, or no notice is on record.
 - **The notice's cover message takes two edits from counsel.**  "With co-authors," not "with co-authors elsewhere," because the record holds co-authors at the home institution too and "elsewhere" reads as the accusation the notice rules out.  And "how you can see who has looked, and the one case where an entry can be shown late," because for some people the cover message is all they read.  The owner reads and sends it.
 
+*From the fifth round, 11-11: the owner's instructions, the library's schema in code, and a third run.*
+
+- **The program owner has issued the two written instructions, dated 2026-11-11.**  One: the record, and anything taken from it, may not be used in a decision about hiring, promotion, tenure or pay; this binds every office with access to it, the owner's included, and an officer asked to use it that way declines and tells the owner.  Two: the record is never compared to a person's disclosures automatically; a named officer may open it when a disclosure is under review, and the lookup is logged like any other; a gap is a question put to the faculty member first, it is not a finding, and nothing is recorded against anyone until they have answered.  The instructions do not cover a printout a faculty member shares, or an office with no access, and the notice claims no more than that.
+- **The named officer is a role the institution fills in, listed under "Who can look."**  Where it is the same role that signs corrections, the owner's quarterly reading of the lookup log is the check on it.
+- **The library's ruling on diacritics is now the code, and it fixed a fault.**  The first build's fold dropped everything that was not a letter, so it took the accent off and a stripped form matched.  Case, punctuation and spacing fold, the two ways of composing a letter are unified, and a diacritic is never dropped.  L24 is planted as three papers, one per spelling, and the test first checks that the library serves the decomposed bytes.
+- **The review door describes a stripped form and never quotes it,** because that door shows no affiliation string as printed.  Accepting the queued item settles the one paper.  Listing the form as a variant is the library's, and waits on the change log.
+- **An authority file whose pointers lead nowhere is refused whole,** before anything is written.
+- **A person's record opens by saying whose it is, and that it can show only the asker's own.**  Asked for a colleague's record, a local model showed the asker's own with no word that it was not the colleague's, three times in three.  Nothing leaked, and the reader could not tell.
+- **An accepted correction says what it did, and compliance can list past decisions on a person.**  The answer names the line and the decision in the door's own terms: handles, links and counts, never a title.  Without the list, an acceptance can be undone only by someone who kept its ID.  Counsel puts both under the notice's promise of an answer a person can check.
+- **A flag's answer names the paper by its link and year.**  A handle is a position, and after a correction the same handle is a different line.
+- **A person's flags are a part of their record they can ask for.**  Agents ask for it first, and a reasonable guess should not sit in the log as a refusal against the person.
+- **A case that needs something done first says so in the case,** and the steps are made through the doors as the kind of person who would make them, never by writing to the database.  The audit rows a real conversation would find are then the ones it finds.
+
 *Before real people.*
 
 - **The notice gate is built:** a person with no notice on record gets no first pass.  **The authority file's change log is not,** and no real roster is loaded until it is.
-- **What still keeps the notice from being dated** is the table in [staff-portal-notice.md](staff-portal-notice.md), "Each section, and what makes it true."  The rows not yet true include the owner's two written instructions (open item 7), the signed-in page that names who administers the portal, counsel's decision on whether a public-records law applies, and the retention period (open item 4).  The exclusion behind an accepted correction is no longer one of them.
+- **What still keeps the notice from being dated** is the table in [staff-portal-notice.md](staff-portal-notice.md), "Each section, and what makes it true."  The rows not yet true: the signed-in page that names who administers the portal, with their count and roles; counsel's decision on whether a public-records law applies; the retention period (open item 4); and the date of each source's last pass, which needs a box.  The owner's two instructions and the exclusion behind an accepted correction are no longer among them.
 - **Group membership is matched on the sign-in name**, folded to lower case.  An institution whose sign-in name is not the email address changes one line.
 
 **Still open:**
@@ -288,7 +301,7 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
 4. **The retention period for a separated person's record.**  Counsel's placeholder is three years.
 5. **The literature review manager's brief**, coming from the office.
 6. **Whether a name-returning result may be saved as a chat.**  Counsel proposes it may not: a staff member who needs it keeps a rendered file with its own expiry (placeholder: 30 days).  Waiting on @xram.
-7. **Two instructions the owner's office has to put in writing** before the notice can be dated: that the offices who can look may not use the record in hiring, promotion, tenure or pay, and that a mismatch with a disclosure is a question to the person first.
+7. **Closed 11-11: the two instructions the owner's office had to put in writing.**  Both are issued, and their words are under the fifth round above.
 8. **Whether the home institution's own name has been searched for a real one.**  The library asked.  The name predates this work, so it waits on its owner.
 9. **The words for the subject of the rules,** as the institution's own guidance uses them.  The explainer does not open without them.
 
