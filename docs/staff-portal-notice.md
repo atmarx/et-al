@@ -85,6 +85,8 @@ Two sources: {{SOURCE_1_NAME}}, last read on {{SOURCE_1_DATE}}, and
 {{SOURCE_2_NAME}}, last read on {{SOURCE_2_DATE}}.  Both are public
 records of published work.
 
+[the first sentence only where a person can read each source
+themselves; left out on a constructed portal]
 You can check what each one holds for you before anyone here looks.
 If a source has you wrong, the record here will too, until you tell us.
 
@@ -157,21 +159,31 @@ covered which period.
 |---|---|---|
 | The header | Version, date and what changed come before anything else.  `{{WHAT_CHANGED}}` is empty on version 1 | @zoe, the template |
 | What the record is | The program owner has ratified the purpose sentence in these exact words.  Done 2026-11-11.  If a word changes, the notice goes out again and the owner ratifies again | Research compliance |
-| The disclosure paragraph | All three of counsel's conditions: no job or tool joins the record to disclosure data; "a named officer" is a role listed under "Who can look"; the question-first rule is a written instruction from the owner's office.  Until then the paragraph is out | @marco; research compliance; the program owner |
+| The disclosure paragraph | All three of counsel's conditions: no job or tool joins the record to disclosure data; "a named officer" is a role listed under "Who can look"; the question-first rule is a written instruction from the owner's office.  The third is met: the owner issued that instruction on 2026-11-11, and it adds that nothing is recorded against anyone until they have answered.  The second is met in the text once `{{DISCLOSURE_OFFICER_ROLE}}` is filled.  The first is the build's: nothing in it reads disclosure data | @marco; research compliance; the program owner |
 | What it is not | Counsel's text.  "The people who read it are told so" is true when the staff agents' opening messages say the record makes no determination, which [staff-portal-agents.md](staff-portal-agents.md) has them do | Counsel; me for the opening messages |
-| "may not use it in hiring, promotion, tenure or pay" | The owner's written instruction to the two offices exists, and the notice is dated after it.  Counsel scoped the sentence to the offices that can be bound, so it does not say "nobody" | The program owner; counsel |
+| "may not use it in hiring, promotion, tenure or pay" | The owner's written instruction exists, and the notice is dated on or after it.  Issued 2026-11-11 to every office with access to the record, the owner's own included: an officer asked to use the record that way declines and tells the owner.  It does not reach a printout a faculty member shares, or an office with no access, and counsel scoped the sentence to match, so it does not say "nobody" | The program owner; counsel |
 | What it holds about you | The schema holds nothing else about a person, and no table that describes a person has a location on it.  Titles are held, sanitized, and the faculty export prints them | @marco, by test |
 | Where it comes from | Both sources named as configured on the box, each with the date of its last pass | Research compliance; @marco for the dates |
 | "You can check … before anyone here looks" | Each library can be read by the person themselves.  On a constructed portal neither library is reachable from outside the compose network, so this sentence is false there and comes out | @marco, @geordi |
 | Who can look | The server lets in the two offices only; name-returning questions are compliance's; the floor of five with complementary cells hidden | @marco, by the auth tests and planted case L21 |
 | The administrators' sentence | The roles and the count are current, and the signed-in page names the holders and carries its own date.  Counsel's ruling: the names stay off the public, versioned notice | Research compliance; @zoe for the page |
-| The open-records sentences | Counsel decides, before the first pass, whether a public-records law applies to the institution.  If none does, both sentences are dropped, not softened | Counsel |
+| The open-records sentences | Counsel decides, before the first pass, whether a public-records law applies to the institution.  If none does, both sentences are dropped, not softened.  Ruled 2026-11-11 for a constructed institution: out, because its seed states no public status and counsel will not invent one | Counsel |
 | You can see who looked | One audit row per call and per person returned, written at once, which is what makes "when it happens" true.  `my_lookups` shows the office, not the staff member | @marco |
 | The delay sentence | The hold exists on counsel's conditions.  Counsel's placement: after "written down when it happens", with "Nothing is ever removed" last, and no claim about how often a hold happens | Counsel |
 | How to correct it | `flag_error` always ends in a logged answer, and an accepted one takes the line out of the person's record for every reader while the libraries' own records stay as they are (`5bfe791`).  Two kinds are accepted and not yet applied, and the record says why: an ORCID line and a missing paper.  The notice promises an answer and does not say what an acceptance changes, which is true and less than the build now does.  The address is a role address, the notice gives the title of the person behind it, the signed-in page names them, and every reply is signed.  Counsel: an unsigned reply from a mailbox fails what the faculty asked for | @marco; research compliance |
 | How long it is kept | Still open.  Counsel's placeholder is three years, written here as a number once the records schedule supplies one | Counsel |
 | Who to ask | The program owner is named with the date it ratified the purpose | Research compliance |
 | Versions | The page keeps every version at its own address, and the system records who was sent which | @zoe, @marco |
+
+**What still keeps the notice from being dated** is three rows of that table, as of 2026-11-11.
+
+1. **The administrators' sentence.**  It needs a count, the roles and the signed-in page, and nobody administers a portal until there is a box.
+2. **How long it is kept.**  Counsel's placeholder is three years, and the number is the institution's to rule.
+3. **Each source's last-pass date.**  It comes from the system, so it waits on a box too.
+
+The owner's two instructions are no longer among them.  Nor are the open-records sentences: counsel ruled the same day that a constructed institution states no public status and no records law, so both sentences are out of its notice ([staff-portal-counsel.md](staff-portal-counsel.md)).  A real deployment decides that first, from its own legal status.  On a constructed portal the sentence about checking the sources yourself comes out, and that holds nothing up.
+
+**One question the owner's instruction raises, for counsel.**  The owner's office reads the lookup log at the end of each quarter, to see that no lookup sits in a hiring or pay file without a disclosure review behind it.  That log says whose record was opened, by which office, and when.  "Who can look" says two offices can look at the record, and the open-records passage, where it ships, says no other office can look up a person.  Both stay true of the record.  Neither tells the reader that a third office reads the list of lookups, their own among them.  Whether the notice owes a sentence on that is counsel's call, and I have not written one.
 
 ## The cover message
 
