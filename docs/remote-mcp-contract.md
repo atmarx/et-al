@@ -56,6 +56,23 @@ It passes when all six are true:
 
 If 4 fails, Et Al keeps a header track for the platform's chat beside the token track for everyone else.  @xram has already said two tracks are acceptable.  The result goes into the platform's `docs/design-walls.md` either way.
 
+## Step 0b: managing who is in, rehearsed with Fauxbus
+
+@xram asked on 11-11 whether access can be run from Globus groups and Keycloak, and whether it can be rehearsed at home.  It can, and the two do different jobs:
+
+- **Keycloak says who you are and which tool server your token is good for.**  It signs people in through Globus and puts the audience on the token.  It does not know anyone's Globus groups: the sign-in it brokers carries an identity, not memberships.
+- **Globus Groups says what you may do.**  Et Al asks the Groups API itself, with its own service credentials, on each call, and maps three groups to three roles in `roles.yaml`.  So adding someone to an office is adding them to a group.  Nothing is deployed, and it takes effect within the five minutes the answer is cached.
+
+At home the same code runs against Fauxbus, which implements the Groups API and both sign-in flows, and which the homelab's realm already uses as its `globus` sign-in.  The rehearsal, on a box with constructed people only:
+
+1. Three groups in Fauxbus's seed (compliance, the library, the program owner), their IDs in `roles.yaml`, and Et Al's `GROUPS_*` settings pointed at Fauxbus.
+2. A person in the compliance group opens the review room and is answered.  A person in no group is refused in words.
+3. Take the first person out of the group.  Within five minutes the same question is refused, with no restart.
+4. Put a person in two groups and check which role the audit row records.
+5. Stop Fauxbus.  A cold call is refused ("I can't check who is allowed in right now"), and a call inside the cache's five minutes is still answered.
+
+**Two things only real Globus can show,** so they are checked at work and not assumed from this: that Et Al's service client is allowed to read each group's memberships (a group's own policy decides who can see its members), and that a membership's username is the same address the token carries as the person's email.
+
 ## The doors as resource servers
 
 **What a door checks, in order.**  The token's signature against the issuer's keys.  The issuer.  The expiry.  The audience.  Then the identity claim, and then the role, as today.  Only the first four are new.
@@ -146,6 +163,7 @@ Nothing here names a host, an edge or the platform.
 | Step | What | Done when |
 |---|---|---|
 | 0 | The proof on the canary | The six checks above pass or are written down as failing |
+| 0b | The groups rehearsal with Fauxbus | The five checks pass on a box with constructed people |
 | 1 | The doors as resource servers, against a test issuer the tests make themselves | No token: 401 with the metadata pointer.  Wrong audience, wrong issuer, expired: 401.  Good token, wrong role: the same refusal sentence as today.  A forged email header changes nothing.  No token text in the audit log or the service's own log.  The existing 148 tests pass with a token in place of the header |
 | 2 | Annotations | The table test passes |
 | 3 | `/owner/` | The page and `etal.cli lookups` carry the same numbers; someone who is not the owner is refused in words |
