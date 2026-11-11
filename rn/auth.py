@@ -85,8 +85,12 @@ class Gate:
     The faculty door needs no group: every active roster member may open
     it, and it only ever answers about the caller."""
 
-    def __init__(self, tokens: dict[str, str], roles: dict, groups, on_roster: Callable[[str], bool]):
+    def __init__(self, tokens: dict[str, str], roles: dict, groups, on_roster: Callable[[str], bool],
+                 contact: str = ""):
         self.tokens, self.roles, self.groups, self.on_roster = tokens, roles, groups, on_roster
+        # Where a refused person goes next (RESEARCHNET_CONTACT), so a refusal
+        # is never a dead end.  Empty: the office is named without an address.
+        self.office = f"research compliance ({contact})" if contact else "research compliance"
 
     def check(self, door: str, headers: dict) -> tuple[str, str]:
         auth = headers.get("authorization", "")
@@ -102,7 +106,7 @@ class Gate:
             if self.on_roster(email):
                 return email, "faculty"
             raise Refused("My Researchnet shows a record to the person it describes, and the roster "
-                          "doesn't list you.  Research compliance can say why.")
+                          f"doesn't list you.  {self.office[0].upper() + self.office[1:]} can say why.")
         ordered = [r for r in ROLE_ORDER if r in self.roles] + sorted(set(self.roles) - set(ROLE_ORDER))
         for role in ordered:
             cfg = self.roles[role]
@@ -116,4 +120,4 @@ class Gate:
                               "Try again in a few minutes; if it persists, tell the platform admins.")
         raise Refused("Researchnet's staff tools answer research compliance and the library, and "
                       "your account isn't in either group.  Your own record is in My Researchnet; "
-                      "for anything else, contact research compliance.")
+                      f"for anything else, contact {self.office}.")

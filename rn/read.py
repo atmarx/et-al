@@ -218,9 +218,18 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False,
     return "\n".join(out + _footer(constructed)), pid
 
 
+# A page of the co-author table.  One paper with two hundred authors (L19)
+# made an unfiltered answer 64,000 characters, which crowds a chat's whole
+# context budget; a page says what it left out and how to get it.
+PAGE_ROWS = 40
+PAGE_CHARS = 16000
+LINKS = 3
+
+
 def collaborators(db, who: str, place: str = "", from_year: int | None = None,
                   to_year: int | None = None, link_base: str = "",
-                  constructed: bool = False, role: str = "compliance") -> tuple[str, int]:
+                  constructed: bool = False, role: str = "compliance",
+                  offset: int = 0) -> tuple[str, int]:
     e = find_roster(db, who)
     pid = e["person_id"]
     if place and len(place.strip()) != 2 and place.strip().casefold() not in {
@@ -282,10 +291,20 @@ def collaborators(db, who: str, place: str = "", from_year: int | None = None,
     if from_year or to_year:
         title += f", papers {from_year or '…'}–{to_year or '…'}"
     nameonly = _name_only_sentence(_name_only(db, set(rows)))
-    out = [title + f": {len(rows)} co-author records." + (f"  {nameonly}" if nameonly else ""), "",
+    ordered = sorted(rows.items(), key=lambda kv: (-len(kv[1]["works"]), kv[1]["name"], kv[0]))
+    offset = max(0, int(offset or 0))
+    if offset and offset >= len(ordered):
+        return (f"{title}: {len(ordered)} co-author records, so there is nothing from row {offset + 1} on."
+                + "\n".join(_footer(constructed))), pid
+    out = [title + f": {len(rows)} co-author records, most shared papers first."
+           + (f"  {nameonly}" if nameonly else ""), "",
            "| co-author | identity | institution on the shared papers (country, region) [source, evidence] | shared papers |",
            "|---|---|---|---|"]
-    for cpid, r in sorted(rows.items(), key=lambda kv: (kv[1]["name"], kv[0])):
+    shown_rows, size = 0, 0
+    for cpid, r in ordered[offset:]:
+        if shown_rows >= PAGE_ROWS or size >= PAGE_CHARS:
+            break
+        shown_rows += 1
         ids = ids_by_person.get(cpid, set())
         if r["withdrawn"]:
             ident = "withdrawn at the author's request: name and institutions removed, the paper stays"
@@ -296,14 +315,26 @@ def collaborators(db, who: str, place: str = "", from_year: int | None = None,
         else:
             ident = "name only, as deposited; not linked to any other record"
         insts = "; ".join(f"{k} [{'; '.join(sorted(v))}]" for k, v in sorted(r["insts"].items())) or "none listed"
-        links = []
+        held, plain = [], []
         for wid in sorted(r["works"], key=lambda x: (works[x]["year"] or 0, x)):
             w = works[wid]
             src = next(iter(w["records"]))
             link = _link(link_base, w["doi"], src, w["records"][src])
-            links.append(f"{link} (quarantined: shown by link only)" if w["quarantined"] else
-                         f"{link} ({w['year'] or 'no year'}; {_vouched(w)})")
-        shown = "; ".join(links[:3]) + (f"; and {len(links) - 3} more" if len(links) > 3 else "")
-        out.append(f"| {r['name']} | {ident} | {insts} | {len(links)}: {shown} |")
+            if w["quarantined"]:
+                held.append(f"{link} (quarantined: shown by link only)")
+            else:
+                plain.append(f"{link} ({w['year'] or 'no year'}; {_vouched(w)})")
+        # A quarantined paper is always listed: folded into "and N more" it
+        # would be out of reach.
+        rest = len(plain) - LINKS
+        shown = "; ".join(held + plain[:LINKS]) + (
+            f"; and {rest} more, none of them quarantined" if rest > 0 else "")
+        line = f"| {r['name']} | {ident} | {insts} | {len(held) + len(plain)}: {shown} |"
+        size += len(line)
+        out.append(line)
+    end = offset + shown_rows
+    if end < len(ordered):
+        out += ["", f"Rows {offset + 1} to {end} of {len(ordered)}; {len(ordered) - end} more not shown.  "
+                    f"Ask again with offset {end} for the next rows, or narrow by place or years."]
     out += ["", _age(db)]
     return "\n".join(out + _footer(constructed)), pid

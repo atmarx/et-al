@@ -75,11 +75,13 @@ class Desk:
                                                                    self.constructed, role))
 
     def collaborators(self, headers: dict, person: str, place: str = "",
-                      from_year: int | None = None, to_year: int | None = None) -> str:
-        args = {"person": person, "place": place, "from_year": from_year, "to_year": to_year}
+                      from_year: int | None = None, to_year: int | None = None, offset: int = 0) -> str:
+        args = {"person": person, "place": place, "from_year": from_year, "to_year": to_year,
+                "offset": offset}
         return self._call(headers, "collaborators", args,
                           lambda c, who, role: read.collaborators(c, person, place, from_year, to_year,
-                                                                  self.link_base, self.constructed, role))
+                                                                  self.link_base, self.constructed, role,
+                                                                  offset))
 
     # ---- review door ----
 
@@ -139,14 +141,16 @@ def build_mcp(desk: Desk):
 
         @mcp.tool
         def collaborators(person: str, place: str = "", from_year: int | None = None,
-                          to_year: int | None = None) -> str:
+                          to_year: int | None = None, offset: int = 0) -> str:
             """A roster member's co-authors, each with the institution listed on
             the shared papers, its country and region, the papers, and which
             library says so.  `place` filters by the institution's location: a
             UN M49 region (Africa, Americas, Asia, Europe, Oceania), a
             sub-region (Western Europe), or a two-letter country code.  Location
-            is always the institution's, never the person's."""
-            return run(desk.collaborators, person, place, from_year, to_year)
+            is always the institution's, never the person's.  Answers a page
+            of 40 rows, most shared papers first, and says how many are left;
+            `offset` asks for the next page."""
+            return run(desk.collaborators, person, place, from_year, to_year, offset)
 
     if desk.door == "review":
         @mcp.tool
@@ -221,7 +225,8 @@ def from_env() -> Desk:
             return c.execute("SELECT 1 FROM roster_entry WHERE email=? AND active=1", (email,)).fetchone() is not None
 
     tokens = {d: os.environ.get(f"RESEARCHNET_TOKEN_{d.upper()}", "") for d in DOORS}
-    gate = Gate(tokens, roles.get("roles") or {}, groups, on_roster)
+    gate = Gate(tokens, roles.get("roles") or {}, groups, on_roster,
+                contact=os.environ.get("RESEARCHNET_CONTACT", ""))
     return Desk(db_path, gate, door, os.environ.get("RESEARCHNET_LINK_BASE", ""),
                 os.environ.get("RESEARCHNET_CONSTRUCTED", "") == "1")
 

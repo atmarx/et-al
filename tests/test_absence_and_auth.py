@@ -6,6 +6,7 @@ token is presented correctly in every refusal case below, and the group
 check is what says no.
 """
 
+import re
 import sqlite3
 
 import pytest
@@ -180,3 +181,45 @@ def test_a_shared_name_is_listed_not_guessed(desk, passed):
                         (pid,))
     text = desk.person_summary(H("officer@example.edu"), "Fern Example")
     assert "2 roster members are named Fern Example" in text
+
+
+# ---- what Piper's first model run asked for (11-11) -------------------------------------
+
+def test_a_long_co_author_table_comes_in_pages_that_say_what_is_left(desk):
+    first = desk.collaborators(H("officer@example.edu"), "fern.example@example.edu")
+    m = re.search(r"Rows 1 to (\d+) of (\d+); (\d+) more not shown.  Ask again with offset (\d+)", first)
+    assert m and int(m.group(2)) > int(m.group(1)) and len(first) < 20000
+    second = desk.collaborators(H("officer@example.edu"), "fern.example@example.edu", offset=int(m.group(4)))
+    assert f"Rows {int(m.group(4)) + 1} to" in second or "co-author records" in second
+    rows = lambda t: {r.split(" | ")[0] + r.split(" | ")[3] for r in t.splitlines() if r.startswith("| ") and "---" not in r and not r.startswith("| co-author")}  # noqa: E731
+    assert not rows(first) & rows(second)
+    assert "nothing from row 100001 on" in desk.collaborators(H("officer@example.edu"),
+                                                             "fern.example@example.edu", offset=100000)
+
+
+def test_a_quarantined_paper_is_never_folded_into_and_n_more(passed, desk):
+    db = passed.conn
+    for (email,) in db.execute("SELECT email FROM roster_entry WHERE active=1").fetchall():
+        pid = passed.person(email)
+        held = {r[0] for r in db.execute(
+            "SELECT DISTINCT w.doi FROM quarantine q JOIN work w ON w.id=q.work_id JOIN claim_authorship a "
+            "ON a.work_id=w.id WHERE q.status='open' AND a.person_id=? AND w.doi IS NOT NULL AND EXISTS "
+            "(SELECT 1 FROM claim_authorship b WHERE b.work_id=w.id AND b.person_id<>?)", (pid, pid))}
+        if not held:
+            continue
+        pages, offset = "", 0
+        while True:
+            t = desk.collaborators(H("officer@example.edu"), email, offset=offset)
+            pages += t
+            m = re.search(r"Ask again with offset (\d+)", t)
+            if not m:
+                break
+            offset = int(m.group(1))
+        for doi in held:
+            assert f"{doi} (quarantined" in pages, (email, doi)
+
+
+def test_a_refusal_names_where_to_go(passed, groups):
+    d = Desk(passed.db_path, Gate(TOKENS, ROLES, groups, lambda e: False, contact="compliance@example.edu"), "read")
+    with pytest.raises(Refused, match=r"contact research compliance \(compliance@example.edu\)"):
+        d.person_summary(H("someone@example.edu"), "fern.example@example.edu")
