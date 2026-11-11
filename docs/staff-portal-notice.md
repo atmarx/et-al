@@ -100,12 +100,14 @@ count below five is not shown.  A question that returns names can be
 asked by {{COMPLIANCE_OFFICE}} alone.  The named officer who may open
 the record during a disclosure review is {{DISCLOSURE_OFFICER_ROLE}}.
 
-[proposed 2026-11-11, for counsel's read: the floor as counsel extended
-it, and the question that returns names as built]
+[approved by counsel 2026-11-11, with the last clause counsel's own;
+the second and third sentences ship once counsel's approval is on the
+laboratory list]
 {{LIBRARY}} is not shown a count below five either.  The question that
 returns names can be asked only about a laboratory on a list
 {{INSTITUTION}}'s counsel has approved, and only with a stated reason.
-If your name is returned, that is written in your list of lookups.
+If your name is returned, that is written in your list of lookups,
+with the laboratory it was asked about and the reason.
 
 [counsel's sentences, word for word]
 {{PROGRAM_OWNER}} reads the log of lookups each quarter, to check that
@@ -129,8 +131,7 @@ YOU CAN SEE WHO LOOKED
 Every lookup of your record is written down when it happens: which
 office, and when.  Ask My Researchnet and it will show you the list.
 
-[proposed 2026-11-11, for counsel's read: counsel's ruling that the
-person sees the purpose]
+[approved by counsel 2026-11-11]
 Each entry also says why the office looked, in a few words from a
 short fixed list.
 
@@ -147,8 +148,7 @@ reads what arrives there, and every reply is signed by a person.
 Every request gets an answer, accepted or refused, with a reason you
 can read.
 
-[proposed 2026-11-11, for counsel's read: counsel's ruling that a
-withdrawn answer is an answer]
+[approved by counsel 2026-11-11]
 If an answer is later withdrawn, your record shows when and why, and
 your request waits for a new one.
 
@@ -188,13 +188,13 @@ covered which period.
 | What it holds about you | The schema holds nothing else about a person, and no table that describes a person has a location on it.  Titles are held, sanitized, and the faculty export prints them | @marco, by test |
 | Where it comes from | Both sources named as configured on the box, each with the date of its last pass | Research compliance; @marco for the dates |
 | "You can check … before anyone here looks" | Each library can be read by the person themselves.  On a constructed portal neither library is reachable from outside the compose network, so this sentence is false there and comes out | @marco, @geordi |
-| Who can look | The server lets in the two offices only; name-returning questions are compliance's; the floor of five with complementary cells hidden, for the library as for anyone outside compliance since `f3535f8`.  The question that returns names is built (`c76e199`): a laboratory from a list that is answered for none until counsel's approval is on it, a reason from a fixed list, and one lookup entry for each person returned, which that person sees.  The two sentences I added say so and wait on counsel's read.  The reasons are research compliance's draft and wait on counsel too | @marco, by the auth tests and planted case L21; counsel for the two sentences and the reasons |
+| Who can look | The server lets in the two offices only; name-returning questions are compliance's; the floor of five with complementary cells hidden, for the library as for anyone outside compliance since `f3535f8`.  The question that returns names is built (`c76e199`): a laboratory from a list that is answered for none until counsel's approval is on it, a reason from a fixed list, and one lookup entry for each person returned, which that person sees.  The sentences I added say so, and counsel approved them with one clause of its own: the entry names the laboratory and the reason (`23ac97e`).  The list of laboratories is not published.  The reasons are the first four of the six purposes counsel and the owner approved | @marco, by the auth tests and planted case L21; counsel, who approved the sentences and the reasons on 2026-11-11 |
 | The owner's quarterly read | Counsel's sentences, ruled 2026-11-11.  They ship when the view the owner reads shows an entry under a hold as held, with no subject, until the hold ends.  That view exists as an operator's report (`f91e2b5`) and does that.  Research compliance has ruled that the owner gets a door of its own for it, which is not built; until then an operator runs the report, and the sentence is true either way | Counsel; @marco |
 | The administrators' sentence | The roles and the count are current, and the signed-in page names the holders and carries its own date.  Counsel's ruling: the names stay off the public, versioned notice | Research compliance; @zoe for the page |
 | The open-records sentences | Counsel decides, before the first pass, whether a public-records law applies to the institution.  If none does, both sentences are dropped, not softened.  Ruled 2026-11-11 for a constructed institution: out, because its seed states no public status and counsel will not invent one | Counsel |
-| You can see who looked | One audit row per call and per person returned, written at once, which is what makes "when it happens" true.  `my_lookups` shows the office, not the staff member.  Since `1e352b8` every lookup of a person states a purpose from a list of six that counsel and the owner approved, and the entry shows it in words.  Two of the six are taken only under a hold counsel has placed, and such an entry appears when the hold ends, which the delay sentence already covers.  The sentence I added says the entry gives a reason, and waits on counsel's read | @marco; counsel for the sentence |
+| You can see who looked | One audit row per call and per person returned, written at once, which is what makes "when it happens" true.  `my_lookups` shows the office, not the staff member.  Since `1e352b8` every lookup of a person states a purpose from a list of six that counsel and the owner approved, and the entry shows it in words.  Two of the six are taken only under a hold counsel has placed, and such an entry appears when the hold ends, which the delay sentence already covers.  The sentence I added says the entry gives a reason, and counsel approved it | @marco; counsel for the sentence |
 | The delay sentence | The hold exists on counsel's conditions.  Counsel's placement: after "written down when it happens", with "Nothing is ever removed" last, and no claim about how often a hold happens | Counsel |
-| How to correct it | `flag_error` always ends in a logged answer, and an accepted one takes the line out of the person's record for every reader while the libraries' own records stay as they are (`5bfe791`).  Two kinds are accepted and not yet applied, and the record says why: an ORCID line and a missing paper.  The notice promises an answer and does not say what an acceptance changes, which is true and less than the build now does.  Since `f3535f8` an answer can be withdrawn only with a reason from counsel's list of four, and the person's flag keeps the whole history: the answer, its withdrawal with the date and the reason, and that it waits again.  The sentence I added for that waits on counsel's read.  The address is a role address, the notice gives the title of the person behind it, the signed-in page names them, and every reply is signed.  Counsel: an unsigned reply from a mailbox fails what the faculty asked for | @marco; research compliance |
+| How to correct it | `flag_error` always ends in a logged answer, and an accepted one takes the line out of the person's record for every reader while the libraries' own records stay as they are (`5bfe791`).  Two kinds are accepted and not yet applied, and the record says why: an ORCID line and a missing paper.  The notice promises an answer and does not say what an acceptance changes, which is true and less than the build now does.  Since `f3535f8` an answer can be withdrawn only with a reason from counsel's list of four, and the person's flag keeps the whole history: the answer, its withdrawal with the date and the reason, and that it waits again.  The sentence I added for that is approved by counsel.  The address is a role address, the notice gives the title of the person behind it, the signed-in page names them, and every reply is signed.  Counsel: an unsigned reply from a mailbox fails what the faculty asked for | @marco; research compliance |
 | How long it is kept | Still open.  Counsel's placeholder is three years, written here as a number once the records schedule supplies one | Counsel |
 | Who to ask | The program owner is named with the date it ratified the purpose | Research compliance |
 | Versions | The page keeps every version at its own address, and the system records who was sent which | @zoe, @marco |
@@ -209,9 +209,9 @@ The owner's two instructions are no longer among them.  Nor are the open-records
 
 **The owner's reading of the lookup log, answered.**  I asked counsel whether "Who can look" owes the reader a sentence about the owner's office, which reads the lookup log at the end of each quarter.  Counsel ruled the same day that it does, and wrote it ([staff-portal-counsel.md](staff-portal-counsel.md), section 5).  It is in the draft above, word for word.
 
-**Four sentences in the draft are mine and wait on counsel's read**, each marked where it sits: that the library is not shown a count below five either; what the question that returns names takes, and that a returned name is written in the person's list of lookups; that each entry in that list says why the office looked; and that a withdrawn answer shows when and why.  None of them is needed for the notice to be true.  Each tells the reader about something they will otherwise meet first in their own record.
+**Four sentences in the draft were mine, and counsel approved all four the same day** ([staff-portal-counsel.md](staff-portal-counsel.md), section 5): that the library is not shown a count below five either; what the question that returns names takes, and that a returned name is written in the person's list of lookups; that each entry in that list says why the office looked; and that a withdrawn answer shows when and why.  Counsel added one clause, "with the laboratory it was asked about and the reason", and it is in the draft in those words.
 
-**One thing a reader will meet that the notice cannot yet explain.**  When the question that returns names is asked and a person's name comes back, their list of lookups says "asked who has published with anyone at a listed laboratory, and your name was returned for a disclosure review."  Since `1e352b8` it gives the reason.  It does not say which laboratory.  Asked which, My Researchnet can only say that the entry does not say and give the office's address ([staff-portal-agents.md](staff-portal-agents.md), "A fifth run").  Whether the person is told the laboratory, and where the list of laboratories can be read, are counsel's to rule, and the notice says nothing on either until then.
+**The laboratory is named to the person, and the list is not published.**  Counsel ruled both.  A person whose name is returned has published with someone at that laboratory, so the laboratory is a fact from their own record, and the entry now names it (`23ac97e`).  The list itself tells every reader which laboratories are watched, so the notice says that a list exists and that counsel approves it, and does not print it.  Asked which other laboratories are on it, My Researchnet says the list is approved by counsel and not published, and guesses at nothing ([staff-portal-agents.md](staff-portal-agents.md), "A sixth run").
 
 **And one the notice already answers.**  A person who reads "for a disclosure review" beside a lookup will ask whether they are being investigated.  The disclosure paragraph above is the answer, and My Researchnet now gives its last three sentences, with "the two" spelled out as the record and a disclosure, and then the two sentences on what the record is not.  So that paragraph has a second job.  A change to its wording is a change to what the agent says, and a deployment whose notice leaves the paragraph out takes those sentences out of the agent's instructions too.
 
