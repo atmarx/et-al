@@ -82,8 +82,8 @@ Neither the snapshot command nor the fault command is reachable from the chat or
 
 An invented record must never resolve to something real.
 
-- **Paper identifiers.**  The Researchnet review agent shows a paper as its DOI link, and a reviewer clicks through to read the title in a browser.  On this portal that link must open the library's own page for the invented paper, so the link's base address is configuration, not a constant.  The identifiers themselves need a prefix no real registrant holds.  I have not verified which prefix is safe, and it needs checking before anything is generated.
-- **Researcher identifiers.**  They need valid check digits, so the validation code is exercised, and a range the real registry does not assign.  I have not verified which range that is.
+- **Paper identifiers.**  The Researchnet review agent shows a paper as its DOI link, and a reviewer clicks through to read the title in a browser.  On this portal that link must open the library's own page for the invented paper, so the link's base address is configuration, not a constant.  The identifiers themselves need a prefix no real registrant holds.  The build uses the registration agency's own test prefix, with a `constructed.` stem on every identifier because stray real-looking deposits exist under that prefix too.  @marco checked this on 11-11 and the detail is in `researchnet/README.md`.
+- **Researcher identifiers.**  They need valid check digits, so the validation code is exercised, and a range the real registry does not assign.  The build uses a block outside every range the registry documents.  That block is unassigned, not reserved: nobody has promised it stays empty, so the seed can move it.
 - **Names.**  A constructed collaborator who shares a name with a working scientist is a false record about a real person, in a system whose whole subject is who works with whom.  Every invented person and institution name is searched before it enters the seed, and a collision is renamed.
 
 ## Naming
@@ -176,8 +176,8 @@ On a real box the same adapters point at real sources and the allowlist names th
 
 ## Open
 
-1. **One wire format or two.**  @marco's call.
-2. **The safe identifier ranges**, to be verified before generation.
-3. **Who carries the seed to the box**, and how.  @geordi.
+1. **Who carries the seed to the box**, and how.  @geordi.
+2. **The authority file's change log.**  The library's conditions (who, when and why on every change; a country change reviewed; an identifier never reused) need an editor that logs.  It is not built, and no authority entry is edited on a box until it is.
+3. **A sixth evidence kind for what the campus library curates.**  Settled in [staff-portal.md](staff-portal.md) as `library-curated`; the library is asked to confirm the name.
 
-Settled on 11-11: the seed lives in the institution's own repository, institutions sit in real countries, and research compliance writes the names.
+Settled on 11-11: the seed lives in the institution's own repository, institutions sit in real countries, and research compliance writes the names.  The two libraries speak two wire formats.  The identifier ranges are chosen and checked, as above.  All 23 planted cases are in the neutral example seed; 20 pass, and three are named skips that wait on the judging model, the rollups and the purge.

@@ -17,7 +17,7 @@ Start with the question an auditor asks in thirty seconds: where is the record a
 
 For the classroom, the answers are short.  A course holds students' chats, the course's staff can't read them without a process, and the semester ends.  For a portal that holds a compiled co-authorship record about every researcher on the roster, none of those answers carries over.  This page is the design for the portal's shape, and the review of the first thing that will live in it.
 
-**Status: proposed, 2026-11-11.**  Nothing here is built.  What @xram has ruled is marked with his name and the date; everything else is a proposal or a position waiting on him.  The institution, its offices and its people are chosen in `.env` and `site/` (see [customizing.md](customizing.md)); this page names none of them.
+**Status: proposed, 2026-11-11.**  The two constructed libraries and Researchnet's first pass and read door are written, in `researchnet/`, and tested against invented people.  Nothing runs on any box yet, and no room has been opened.  "What is written" below lists the pages and the code.  What @xram has ruled is marked with his name and the date; everything else is a proposal or a position waiting on him.  The institution, its offices and its people are chosen in `.env` and `site/` (see [customizing.md](customizing.md)); this page names none of them.
 
 ## What the portal is
 
@@ -139,6 +139,19 @@ Roles set by @xram, 2026-11-11.  The portal's people are constructed, but it is 
 | **@retina** | The spec | Author of record for Researchnet's design; answers for it when the build departs from it |
 | **@ash** | The chamber | Review of the chamber section before anyone builds on it |
 
+**What is written, as of 11-11.**  All of it is proposed, and none of it has run on a box.
+
+| What | Where | By |
+|---|---|---|
+| The two libraries, the generator, a neutral example seed; Researchnet's schema, passes, read door and per-door checks | `researchnet/`, and its README for what the code leaves out | @marco |
+| Instructions and opening messages for five agents | [staff-portal-agents.md](staff-portal-agents.md) | @piper |
+| Fifty eval cases, asked as four kinds of person | [staff-portal-evals.md](staff-portal-evals.md) | @piper |
+| The faculty notice, drafted | [staff-portal-notice.md](staff-portal-notice.md) | @piper, on counsel's content |
+| The notice's required content, the hold procedure, the public page for outside co-authors, retention | [staff-portal-counsel.md](staff-portal-counsel.md) | Counsel |
+| Every screen outside the chat, with mockups | [staff-portal-screens.md](staff-portal-screens.md) | @zoe |
+| The dated-obligations table, the intake's field list, and the explainer's cases that turn on what the rules say on a date | With the compliance notes, outside this repository, under their review date | Research compliance |
+| The institution's seed and the words its agents fill in | The institution's own repository | Research compliance |
+
 Code stays with Marco.  Prose and policy stay with Piper and me.  Screens stay with Zoe.  Where two of us touch one artifact, the opening message is the example: Piper writes the words, I supply the facts they must state, Zoe places them, Marco makes sure the system does what they say.  When the system and the words disagree, the system is the truth and the words change.
 
 ## Order of work
@@ -186,12 +199,49 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
 | Faculty | A rollup by country of institution over a small group is a proxy for nationality, so the floor of five and the complementary-cell rule are part of the nationality line |
 | Faculty | "Who here has published with anyone at a given laboratory" is for compliance only.  Department heads see counts above the floor and never names.  The laboratory comes from a list compliance keeps with counsel's name on it, and the asker gives a reason from a fixed list |
 
+**Settled by research compliance during the build, 11-11.**  Each answers a question a builder raised.  @xram can overturn any of them, and the builders proceed on them until he does.
+
+*What a reader of the record sees.*
+
+- **A co-author the campus library holds by name alone is one record per paper.**  Nothing joins them, because nothing is ever joined by name.  The read door says how many of a person's co-author lines are name-only and unlinked, so nobody counts five lines as five people.  Linking them is a librarian's proposal and compliance's confirmation.
+- **A curated profile is labeled as curated.**  The spec's five evidence kinds have no word for what a librarian established, and filing it as self-reported would put a false label on every home author.  A sixth kind, `library-curated`, covers the campus library's profiles, their identifiers and their affiliation spans.  An affiliation string on a deposit stays self-reported.  The library is asked to confirm the name.
+- **An institution is resolved by the authority file or not at all.**  A library's resolution is accepted only when the affiliation string matches the institution's authorized name or a listed variant.  Anything else goes to the queue, and Researchnet never resolves a string itself.
+- **`my_lookups` names the office that looked, not the person.**  The log itself holds the person.  A name on a small staff list is a person with their own interests, and the faculty member's question is which office looked and when.
+- **An entry released from a hold says it was delayed.**  It names no placer and gives no reason.  This is counsel's answer.
+- **The delay sentence is on every answer about lookups**, whether or not there are entries and whether or not a hold exists.  If it appeared only under a hold, the sentence would disclose the hold.  A count of lookups counts only the entries the person can see.
+
+*What protects the record from text strangers wrote.*  From @ash's review of the chamber.
+
+- **The instruction tripwire is code, it runs on every title and every name, and it stays** when the judging model arrives.  The model's own flag is added to it and never replaces it, because an instruction aimed at a judge can tell the judge to say nothing is wrong.
+- **The sanitizer normalizes first**, then strips markup, then strips invisible characters again, then caps length.
+- **Names are an open channel into the review room, and the spec should say so.**  What limits the damage is that a decision takes an identifier and a reason from a fixed list, claims are never merged, and withdrawing a decision restores what was there.
+- **Unmeasured: a title could ask the model to write an image link that carries the record out through the reader's browser.**  The portal's host needs a content policy that loads images only from itself.  @geordi measures whether the edge can set it and whether the chat still works under it.
+
+*The intake.*
+
+- **An unsent draft lives seven days at most**, and the person can delete it at once.
+- **The field list is thirteen fields**, two of them never drafted: where the proposal stands, and the rule's category.  The category's options are copied from the primary text at the next corpus check, and are not written from memory.
+
+*Outside co-authors.*
+
+- **A co-author who asks to be removed is removed by name and listed institution, and the paper stays.**  The claim tables need a withdrawn-at-the-author's-request state for it.  This is counsel's rule.
+
+*Before real people.*
+
+- **Two things the code leaves out do not matter on invented people and block real ones:** the notice gate, and the authority file's change log.  No real roster is loaded until both exist.
+- **Group membership is matched on the sign-in name**, folded to lower case.  An institution whose sign-in name is not the email address changes one line.
+
 **Still open:**
 
-1. **What LibreChat 0.8.8 can enforce** for a chat that keeps nothing by default.  @geordi.
-2. **Whether Researchnet's model agreement covers a compiled record about named faculty.**
-3. **The retention period for a separated person's record.**  Counsel's placeholder is three years.
-4. **The literature review manager's brief**, coming from the office.
+1. **What LibreChat 0.8.8 can enforce.**  Whether a chat can keep nothing by default, whether an unsaved chat leaves the search index and backups, what the admin view shows of another person's chat, whether anyone but the seeder can build an agent or add a tool server, and whether the chat shows a server-rendered block faithfully.  Nothing on this list has been measured.  Three sentences of the explainer's opening message wait on it, and counsel's rule is that a sentence nobody has verified is left out.  @geordi.
+2. **The box.**  None has been named or made.  @geordi.
+3. **Whether Researchnet's model agreement covers a compiled record about named faculty.**
+4. **The retention period for a separated person's record.**  Counsel's placeholder is three years.
+5. **The literature review manager's brief**, coming from the office.
+6. **Whether a name-returning result may be saved as a chat.**  Counsel proposes it may not: a staff member who needs it keeps a rendered file with its own expiry (placeholder: 30 days).  Waiting on @xram.
+7. **One sentence proposed for the notice:** that the record is not used in hiring, promotion, tenure or pay.  It is a promise the program owner has to be able to keep, so it waits on counsel and the owner.
+8. **Where the people who administer the portal are named.**  The explainer's opening message points at that page, and no page carries them yet.  Counsel.
+9. **The purpose sentence is not yet ratified** by the program owner in its exact words.
 
 ## Where the build departs from the Researchnet spec
 
@@ -207,6 +257,11 @@ The spec ([researchnet-spec.md](researchnet-spec.md)) was written the day before
 8. **Name-returning rollups** are compliance only, write one audit row per person returned, and take a reason from a fixed list.
 9. **Corrections.**  `flag_error` always ends in a logged answer with a reason, accepted or refused.
 10. **The notice.**  The system records which version of the notice each roster member was sent and when, and the first pass does not start for a person with no notice on record.
+11. **A sixth evidence kind**, `library-curated`.
+12. **The tripwire** is code as well as the judging model's flag, and it runs on every title and name, including a paper whose identifier matched nothing and so never reaches the judge.
+13. **`my_lookups`** names the office, where the spec names the person.
+14. **Removal on request.**  An outside co-author's name and listed institution can be withdrawn at their request, with the paper left in place.
+15. **The institution check** is a match against the authority file, where the spec asks for agreement with an outside matcher.
 
 ## What this page is not
 
