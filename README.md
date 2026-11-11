@@ -87,7 +87,7 @@ Each door is an OAuth 2.1 resource server ([the contract](docs/remote-mcp-contra
 | Setting | For | Notes |
 |---|---|---|
 | `ETAL_ISSUER` | every door | The issuer's URL.  Its keys are found from its metadata, or `ETAL_JWKS_URI` |
-| `ETAL_AUDIENCE` | each door | The one audience this door accepts.  The same value for all four is allowed: the role check is the boundary, as the tests have always assumed |
+| `ETAL_AUDIENCE` | each door | The one audience this door accepts; unset, its own resource URL (`ETAL_PUBLIC_URL` + `/mcp`).  One per door, each its own URL (@geordi, 11-11), from an optional scope per door.  The door looks for its value *in* `aud`: a realm can add others, and `aud[0]` means nothing |
 | `ETAL_PUBLIC_URL` | each door | The HTTPS address a client reaches it at |
 | `ETAL_IDENTITY_CLAIM` | every door | `email` by default.  Safe only where a person can't edit it at the issuer |
 | `ETAL_ROLE_SOURCE` | staff doors | `groups-api` (the default, with `GROUPS_*`) or `claim`, with `ETAL_ROLE_CLAIM` (`roles` by default) and each role's `claim` value in `roles.yaml` |

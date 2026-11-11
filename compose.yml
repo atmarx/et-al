@@ -35,7 +35,7 @@ services:
       ETAL_ROLES: /config/roles.yaml
       # Who is asking is a token from the institution's sign-in (etal.resource).
       ETAL_ISSUER: ${ETAL_ISSUER:?}
-      ETAL_AUDIENCE: ${ETAL_AUDIENCE_READ:?the one audience this door accepts; the same value for all four is allowed}
+      ETAL_AUDIENCE: ${ETAL_AUDIENCE_READ:-}   # unset: this door's own resource URL, ETAL_PUBLIC_URL + /mcp
       ETAL_PUBLIC_URL: ${ETAL_PUBLIC_URL_READ:?the HTTPS address a client reaches this door at}
       ETAL_JWKS_URI: ${ETAL_JWKS_URI:-}
       ETAL_IDENTITY_CLAIM: ${ETAL_IDENTITY_CLAIM:-email}
@@ -65,7 +65,7 @@ services:
       ETAL_ROLES: /config/roles.yaml
       # Who is asking is a token from the institution's sign-in (etal.resource).
       ETAL_ISSUER: ${ETAL_ISSUER:?}
-      ETAL_AUDIENCE: ${ETAL_AUDIENCE_REVIEW:?the one audience this door accepts; the same value for all four is allowed}
+      ETAL_AUDIENCE: ${ETAL_AUDIENCE_REVIEW:-}   # unset: this door's own resource URL, ETAL_PUBLIC_URL + /mcp
       ETAL_PUBLIC_URL: ${ETAL_PUBLIC_URL_REVIEW:?the HTTPS address a client reaches this door at}
       ETAL_JWKS_URI: ${ETAL_JWKS_URI:-}
       ETAL_IDENTITY_CLAIM: ${ETAL_IDENTITY_CLAIM:-email}
@@ -95,7 +95,7 @@ services:
       ETAL_ROLES: /config/roles.yaml
       # Who is asking is a token from the institution's sign-in (etal.resource).
       ETAL_ISSUER: ${ETAL_ISSUER:?}
-      ETAL_AUDIENCE: ${ETAL_AUDIENCE_FACULTY:?the one audience this door accepts; the same value for all four is allowed}
+      ETAL_AUDIENCE: ${ETAL_AUDIENCE_FACULTY:-}   # unset: this door's own resource URL, ETAL_PUBLIC_URL + /mcp
       ETAL_PUBLIC_URL: ${ETAL_PUBLIC_URL_FACULTY:?the HTTPS address a client reaches this door at}
       ETAL_JWKS_URI: ${ETAL_JWKS_URI:-}
       ETAL_IDENTITY_CLAIM: ${ETAL_IDENTITY_CLAIM:-email}
@@ -125,7 +125,7 @@ services:
       ETAL_ROLES: /config/roles.yaml
       # Who is asking is a token from the institution's sign-in (etal.resource).
       ETAL_ISSUER: ${ETAL_ISSUER:?}
-      ETAL_AUDIENCE: ${ETAL_AUDIENCE_OWNER:?the one audience this door accepts; the same value for all four is allowed}
+      ETAL_AUDIENCE: ${ETAL_AUDIENCE_OWNER:-}   # unset: this door's own resource URL, ETAL_PUBLIC_URL + /mcp
       ETAL_PUBLIC_URL: ${ETAL_PUBLIC_URL_OWNER:?the HTTPS address a client reaches this door at}
       ETAL_JWKS_URI: ${ETAL_JWKS_URI:-}
       ETAL_IDENTITY_CLAIM: ${ETAL_IDENTITY_CLAIM:-email}

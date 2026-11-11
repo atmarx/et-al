@@ -181,7 +181,7 @@ No restructuring now.  One rule, with a test: `etal/auth.py`, and whatever holds
 ## Open, and whose
 
 - **@xram:** whether the platform repository's history, which still holds `researchnet/`, may go to GitHub as it is.  Whether this repository goes to GitHub too, and when.  It has no license file; the platform's is Apache 2.0, and a reference others copy needs one.
-- **@geordi:** one audience or four.  Whether an outside host gets dynamic registration or a client made by hand.
+- **@geordi, answered (11-11):** four audiences, one per door, each the door's own resource URL, from an optional scope per door (a default scope would stamp all four into every token).  Outside hosts get a client made by hand; dynamic registration stays shut until a named host asks.  Built: a door's audience defaults to its own resource URL, and it looks for that value among several in `aud`.
 - **Counsel:** whether `who_published_with` should be marked a write, so a host that confirms writes shows the question to the officer before it runs.  It returns names, and it writes a row to each returned person's list.
 - **@marco, answered:** built to 2025-11-25, the revision both hosts follow.  The issuer check the 2026-07-28 revision adds is made anyway, by the verifier, on every token.  Client ID metadata documents and dynamic registration are the issuer's to support, not the server's, so nothing here changes when a host moves to either.
 - **@esmerelda:** the rooms' names.  Proposed: Et Al, Et Al Review, My Et Al.

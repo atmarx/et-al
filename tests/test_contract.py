@@ -101,6 +101,24 @@ def test_a_token_that_isnt_for_this_door_gets_a_401(fac, bad):
     assert r.status_code == 401, bad
 
 
+def test_the_door_looks_for_its_own_audience_among_several(fac):
+    # The realm puts course clients into `aud` too (@geordi, 11-11): this
+    # door's value anywhere in the list passes, and a list without it fails.
+    r, _ = asyncio.run(_raw(_app(fac), token(aud=["chem101-2026fall", AUDIENCE])))
+    assert r.status_code == 200
+    r, _ = asyncio.run(_raw(_app(fac), token(aud=["chem101-2026fall", "et-al-review"])))
+    assert r.status_code == 401
+
+
+def test_unset_the_audience_is_the_doors_own_resource_url(fac):
+    auth = resource.provider(ISSUER, "", PUBLIC, public_key=KEY.public_key)
+    app = build_mcp(_door(fac), auth).http_app(path="/mcp")
+    r, meta = asyncio.run(_raw(app, token(aud=f"{PUBLIC}/mcp")))
+    assert r.status_code == 200 and meta.json()["resource"].rstrip("/") == f"{PUBLIC}/mcp"
+    r, _ = asyncio.run(_raw(app, token(aud=AUDIENCE)))
+    assert r.status_code == 401
+
+
 def test_a_good_token_is_answered_and_the_role_check_is_still_the_boundary(fac):
     async def go():
         async with _client(_app(fac), token()) as c:
@@ -142,6 +160,8 @@ def test_no_token_text_is_written_to_the_audit_log_or_the_services_log(fac, capl
 def test_a_door_without_issuer_audience_and_address_refuses_to_start():
     with pytest.raises(ValueError, match="no unauthenticated mode"):
         resource.provider("", AUDIENCE, PUBLIC, public_key=KEY.public_key)
+    with pytest.raises(ValueError, match="no unauthenticated mode"):
+        resource.provider(ISSUER, AUDIENCE, "", public_key=KEY.public_key)
 
 
 def test_without_a_verified_token_the_mcp_layer_answers_no_one(fac):
