@@ -6,6 +6,7 @@ skipped by name, so the gap is visible in every test run.
 """
 
 import json
+import re
 
 import pytest
 import yaml
@@ -289,9 +290,20 @@ def test_L14_one_paper_twice_without_an_identifier():
     pass
 
 
-@pytest.mark.skip(reason="L21 needs rollups and the floor of five (build step 7)")
-def test_L21_fewer_than_five():
-    pass
+def test_L21_fewer_than_five_outside_compliance_and_the_library(passed, index):
+    from rn.rollup import rollup
+    dept = next(p["department"] for p in SEEDED["roster"] if p["key"] == "r-dell")
+    country = next(i["country"] for i in SEEDED["institutions"]
+                   if i["id"] == next(c for c in SEEDED["collaborators"] if c["key"] == "c-oak")["spans"][0]["inst"])
+    staff, _ = rollup(passed.conn, "country", department=dept, role="library")
+    assert re.search(rf"^\| {country} \| \d+ \| 2 \| 1 \|$", staff, re.M), staff
+    shown, _ = rollup(passed.conn, "country", department=dept, role="chair")
+    assert f"| {country} | held back: fewer than 5 people | held back | held back |" in shown
+    assert "Total: held back (fewer than 5 people)." in shown
+    assert not re.search(r"\| \d+ \| \d+ \| \d+ \|", shown)               # no number anywhere in the table
+    # The same two people from the college: still held back.
+    college, _ = rollup(passed.conn, "country", college="Arts", place=country, role="chair")
+    assert "fewer than 5" in college and not re.search(r"\| \d+ \| \d+ \|", college)
 
 
 # L22 (the consortium license ends) runs in test_review.py, with the purge.

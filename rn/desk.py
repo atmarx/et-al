@@ -30,7 +30,7 @@ from pathlib import Path
 import yaml
 
 from . import db as D
-from . import faculty, read, review
+from . import faculty, read, review, rollup
 from .auth import Gate, Groups, Refused
 
 DOORS = ("read", "review", "faculty")
@@ -90,6 +90,15 @@ class Desk:
                           lambda c, who, role: read.collaborators(c, person, place, from_year, to_year,
                                                                   self.link_base, self.constructed, role,
                                                                   offset, coauthor))
+
+    def rollup(self, headers: dict, group_by: str, department: str = "", college: str = "",
+               institution: str = "", place: str = "", from_year: int | None = None,
+               to_year: int | None = None, offset: int = 0) -> str:
+        args = {"group_by": group_by, "department": department, "college": college, "institution": institution,
+                "place": place, "from_year": from_year, "to_year": to_year, "offset": offset}
+        return self._call(headers, "rollup", args,
+                          lambda c, who, role: rollup.rollup(c, group_by, department, college, institution, place,
+                                                             from_year, to_year, offset, role, self.constructed))
 
     # ---- review door ----
 
@@ -192,6 +201,25 @@ def build_mcp(desk: Desk):
             name is among them: it checks every row, matches the name
             exactly, and says so plainly when no record carries it."""
             return run(desk.collaborators, person, place, from_year, to_year, offset, coauthor)
+
+        @mcp.tool
+        def rollup(group_by: str, department: str = "", college: str = "", institution: str = "",
+                   place: str = "", from_year: int | None = None, to_year: int | None = None,
+                   offset: int = 0) -> str:
+            """Counts across the roster: shared papers, faculty involved and
+            distinct partner institutions, grouped by one of institution,
+            country, region, department, college, year or journal.  Filters:
+            department or college (the roster's), a partner `institution`
+            (authorized name, variant or ID), `place` (region, sub-region or
+            two-letter country code; the institution's, never a person's),
+            and years.  Counts only faculty with a confirmed identity and says
+            how many aren't confirmed.  A partner affiliation that matched
+            nothing is counted as unresolved, never dropped.  A count the
+            answer holds back stays held back: relay it in the tool's words
+            and never work it out from other answers.  Names are never
+            returned."""
+            return run(desk.rollup, group_by, department, college, institution, place, from_year, to_year,
+                       offset)
 
     if desk.door == "review":
         @mcp.tool

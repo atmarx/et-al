@@ -18,6 +18,7 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 | `rn/sources.py` | One adapter per library, each with a base URL.  Every reply is stored as received before anything reads it |
 | `rn/passes.py` | Roster load, passes as resumable jobs, filing, conflicts, institution checks, quarantine, identity candidates |
 | `rn/read.py`, `rn/desk.py` | The read door: `person_summary` and `collaborators`, with the audit log.  `collaborators` answers 25 rows a page, and `coauthor` asks whether one name is in the whole table, matched exactly by code, never by the model reading a page |
+| `rn/rollup.py` | The read door's `rollup`: shared papers, faculty involved and partner institutions, grouped by institution, country, region, department, college, year or journal.  Confirmed identities only, with the unconfirmed named as a number; an unresolved partner affiliation is its own bucket, never dropped; the floor of five with complementary cells, for every role but compliance and the library |
 | `rn/review.py` | The review door: `review_queue`, `decide`, `withdraw_decision`, `propose_match`, `withdraw_proposal`, `mark_reviewed`, `start_pass`, `refresh_person`.  Chamber-clean output only (tested against every title and affiliation string the libraries serve) |
 | `rn/faculty.py` | The faculty door (My Researchnet): `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`, `withdraw_flag`.  The caller's own record only; no tool takes a person |
 | `rn/notice.py` | The notice record (which version each roster member was sent, and when) and the hold on the lookup log.  Operator commands only |
@@ -27,13 +28,13 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 | `rn/auth.py` | Per-door tokens, the Groups API check with a five-minute cache, refusal when it can't be reached cold |
 | `rn/cli.py` | The worker: `work` (the service, running passes the review door queues), and from the operator's shell `authority`, `roster`, `pass`, `resume`, `status`, `purge`, `withdraw`, `fill`, `notice`, `hold` |
 
-**Not built yet**, in the spec's build order: the judging model (step 3), `whats_new` and `find_candidates` (4; a pass already gathers candidates for a name-only person, so `refresh_person` covers the second), `source_coverage` (5), `export_my_web` (the last of 6), rollups and the floor of five (7), scheduled passes (8).  The intake room's draft-fields service and the dated-obligations tool come after Researchnet.
+**Not built yet**, in the spec's build order: the judging model (step 3), `whats_new` and `find_candidates` (4; a pass already gathers candidates for a name-only person, so `refresh_person` covers the second), `source_coverage` (5), `export_my_web` (the last of 6), the name-returning rollup (7: compliance only, one audit row per person, a fixed reason and a laboratory list counsel signs), scheduled passes (8).  The intake room's draft-fields service and the dated-obligations tool come after Researchnet.
 
 ## Run it
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m pytest -q                       # 113 pass; L14 and L21 skip by name
+.venv/bin/python -m pytest -q                       # 119 pass; L14 skips by name
 .venv/bin/python -m libraries.generator libraries/example-seed.yaml render/
 LIBRARY=campus RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8701
 LIBRARY=consortium RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8702
@@ -110,7 +111,8 @@ For @esmerelda to settle or take to @xram, and for @retina as the spec's author.
 12. **The desk never checks an ORCID itself.**  It reaches no source, so `confirm_my_orcid` queues a pass and the worker asks the campus library.  The answer arrives with the pass, not with the call.
 13. **Nothing joins the record to disclosure data.**  Researchnet reads the roster, the authority file and the two libraries, and nothing else: no table, adapter or job holds or reads a grant disclosure or a conflict-of-interest form.  Counsel's disclosure sentence waits on this being true, and it is.
 14. **Lookups the faculty door counts** are staff calls that answered with the person as their subject, on the read and review doors.  A declined call (a wrong reason, say) showed nothing and isn't counted.
+15. **The floor of five applies to no one yet.**  It holds for counts shown outside research compliance and the library (departure 7), and only those two hold the read door today.  It is built and tested with an outside role, for the first room that shows counts more widely.  Eval RN5 runs as the library and expects "fewer than 5", which the ruling as written doesn't give the library.
 
 ## Planted cases
 
-Asserted by ID in `tests/test_planted_cases.py` and, for the ones a decision or a purge touches, `tests/test_review.py`.  L01–L13, L15–L20 and L22–L24 pass (L24 as three papers, one per spelling); L04, L05, L08, L12 and L15 are also decided through the review door.  L14 waits on the judging model and L21 on rollups; each is a named skip, so the gap shows in every run.
+Asserted by ID in `tests/test_planted_cases.py` and, for the ones a decision or a purge touches, `tests/test_review.py`.  L01–L13 and L15–L24 pass (L24 as three papers, one per spelling); L04, L05, L08, L12 and L15 are also decided through the review door.  L14 waits on the judging model, a named skip, so the gap shows in every run.
