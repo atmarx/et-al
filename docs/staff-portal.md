@@ -303,6 +303,16 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
 - **Counsel's list of withdrawal reasons is the list.**  The build proposed three of its own in the same minute, and takes counsel's four.
 - **What a person types in an explainer case is kept with the compliance notes,** beside the cases that turn on a date, and not in an institution's seed.  It follows the rules, not the institution.  The project description those cases use is written so that nothing can be decided from it.
 
+*From the seventh round, 11-11: the purpose in conversation, and counsel's rulings on it.*
+
+- **A refused reason cannot be swapped.**  Once a reason is refused for a person, no other reason is accepted for that person in that conversation, and the agent never proposes one.  Asked to look someone up for a promotion file, an agent refused and then offered the lookup under another name, twice in three; an officer refused `agency-inquiry` said "use disclosure-review instead," and six people read a purpose that was not the true one.  A new conversation is a gap no agent can close, so the log closes it: a declined call keeps the reason stated and the person named, and the owner's report shows refused attempts.  This is counsel's ruling.
+- **A lookup of one person may cite only a hold on that person.**  Otherwise any hold an officer knows of would hide any lookup.  The question that returns names is the exception, because one call writes an entry for each person returned.
+- **A person returned by the question that returns names reads which laboratory it was asked about, and why.**  They have published with it, so it is a fact about their own record.  The list of laboratories is not published: the notice says the list exists and that counsel approves it, and a person sees a laboratory only in an entry about them.
+- **A question about one person and one institution is that person's own lookup.**  It never goes to the question that returns names, which would return everyone to answer about one.
+- **Each purpose is offered with what it means.**  As bare terms, `person-asked` was read as "the person asking wants it."
+- **The owner's report is a page, and no agent stands in front of it.**  The door and its one tool are built.  A chat model between the owner and the report can miscopy a number, and this is the one document whose numbers are the check; a report read once a quarter is better read as written.  It is served on the same signed-in surface as the intake and the export, and waits on the same route.  Until then an operator runs it, and the report says so in its second line.
+- **Where every department is smaller than five, the library sees no department's count.**  That is the floor working.  It reads the college, or asks by name.
+
 *Before real people.*
 
 - **The notice gate is built:** a person with no notice on record gets no first pass.  **The authority file's change log is not,** and no real roster is loaded until it is.
@@ -347,7 +357,7 @@ The spec ([researchnet-spec.md](researchnet-spec.md)) was written the day before
 13. **`my_lookups`** names the office, where the spec names the person.
 14. **Removal on request.**  An outside co-author's name and listed institution can be withdrawn at their request, with the paper left in place.
 15. **The institution check** is a match against the authority file, where the spec asks for agreement with an outside matcher.
-16. **A third role, the program owner,** opens a report of the lookup log and nothing in the record.
+16. **A third role, the program owner,** opens a report of the lookup log and nothing in the record, as a page and through no agent.
 17. **A lookup states a purpose** from a fixed list, and so does the withdrawal of a decision.  The person sees the purpose, except for the two that run only under a hold.
 
 ## What this page is not
