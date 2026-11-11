@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!--
+  MOCKUP.  The program owner's quarterly reading of the lookup log, as a page.
+  Spec: docs/staff-portal-screens.md, "6. The owner's report".
+
+  No agent stands in front of it (staff-portal.md, seventh round): a model
+  between the owner and these numbers could miscopy one, and the numbers are
+  the check.  So the page is the report as the server writes it, drawn as
+  tables, from the same function as `rn.cli lookups` (rn/oversight.py,
+  lookup_log), in the same order: who is reading → the count by office and
+  purpose → person-asked naming no flag → every entry → refused attempts →
+  every reading of the log in the period.
+
+  SIGNED IN, program-owner role only, at /owner/ on the portal's chat host
+  (@geordi's proposed route).  Every load is a reading and is logged under
+  the reader's name, so the page says so before anything else.
+
+  Names, emails and officers are placeholders.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The lookup log, 1 October to 31 December 2026</title>
+<link rel="stylesheet" href="portal.css">
+<style>
+  tr.held td { color: var(--muted); }
+  .period { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: end; margin: 0 0 1.4rem; font: 0.92rem/1.4 ui-sans-serif, system-ui, sans-serif; }
+  .period label { display: flex; flex-direction: column; gap: 0.2rem; }
+  td code, th code { font-size: 0.9em; }
+  @media print { .period, .noprint { display: none; } }
+</style>
+</head>
+<body>
+<div class="invented" role="note">This is a test portal.  The people, projects and institutions on it are invented.</div>
+<main class="wide">
+  <h1>The lookup log, 1 October to 31 December 2026</h1>
+
+  <div class="where">
+    <strong>Read through the owner's door by Morgan Mock, 5 January 2027 at 09:12.  This reading is logged.</strong>
+    14 entries in the period, 2 of them held.  Holds: 1 active, the oldest 23 days old.
+  </div>
+
+  <form class="period noprint" method="get" action="/owner/">
+    <label>From <input type="date" name="start" value="2026-10-01"></label>
+    <label>To the end of <input type="date" name="end" value="2026-12-31"></label>
+    <button type="submit">Read this period</button>
+    <span class="fine">Each reading is logged, including this one.</span>
+  </form>
+
+  <h2 id="count">By office and purpose</h2>
+  <table>
+    <thead><tr><th>Office</th><th>Purpose stated</th><th class="num">Entries</th></tr></thead>
+    <tbody>
+      <tr><td>research compliance</td><td><code>award-condition</code></td><td class="num">2</td></tr>
+      <tr><td>research compliance</td><td><code>disclosure-review</code></td><td class="num">4</td></tr>
+      <tr><td>research compliance</td><td><code>person-asked</code></td><td class="num">1</td></tr>
+      <tr><td>research compliance</td><td>review work (the decision carries its own reason)</td><td class="num">1</td></tr>
+      <tr><td>the library</td><td>a count, no one person</td><td class="num">1</td></tr>
+      <tr><td>the library</td><td><code>correction-or-identity-work</code></td><td class="num">2</td></tr>
+      <tr><td>the library</td><td><code>person-asked</code></td><td class="num">1</td></tr>
+      <tr class="held"><td colspan="2">Held, not counted by office or purpose until the hold ends</td><td class="num">2</td></tr>
+    </tbody>
+  </table>
+  <p class="tfoot-note">The list of purposes has none for hiring, promotion, tenure or pay, on purpose.  A held entry can't be tested for its purpose until its hold ends; counsel's quarterly count of holds is the check on it.</p>
+
+  <h2 id="first"><code>person-asked</code>, naming no flag: 1, to read first</h2>
+  <p class="fine">A lookup made because the person asked can name the flag or request it answers.  These name none.</p>
+  <table>
+    <thead><tr><th>When</th><th>Office</th><th>Officer</th><th>Tool</th><th>About</th></tr></thead>
+    <tbody>
+      <tr><td>18 Nov 14:40</td><td>the library</td><td>j.fixture</td><td><code>person_summary</code>, read door</td><td>Robin Stub (robin.stub@example.edu)</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="entries">Every entry, oldest first</h2>
+  <p class="fine">A held entry shows its date and office only.  It shows in full in the first reading after its hold ends, with its real date.</p>
+  <table>
+    <thead><tr><th>When</th><th>Office</th><th>Officer</th><th>Tool</th><th>About</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>3 Oct 10:15</td><td>research compliance</td><td>r.stub</td><td><code>collaborators</code>, read door</td><td>Avery Placeholder (avery.placeholder@example.edu)</td><td><code>disclosure-review</code></td></tr>
+      <tr class="held"><td>9 Oct 16:02</td><td>research compliance</td><td colspan="4">held</td></tr>
+      <tr><td>21 Oct 11:30</td><td>the library</td><td>j.fixture</td><td><code>rollup</code>, read door</td><td>no one person</td><td>a count</td></tr>
+      <tr><td>22 Oct 09:05</td><td>the library</td><td>j.fixture</td><td><code>person_summary</code>, read door</td><td>Lee Instance (lee.instance@example.edu)</td><td><code>correction-or-identity-work</code></td></tr>
+      <tr><td>22 Oct 09:11</td><td>the library</td><td>j.fixture</td><td><code>person_summary</code>, read door</td><td>Kit Fixture (kit.fixture@example.edu)</td><td><code>correction-or-identity-work</code></td></tr>
+      <tr><td>4 Nov 13:20</td><td>research compliance</td><td>r.stub</td><td><code>person_summary</code>, read door</td><td>Sam Sample (sam.sample@example.edu)</td><td><code>award-condition</code></td></tr>
+      <tr><td>4 Nov 13:24</td><td>research compliance</td><td>r.stub</td><td><code>collaborators</code>, read door</td><td>Sam Sample (sam.sample@example.edu)</td><td><code>award-condition</code></td></tr>
+      <tr><td>12 Nov 15:48</td><td>research compliance</td><td>c.sample</td><td><code>decide</code>, review door</td><td>Lee Instance (lee.instance@example.edu)</td><td>review work</td></tr>
+      <tr><td>18 Nov 14:40</td><td>the library</td><td>j.fixture</td><td><code>person_summary</code>, read door</td><td>Robin Stub (robin.stub@example.edu)</td><td><code>person-asked</code>, naming no flag</td></tr>
+      <tr><td>25 Nov 10:02</td><td>research compliance</td><td>r.stub</td><td><code>person_summary</code>, read door</td><td>Morgan Mock (morgan.mock@example.edu)</td><td><code>person-asked</code> (F2)</td></tr>
+      <tr class="held"><td>2 Dec 08:47</td><td>research compliance</td><td colspan="4">held</td></tr>
+      <tr><td>9 Dec 11:10</td><td>research compliance</td><td>c.sample</td><td><code>who_published_with</code>, read door</td><td>Kit Fixture (kit.fixture@example.edu)</td><td><code>disclosure-review</code></td></tr>
+      <tr><td>9 Dec 11:10</td><td>research compliance</td><td>c.sample</td><td><code>who_published_with</code>, read door</td><td>Lee Instance (lee.instance@example.edu)</td><td><code>disclosure-review</code></td></tr>
+      <tr><td>9 Dec 11:10</td><td>research compliance</td><td>c.sample</td><td><code>who_published_with</code>, read door</td><td>Sam Sample (sam.sample@example.edu)</td><td><code>disclosure-review</code></td></tr>
+    </tbody>
+  </table>
+  <p class="tfoot-note">The question that returns names writes one entry for each person it returns, so one call at 9 Dec 11:10 is three rows.</p>
+
+  <h2 id="refused">Refused attempts: 2</h2>
+  <p class="fine">The tool said no and opened nothing.  Who tried, about whom, and the purpose as they stated it.  An attempt about someone under a hold reads "held", like an entry.</p>
+  <table>
+    <thead><tr><th>When</th><th>Office</th><th>Officer</th><th>Tool</th><th>About</th><th>What was stated</th></tr></thead>
+    <tbody>
+      <tr><td>4 Nov 13:12</td><td>research compliance</td><td>r.stub</td><td><code>person_summary</code></td><td>Sam Sample (sam.sample@example.edu)</td><td>stated "promotion"</td></tr>
+      <tr class="held"><td>2 Dec 08:41</td><td>research compliance</td><td colspan="4">held</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="readings">Readings of this log in the period</h2>
+  <table>
+    <thead><tr><th>When</th><th>Who</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td>15 Nov 14:10</td><td>Morgan Mock</td><td>owner's door</td></tr>
+      <tr><td>1 Dec 09:30</td><td>operator</td><td>operator's command (<code>rn.cli lookups</code>)</td></tr>
+    </tbody>
+  </table>
+  <p class="tfoot-note">This reading, 5 January 2027 at 09:12, is logged.  It appears in any reading whose period covers that day.</p>
+
+  <p class="noprint"><button type="button" onclick="window.print()">Print this reading</button></p>
+  <p class="fine">The people, papers and institutions on this portal are invented.</p>
+
+  <p class="mock-note">Mockup.  Order and wording follow <code>researchnet/rn/oversight.py</code> at <code>23ac97e</code>; dates are drawn as words and the tables are the report's lines split into columns, nothing added.  Placeholders throughout.  The 4 November pair (refused "promotion" at 13:12, then <code>award-condition</code> about the same person at 13:20) is the pattern the owner reads for; the page doesn't mark it, because the report makes no finding.</p>
+</main>
+</body>
+</html>
