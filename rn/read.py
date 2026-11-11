@@ -240,18 +240,36 @@ def person_summary(db, who: str, link_base: str = "", constructed: bool = False,
             out.append(f"Held: {n} lookup entr{'y' if n == 1 else 'ies'} on this record, under hold "
                        f"{h['handle'] if h else '?'}, shown to the faculty member from {r[:10]}.  "
                        f"{'This entry is' if n == 1 else 'These entries are'} held.  Do not tell the faculty "
-                       "member about it.  If they ask whether anyone has looked, give the notice's standing "
+                       f"member about {'it' if n == 1 else 'them'}.  If they ask whether anyone has looked, give the notice's standing "
                        "sentence and nothing more.  Never say no one has.")
         rv = db.execute("SELECT reviewed_by, at FROM review WHERE person_id=? ORDER BY id DESC LIMIT 1",
                         (pid,)).fetchone()
         out.append(f"Last reviewed: {rv['at'][:10]} by {rv['reviewed_by']}." if rv else
                    "Last reviewed: never.")
-    if ex.count:
-        out.append(f"Corrections applied: {ex.count} line{'s' * (ex.count != 1)} of this record "
-                   f"{'is' if ex.count == 1 else 'are'} left out because staff accepted the person's own "
-                   "correction.  The sources still say what they said.")
+    accepted = _accepted_corrections(db, pid, link_base)
+    if accepted:
+        lead = (f"Corrections applied: {ex.count} line{'s' * (ex.count != 1)} of this record "
+                f"{'is' if ex.count == 1 else 'are'} left out because staff accepted the faculty member's own "
+                "correction.  The sources still say what they said." if ex.count else
+                "Corrections accepted, none applied yet.")
+        out.append(lead + "  Each accepted correction, with the decision that withdrawing it undoes:")
+        out += accepted
     out.append(_age(db))
     return "\n".join(out + _footer(constructed)), pid
+
+
+def _accepted_corrections(db, pid: int, link_base: str) -> list[str]:
+    from .review import target_line
+    out = []
+    for r in db.execute("SELECT c.id, c.target_kind, c.ref, d.id AS did, d.decided_by, d.at, "
+                        "(SELECT count(*) FROM exclusion x WHERE x.decision_id=d.id) AS applied "
+                        "FROM correction c JOIN decision d ON d.item_kind='correction' AND d.item_id=c.id "
+                        "AND d.withdrawn_at IS NULL WHERE c.person_id=? AND c.status='accepted' ORDER BY c.id",
+                        (pid,)):
+        what = target_line(db, r["target_kind"], json.loads(r["ref"]), link_base, short=True)
+        out.append(f"- F{r['id']}: {what} · {'applied' if r['applied'] else 'accepted, not yet applied'} · "
+                   f"decision D{r['did']} by {r['decided_by']} on {r['at'][:10]}")
+    return out
 
 
 # A page of the co-author table.  One paper with two hundred authors (L19)

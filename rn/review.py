@@ -193,6 +193,28 @@ def target_line(db, kind: str | None, ref: dict, link_base: str, short: bool = F
     return f"a paper missing from the record, {_link(link_base, ref['doi'])}"
 
 
+def correction_effect(db, row, applied: bool, decision: str, link_base: str) -> str:
+    """What deciding a correction did to the record, said on the decision
+    itself: an acceptance takes lines out of every reader's view, and the
+    officer should hear which."""
+    who = _who(db, row["person_id"])
+    if decision != "accept":
+        return f"  Nothing in the record of {who} changed."
+    ref = json.loads(row["ref"])
+    if not applied:
+        why = ("a paper is added only when a library lists it, so take it up with the library"
+               if row["target_kind"] is None else
+               "which ORCID is theirs is settled on the roster or by a staff decision")
+        return f"  Accepted, not yet applied: nothing in the record of {who} changed, because {why}."
+    what = target_line(db, row["target_kind"], ref, link_base, short=True)
+    if row["target_kind"] == "identity":
+        n = db.execute("SELECT count(DISTINCT work_id) FROM claim_authorship WHERE person_id=? AND via=? "
+                       "AND source=?", (row["person_id"], str(ref["value"]), ref["source"])).fetchone()[0]
+        what += f", and the {n} paper{'s' * (n != 1)} filed under it"
+    return (f"  Applied: {what} left the record of {who} in every view (their own, person_summary and "
+            "collaborators).  The sources' claims are untouched.")
+
+
 def _correction_lines(db, link_base) -> list[str]:
     out = []
     for f in db.execute("SELECT * FROM correction WHERE status='open' ORDER BY id"):
@@ -240,7 +262,8 @@ def _options(kind: str) -> str:
     return "; ".join(f"{d}: {', '.join(rs)}" for d, rs in D.DECISIONS[kind].items())
 
 
-def decide(db, actor: str, role: str, item: str, decision: str, reason: str) -> tuple[str, int | None]:
+def decide(db, actor: str, role: str, item: str, decision: str, reason: str,
+           link_base: str = "") -> tuple[str, int | None]:
     if role != "compliance":
         raise Declined("Decisions are research compliance's.  A librarian can propose an identity "
                        "match with propose_match.")
@@ -291,14 +314,17 @@ def decide(db, actor: str, role: str, item: str, decision: str, reason: str) -> 
                    (c["person_id"], c["work_id"], c["position"], c["raw_string"], c["institution_id"], did,
                     f"decision-{did}", p, p))
         subject = c["person_id"]
-    if kind == "correction" and decision == "accept":
-        exclusions.apply(db, row, did, D.now())
+    effect = ""
+    if kind == "correction":
+        effect = correction_effect(db, row, decision == "accept" and exclusions.apply(db, row, did, D.now()),
+                                   decision, link_base)
     db.execute(f"UPDATE {TABLE[kind]} SET status=? WHERE id=?", (DONE[(kind, decision)], iid))
     if kind == "identity":
         db.execute("UPDATE identity_proposal SET status=? WHERE candidate_id=? AND status='open'",
                    ("confirmed" if decision == "confirm" else "rejected", iid))
     return (f"Recorded as decision D{did}: {item.upper()} {DONE[(kind, decision)]}, reason {reason}, "
-            f"by {actor} at {D.now()[:16].replace('T', ' ')} UTC.  To undo it, withdraw decision D{did}."), subject
+            f"by {actor} at {D.now()[:16].replace('T', ' ')} UTC.{effect}  To undo it, withdraw decision "
+            f"D{did}."), subject
 
 
 def withdraw_decision(db, actor: str, role: str, decision_id: str) -> tuple[str, int | None]:

@@ -99,7 +99,8 @@ class Desk:
 
     def decide(self, headers: dict, item: str, decision: str, reason: str) -> str:
         return self._call(headers, "decide", {"item": item, "decision": decision, "reason": reason},
-                          lambda c, who, role: review.decide(c, who, role, item, decision, reason))
+                          lambda c, who, role: review.decide(c, who, role, item, decision, reason,
+                                                                             self.link_base))
 
     def withdraw_decision(self, headers: dict, decision: str) -> str:
         return self._call(headers, "withdraw_decision", {"decision": decision},
@@ -144,7 +145,7 @@ class Desk:
 
     def withdraw_flag(self, headers: dict, flag: str) -> str:
         return self._call(headers, "withdraw_flag", {"flag": flag},
-                          lambda c, who, role: faculty.withdraw_flag(c, who, flag))
+                          lambda c, who, role: faculty.withdraw_flag(c, who, flag, self.gate.office))
 
     def flag_error(self, headers: dict, line: str = "", reason: str = "", doi: str = "") -> str:
         return self._call(headers, "flag_error", {"line": line, "reason": reason, "doi": doi},
@@ -196,10 +197,11 @@ def build_mcp(desk: Desk):
         @mcp.tool
         def review_queue(kind: str = "") -> str:
             """What waits on a person: identity candidates (I), conflicts (C),
-            quarantined records (Q) and institution checks (K), each with its
-            ID and the evidence code counted.  No titles and no affiliation
-            text: papers are links.  `kind` narrows it to identity, conflict,
-            quarantine or institution."""
+            quarantined records (Q), institution checks (K) and corrections
+            from faculty (F), each with its ID and the evidence code counted.
+            No titles and no affiliation text: papers are links.  `kind`
+            narrows it to identity, conflict, quarantine, institution or
+            correction."""
             return run(desk.review_queue, kind)
 
         @mcp.tool
@@ -252,9 +254,11 @@ def build_mcp(desk: Desk):
             them: identity, institutions they listed, co-authors by their
             institution, papers, what is held for a check, their flags.
             Every line has a handle (I1, A2, C3, P4).  `part` asks for one
-            section in full (co-authors, papers, identity, affiliations), a
-            page of 25 at a time from `offset`, or for one line in full by
-            its handle (C2: every name on it and every paper it counts)."""
+            section in full (co-authors, papers, identity, affiliations,
+            flags), a page of 25 at a time from `offset`, or for one line in
+            full by its handle (C2: every name on it and every paper it
+            counts).  It never shows anyone else's record, and every answer
+            opens with whose record it is."""
             return run(desk.my_record, part, offset)
 
         @mcp.tool

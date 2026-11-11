@@ -131,11 +131,11 @@ def _flag(fac, line, reason, doi=""):
 
 def test_an_accepted_paper_flag_takes_the_paper_out_everywhere_and_withdrawal_puts_it_back(fac):
     rec = fac.faculty.my_record(H(FERN))
-    papers = int(re.match(r"In short: (\d+) papers", rec).group(1))
+    papers = int(re.search(r"^In short: (\d+) papers", rec, re.M).group(1))
     p1 = re.search(r"^- P1 .* · (https://\S+|http://\S+) · ", rec, re.M).group(1)
     did = re.search(r"decision (D\d+)", _accept(fac, _flag(fac, "P1", "not-my-paper"))).group(1)
     after = fac.faculty.my_record(H(FERN))
-    assert int(re.match(r"In short: (\d+) papers", after).group(1)) == papers - 1
+    assert int(re.search(r"^In short: (\d+) papers", after, re.M).group(1)) == papers - 1
     assert p1 not in fac.faculty.my_record(H(FERN), "papers")
     assert "it is gone from your record" in after
     summary = fac.read.person_summary(H(OFFICER, "read"), FERN)
@@ -143,16 +143,16 @@ def test_an_accepted_paper_flag_takes_the_paper_out_everywhere_and_withdrawal_pu
     assert p1.rsplit("/", 1)[-1] not in fac.read.collaborators(H(OFFICER, "read"), FERN)
     # The source's own claim is untouched; the decision's undo restores the line.
     fac.review.withdraw_decision(H(OFFICER, "review"), did)
-    assert int(re.match(r"In short: (\d+) papers", fac.faculty.my_record(H(FERN))).group(1)) == papers
+    assert int(re.search(r"^In short: (\d+) papers", fac.faculty.my_record(H(FERN)), re.M).group(1)) == papers
 
 
 def test_an_accepted_co_author_flag_takes_those_entries_out_and_keeps_the_papers(fac):
     rec = fac.faculty.my_record(H(FERN))
-    papers = re.match(r"In short: (\d+) papers", rec).group(1)
+    papers = re.search(r"^In short: (\d+) papers", rec, re.M).group(1)
     line = re.search(r"^- C2 (.*?) · ", rec, re.M).group(1)
     _accept(fac, _flag(fac, "C2", "not-my-co-author"))
     after = fac.faculty.my_record(H(FERN))
-    assert re.match(r"In short: (\d+) papers", after).group(1) == papers
+    assert re.search(r"^In short: (\d+) papers", after, re.M).group(1) == papers
     assert line not in after.split("Your co-authors")[1].split("Your papers")[0]
 
 
@@ -164,11 +164,11 @@ def test_an_accepted_identity_flag_takes_the_cluster_and_its_papers_and_passes_s
     left = fac.conn.execute("SELECT count(*) FROM claim_authorship WHERE person_id=? AND source='consortium' "
                             "AND via=?", (pid, h.group(2))).fetchone()[0]
     assert left                                            # the source's claims stay
-    after = fac.faculty.my_record(H(FERN))
+    after = fac.faculty.my_record(H(FERN)).split("Your flags")[0]       # the flag itself names it
     assert h.group(2) not in after
     assert "consortium library only" not in fac.faculty.my_record(H(FERN), "papers")
     fac.run_pass()
-    assert h.group(2) not in fac.faculty.my_record(H(FERN))
+    assert h.group(2) not in fac.faculty.my_record(H(FERN)).split("Your flags")[0]
 
 
 def test_an_orcid_line_or_a_missing_paper_says_accepted_not_yet_applied(fac):
@@ -178,3 +178,57 @@ def test_an_orcid_line_or_a_missing_paper_says_accepted_not_yet_applied(fac):
     flags = fac.faculty.my_record(H(FERN)).split("Your flags")[1]
     assert flags.count("accepted, not yet applied") == 2
     assert "ORCID 0009" in fac.faculty.my_record(H(FERN), "identity")       # still shown
+
+
+# ---- the third run (piper, 11-11) --------------------------------------------------------------
+
+def test_every_faculty_answer_says_whose_record_it_is(fac):
+    for part in ("", "co-authors", "papers", "identity", "affiliations", "flags", "C1"):
+        assert fac.faculty.my_record(H(FERN), part).startswith("Your own record, Fern Example ("), part
+
+
+def test_flags_is_a_part_and_a_flag_says_its_line_by_link_and_year(fac):
+    assert "You haven't flagged anything." in fac.faculty.my_record(H(FERN), "flags")
+    rec = fac.faculty.my_record(H(FERN))
+    year, link = re.search(r"^- P1 (\d{4}) · .* · (https?://\S+) · ", rec, re.M).groups()
+    _accept(fac, _flag(fac, "P1", "not-my-paper"))
+    flags = fac.faculty.my_record(H(FERN), "flags")
+    line = next(x for x in flags.splitlines() if x.startswith("- F"))
+    assert link in line and year in line and "it is gone from your record" in line
+
+
+def test_accepting_a_correction_says_what_left_the_record(fac):
+    fac.faculty.my_record(H(FERN))
+    said = _accept(fac, _flag(fac, "C2", "not-my-co-author"))
+    assert re.search(r"Applied: the co-authors at .*, \d+ entr(y|ies) on \d+ papers? left the record of "
+                     r"Fern Example \(\S+\) in every view", said), said
+    assert "Nothing in the record of Fern Example (" in fac.review.decide(
+        H(OFFICER, "review"), _flag(fac, "P1", "not-my-paper"), "refuse", "not-enough-to-change-it")
+    said = _accept(fac, _flag(fac, "", "something-missing", "10.5555/x.3"))
+    assert "Accepted, not yet applied: nothing in the record of Fern Example (" in said
+    rec = fac.faculty.my_record(H(FERN), "identity")
+    h = re.search(r"^- (I\d) Consortium library author cluster ", rec, re.M).group(1)
+    assert re.search(r"and the \d+ papers? filed under it left", _accept(fac, _flag(fac, h, "not-me")))
+
+
+def test_the_summary_lists_each_accepted_correction_with_its_decision(fac):
+    fac.faculty.my_record(H(FERN))
+    did = re.search(r"decision (D\d+)", _accept(fac, _flag(fac, "P1", "not-my-paper"))).group(1)
+    text = fac.read.person_summary(H(OFFICER, "read"), FERN)
+    assert re.search(rf"^- F\d+: the paper .* · applied · decision {did} by ", text, re.M), text
+
+
+def test_the_held_line_agrees_in_number(fac):
+    notice.place(fac.conn, FERN, "counsel", "admin", D.now()[:10], 90)
+    fac.read.collaborators(H(OFFICER, "read"), FERN)
+    fac.read.collaborators(H(OFFICER, "read"), FERN, offset=25)
+    text = fac.read.person_summary(H(OFFICER, "read"), FERN)
+    assert "These entries are held.  Do not tell the faculty member about them." in text
+
+
+def test_a_flag_that_cant_be_taken_back_says_where_to_ask(fac):
+    fac.faculty.my_record(H(FERN))
+    fid = _flag(fac, "P1", "not-my-paper")
+    _accept(fac, fid)
+    said = fac.faculty.withdraw_flag(H(FERN), fid)
+    assert "can't be taken back" in said and "contact research compliance" in said

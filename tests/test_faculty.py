@@ -50,7 +50,8 @@ def fac(rig):
 
 def test_the_record_is_the_callers_own_and_says_where_each_line_comes_from(fac, index):
     text = fac.faculty.my_record(H(FERN))
-    assert text.startswith("In short: ")
+    assert text.startswith("Your own record, Fern Example (fern.example@example.edu).  This door shows no one else's.")
+    assert text.splitlines()[1].startswith("In short: ")
     assert "Your identity is settled by the ORCID the roster gives." in text
     assert "You were sent notice version 1 on" in text
     for h in ("I1", "C1", "P1"):

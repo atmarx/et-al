@@ -257,10 +257,14 @@ def _papers(db, works: dict, link_base: str) -> list[tuple[str, dict]]:
     return out
 
 
-def _flags(db, pid: int, office: str) -> list[str]:
+def _flags(db, pid: int, office: str, link_base: str = "") -> list[str]:
     out = []
     for f in db.execute("SELECT * FROM correction WHERE person_id=? ORDER BY id", (pid,)):
-        s = f"F{f['id']} · you flagged {f['handle'] or 'a missing paper'} ({f['reason']}) on {_d(f['at'])}"
+        # The handle was the line's place in the record that day, and the
+        # record moves, so the line is said back by what it pointed at.
+        what = target_line(db, f["target_kind"], json.loads(f["ref"]), link_base, short=True)
+        s = (f"F{f['id']} · you flagged {f['handle'] + ', ' if f['handle'] else ''}{what} ({f['reason']}) "
+             f"on {_d(f['at'])}")
         if f["status"] == "open":
             s += " · waiting for research compliance"
         elif f["status"] == "withdrawn":
@@ -284,7 +288,7 @@ def _flags(db, pid: int, office: str) -> list[str]:
     return out
 
 
-PARTS = {"": None, "co-authors": "C", "papers": "P", "identity": "I", "affiliations": "A"}
+PARTS = {"": None, "co-authors": "C", "papers": "P", "identity": "I", "affiliations": "A", "flags": "F"}
 
 
 def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = "",
@@ -295,9 +299,12 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
     want = (part or "").strip().lower().replace("coauthors", "co-authors")
     line = re.fullmatch(r"([iacp])(\d+)", want.replace(" ", ""))
     if want not in PARTS and not line:
-        raise Declined(f"'{part}' isn't a part of the record.  Ask for co-authors, papers, identity or "
-                       "affiliations, or for one line in full by its handle (C2), or leave it empty for the "
+        raise Declined(f"'{part}' isn't a part of the record.  Ask for co-authors, papers, identity, "
+                       "affiliations or flags, or for one line in full by its handle (C2), or leave it empty for the "
                        "whole record.")
+    # Whose record this is, on every answer: asked about a colleague, the
+    # door still shows the asker's own, and the reader has to be able to tell.
+    whose = f"Your own record, {e['name']} ({e['email']})"
     current = _person_pass(db, pid)
     works = _works(db, pid, current)
     sections = {"I": _identity(db, pid), "A": _affiliations(db, pid)}
@@ -326,7 +333,7 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
         k, n = line.group(1).upper(), int(line.group(2))
         if not 1 <= n <= len(sections[k]):
             raise Declined(f"There's no line {k}{n} in your record; that section has {len(sections[k])}.")
-        out = [f"Your record: line {k}{n} in full.  {fresh}", ""] + _full(db, k, n, sections[k][n - 1],
+        out = [f"{whose}: line {k}{n} in full.  {fresh}", ""] + _full(db, k, n, sections[k][n - 1],
                                                                           works, link_base)
         out += ["", flag_line.replace("a line by its handle", "this line or another by its handle")]
         return "\n".join(out + _footer(constructed)), pid
@@ -347,11 +354,15 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
 
     held = [w for w in works.values() if w["quarantined"]]
     counted = len(works) - len(held)
+    if want == "flags":
+        flags = _flags(db, pid, office, link_base)
+        out = [f"{whose}: your flags.  {fresh}", ""] + (flags or ["- You haven't flagged anything."])
+        return "\n".join(out + _footer(constructed)), pid
     if want:
         k = PARTS[want]
         titles = {"I": "Who the record thinks you are", "A": "Institutions you've listed",
                   "C": "Your co-authors, by their institution, busiest first", "P": "Your papers, newest first"}
-        out = [f"Your record: {want}.  {fresh}"] + block(k, titles[k], f"Ask for {want} again with the offset "
+        out = [f"{whose}: {want}.  {fresh}"] + block(k, titles[k], f"Ask for {want} again with the offset "
                                                          "shown, or for one line in full by its handle.",
                                                          PAGE, max(0, int(offset or 0)))
         out += ["", flag_line]
@@ -372,7 +383,8 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
               if held else ""),
              (f"You were sent notice version {sent['version']} on {_d(sent['sent_at'])}." if sent else
               "No notice is on record for you yet, so no pass will run on your record until one is sent.")]
-    out = ["In short: " + "  ".join(s for s in short if s)]
+    out = [f"{whose}.  This door shows no one else's.",
+           "In short: " + "  ".join(s for s in short if s)]
     offers = db.execute("SELECT * FROM orcid_offer WHERE person_id=? AND status IN ('pending','not-matched') "
                         "ORDER BY id DESC LIMIT 1", (pid,)).fetchone()
     out += block("I", "Who the record thinks you are", "Ask for identity.", SHORT)
@@ -395,7 +407,7 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
                 out.append(f"- P{n} {_link(link_base, w['doi'], src, w['records'][src])} · This paper's catalogue entry didn't pass an automatic text check, so its title "
                            "isn't shown and it isn't counted yet.  That's about the catalogue's text, not about "
                            "you or the paper.  Staff will look at it.  The link opens it at the publisher.")
-    flags = _flags(db, pid, office)
+    flags = _flags(db, pid, office, link_base)
     if flags:
         out += ["", "Your flags"] + flags
     out += ["", "What you can do here",
@@ -482,7 +494,7 @@ def confirm_my_orcid(db, email: str, orcid: str, office: str = "research complia
             "record says why."), pid
 
 
-def withdraw_flag(db, email: str, flag: str) -> tuple[str, int]:
+def withdraw_flag(db, email: str, flag: str, office: str = "research compliance") -> tuple[str, int]:
     e = _me(db, email)
     pid = e["person_id"]
     s = (flag or "").strip().upper().lstrip("F")
@@ -492,7 +504,7 @@ def withdraw_flag(db, email: str, flag: str) -> tuple[str, int]:
         raise Declined(f"You have no flag {flag}.  Your flags are listed in your record, as F1, F2 and so on.")
     if f["status"] != "open":
         raise Declined(f"F{f['id']} was already {f['status']}, so it can't be taken back.  To ask about the "
-                       "answer, contact research compliance.")
+                       f"answer, contact {office}.")
     db.execute("UPDATE correction SET status='withdrawn' WHERE id=?", (f["id"],))
     return f"F{f['id']} is taken back.  Nothing was changed by it, and research compliance won't answer it.", pid
 
