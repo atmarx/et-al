@@ -94,14 +94,15 @@ class Desk:
 
     def collaborators(self, headers: dict, person: str, place: str = "",
                       from_year: int | None = None, to_year: int | None = None, offset: int = 0,
-                      coauthor: str = "", purpose: str = "", cites: str = "") -> str:
+                      coauthor: str = "", purpose: str = "", cites: str = "", institution: str = "") -> str:
         args = {"person": person, "place": place, "from_year": from_year, "to_year": to_year,
-                "offset": offset, "coauthor": coauthor, "purpose": purpose, "cites": cites}
+                "offset": offset, "coauthor": coauthor, "purpose": purpose, "cites": cites,
+                "institution": institution}
 
         def run(c, who, role):
             why = self._purpose(c, role, person, purpose, cites)
             return (*read.collaborators(c, person, place, from_year, to_year, self.link_base, self.constructed,
-                                        role, offset, coauthor), *why)
+                                        role, offset, coauthor, institution), *why)
         return self._call(headers, "collaborators", args, run)
 
     def rollup(self, headers: dict, group_by: str, department: str = "", college: str = "",
@@ -237,7 +238,7 @@ def build_mcp(desk: Desk):
         @mcp.tool
         def collaborators(person: str, place: str = "", from_year: int | None = None,
                           to_year: int | None = None, offset: int = 0, coauthor: str = "",
-                          purpose: str = "", cites: str = "") -> str:
+                          purpose: str = "", cites: str = "", institution: str = "") -> str:
             """A roster member's co-authors, each with the institution listed on
             the shared papers, its country and region, the papers, and which
             library says so.  `place` filters by the institution's location: a
@@ -248,8 +249,13 @@ def build_mcp(desk: Desk):
             `offset` asks for the next page.  `coauthor` asks whether one
             name is among them: it checks every row, matches the name
             exactly, and says so plainly when no record carries it.
-            `purpose` and `cites` are as for person_summary."""
-            return run(desk.collaborators, person, place, from_year, to_year, offset, coauthor, purpose, cites)
+            `institution` (authorized name, variant or ID) keeps only
+            co-authors listed there on the shared papers: "does she publish
+            with anyone at X" is this tool with `institution`, never
+            who_published_with.  `purpose` and `cites` are as for
+            person_summary."""
+            return run(desk.collaborators, person, place, from_year, to_year, offset, coauthor, purpose, cites,
+                       institution)
 
         @mcp.tool
         def rollup(group_by: str, department: str = "", college: str = "", institution: str = "",
@@ -273,11 +279,13 @@ def build_mcp(desk: Desk):
         @mcp.tool
         def who_published_with(laboratory: str, reason: str = "", from_year: int | None = None,
                                to_year: int | None = None, cites: str = "") -> str:
-            """Research compliance only: the roster members who share a paper
-            with someone at a laboratory on the list counsel signs, with a
-            reason from a fixed list (call it with no reason to see the list).
-            Every name returned is logged as a lookup of that person, which
-            they can see, with the reason.  agency-inquiry and
+            """Research compliance only, and a question about the whole
+            roster: every roster member who shares a paper with someone at a
+            laboratory on the list counsel signs, each of them logged as
+            looked up.  A question about one person is `collaborators` with
+            `institution`, never this.  It takes a reason from a fixed list
+            (call it with no reason to see the list), and each person
+            returned sees the lookup and the reason.  agency-inquiry and
             counsel-directed take the handle of a hold counsel placed in
             `cites`, and every entry is held until it ends.  A laboratory not
             on the list can't be asked about; counts by institution are in

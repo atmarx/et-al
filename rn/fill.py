@@ -21,6 +21,10 @@ Keys, for every case that has them:
     absent_name  a name one word away from a first-page co-author that no
                  record anywhere carries
     absent_doi   a DOI on the seed's prefix that neither library lists
+    college      the roster member's college, beside `department`
+
+A case planted as several papers (L21a, L21b) is also filled under its
+base ID (L21), with the values every part agrees on.
 
 And two that aren't by case:
 
@@ -98,8 +102,11 @@ def fill(db, index: dict) -> dict:
         if home:
             v.update(person=people[home]["name"], email=people[home]["email"],
                      department=people[home]["department"])
-            r = db.execute("SELECT person_id FROM roster_entry WHERE email=?", (people[home]["email"],)).fetchone()
+            r = db.execute("SELECT person_id, college FROM roster_entry WHERE email=?",
+                           (people[home]["email"],)).fetchone()
             pid = r[0] if r else None
+            if r and r[1]:
+                v["college"] = r[1]
         if outside:
             v["coauthor"] = people[outside]["name"]
         work_id = None
@@ -127,6 +134,15 @@ def fill(db, index: dict) -> dict:
         if item:
             v["item"] = item
         out[case] = v
+    # A case planted as several papers (L21a, L21b) is asked about as one
+    # (L21): the base carries every value its parts agree on.
+    bases: dict = {}
+    for case in index["cases"]:
+        if case[-1].isalpha() and case[:-1] not in index["cases"]:
+            bases.setdefault(case[:-1], []).append(out[case])
+    for base, parts in sorted(bases.items()):
+        out[base] = {k: v for k, v in parts[0].items()
+                     if k not in ("item", "doi") and all(p.get(k) == v for p in parts[1:])}
     out["personas"] = dict(index.get("personas") or {})
     prefix = next((c["doi"].split("/")[0] for c in index["cases"].values() if c.get("doi")), None)
     if prefix:

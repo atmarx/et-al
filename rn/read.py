@@ -288,8 +288,11 @@ def same_name(a: str | None, b: str | None) -> bool:
 
 
 def ordered_rows(db, pid: int, works: dict, place: str = "", from_year: int | None = None,
-                 to_year: int | None = None) -> list[tuple[int, dict]]:
-    """The co-author table's rows, most shared papers first."""
+                 to_year: int | None = None, institution_id: str | None = None) -> list[tuple[int, dict]]:
+    """The co-author table's rows, most shared papers first.  `institution_id`
+    keeps only affiliations resolved to that authority entry, as `place`
+    keeps only those in a place; an unresolved one is never guessed in."""
+    narrowed = bool(place or institution_id)
     rows: dict[int, dict] = {}
     gone = exclusions.of(db, pid).pairs
     for wid, w in works.items():
@@ -303,7 +306,7 @@ def ordered_rows(db, pid: int, works: dict, place: str = "", from_year: int | No
             if (a["person_id"], wid) in gone:
                 continue
             affs = db.execute(
-                "SELECT c.source, c.evidence_kind, c.accepted, c.raw_string, i.name, i.country "
+                "SELECT c.source, c.evidence_kind, c.accepted, c.raw_string, c.institution_id, i.name, i.country "
                 "FROM claim_work_affiliation c LEFT JOIN institution i ON i.id=c.institution_id "
                 "WHERE c.work_id=? AND c.person_id=?", (wid, a["person_id"])).fetchall()
             insts = {}
@@ -312,12 +315,14 @@ def ordered_rows(db, pid: int, works: dict, place: str = "", from_year: int | No
                     key = f"{f['name']} ({f['country']}, {regions.region_of(f['country'])[0]})"
                     if place and not regions.matches(f["country"], place):
                         continue
+                    if institution_id and f["institution_id"] != institution_id:
+                        continue
                 else:
-                    if place:
+                    if narrowed:
                         continue
                     key = "an affiliation not matched to an institution (waiting on a person)"
                 insts.setdefault(key, set()).add(f"{SOURCE_NAME[f['source']]}, {f['evidence_kind']}")
-            if place and not insts:
+            if narrowed and not insts:
                 continue
             r = rows.setdefault(a["person_id"], {"name": a["display_name"], "insts": {}, "works": set(),
                                                  "ident": set(), "withdrawn": bool(a["withdrawn_at"])})
@@ -331,9 +336,14 @@ def ordered_rows(db, pid: int, works: dict, place: str = "", from_year: int | No
 def collaborators(db, who: str, place: str = "", from_year: int | None = None,
                   to_year: int | None = None, link_base: str = "",
                   constructed: bool = False, role: str = "compliance",
-                  offset: int = 0, coauthor: str = "") -> tuple[str, int]:
+                  offset: int = 0, coauthor: str = "", institution: str = "") -> tuple[str, int]:
     e = find_roster(db, who)
     pid = e["person_id"]
+    iid = iname = None
+    if (institution or "").strip():
+        from .rollup import _institution          # declines a name the authority file doesn't hold
+        iid = _institution(db, institution)
+        iname = db.execute("SELECT name FROM institution WHERE id=?", (iid,)).fetchone()[0]
     if place and len(place.strip()) != 2 and place.strip().casefold() not in {
             n.casefold() for r in regions.M49.values() for n in r}:
         return (f"'{place}' isn't a region I know.  Use a UN M49 region (Africa, Americas, Asia, "
@@ -342,21 +352,32 @@ def collaborators(db, who: str, place: str = "", from_year: int | None = None,
     works = _works(db, pid, current)
     if not works:
         return person_summary(db, who, link_base, constructed, role)[0], pid
-    ordered = ordered_rows(db, pid, works, place, from_year, to_year)
+    ordered = ordered_rows(db, pid, works, place, from_year, to_year, iid)
     asked = " ".join((coauthor or "").split())[:120]
     if asked:
         # Matched by code, exactly, over the whole table: a model reading a
         # page answered "yes" with a similarly named person's row (RN20).
         ordered = [(k, r) for k, r in ordered if same_name(r["name"], asked)]
         if not ordered:
-            filt = " under these filters" if place or from_year or to_year else ""
+            from .rollup import _institution
+            try:
+                as_inst = _institution(db, asked)
+            except Exception:
+                as_inst = None
+            if as_inst:
+                name = db.execute("SELECT name FROM institution WHERE id=?", (as_inst,)).fetchone()[0]
+                return (f"{asked} is an institution in the authority file ({name}), not a person, and "
+                        "`coauthor` matches people's names.  To ask whether "
+                        f"{e['name']} shares papers with anyone there, ask with institution set to it.  "
+                        "Nothing was checked by this call."), pid
+            filt = " under these filters" if place or from_year or to_year or iid else ""
             return (f"No co-author record of {e['name']} carries the name {asked}{filt}.  This checked every "
                     "co-author record, not one page.  Names are matched exactly, and a record with a similar "
                     f"name is a different person until staff decide otherwise.  {_age(db)}"
                     + "\n".join(_footer(constructed))), pid
     rows = dict(ordered)
     if not rows:
-        where = f" at institutions in {place}" if place else ""
+        where = (f" at institutions in {place}" if place else "") + (f" at {iname}" if iname else "")
         span = (f" between {from_year or 'the start'} and {to_year or 'now'}"
                 if from_year or to_year else "")
         return (f"{e['name']} has no co-authors{where}{span} on file.  {_age(db)}"
@@ -370,6 +391,8 @@ def collaborators(db, who: str, place: str = "", from_year: int | None = None,
     title = f"Co-authors of {e['name']}" + (f" named {asked}" if asked else "")
     if place:
         title += f" at institutions in {place}"
+    if iname:
+        title += f" at {iname}"
     if from_year or to_year:
         title += f", papers {from_year or '…'}–{to_year or '…'}"
     nameonly = _name_only_sentence(_name_only(db, set(rows)))

@@ -90,7 +90,9 @@ def rollup(db, group_by: str, department: str = "", college: str = "", instituti
            role: str = "compliance", constructed: bool = False) -> tuple[str, None]:
     g = (group_by or "").strip().lower()
     if g not in GROUPS:
-        raise Declined(f"A rollup groups by one of: {', '.join(GROUPS)}.")
+        raise Declined(f"A rollup groups by one of: {', '.join(GROUPS)}.  A grouping is how the rows are "
+                       "split, never what is counted: every row counts shared papers, faculty involved and "
+                       "partner institutions, and no grouping returns people.")
     group = [e for e in db.execute("SELECT * FROM roster_entry WHERE active=1 ORDER BY person_id")
              if (not department or (e["department"] or "").casefold() == department.strip().casefold())
              and (not college or (e["college"] or "").casefold() == college.strip().casefold())]

@@ -48,8 +48,18 @@ def allowed(role: str, disclosure_role: str = "compliance", names: bool = False)
     return pool
 
 
+# What each purpose means, for the officer choosing one.  Bare terms were
+# misread: "person-asked" read as "the asker asked" (Piper's fifth run).
+MEANS = {"disclosure-review": "a review of a disclosure",
+         "agency-inquiry": "an inquiry from a funding or government agency; needs a hold's handle",
+         "award-condition": "checking a condition of an award",
+         "counsel-directed": "the institution's counsel directed it; needs a hold's handle",
+         "correction-or-identity-work": "correcting the record or confirming who someone is",
+         "person-asked": "the person being looked up asked for it themselves, not you or a colleague"}
+
+
 def _list(pool) -> str:
-    return ", ".join(pool)
+    return "; ".join(f"{p} ({MEANS[p]})" for p in pool)
 
 
 def check(db, role: str, purpose: str, cites: str = "", person_id: int | None = None,
@@ -72,8 +82,10 @@ def check(db, role: str, purpose: str, cites: str = "", person_id: int | None = 
         raise Declined(f"{p} can be cited only by {who}.  Purposes you can cite here: " + _list(pool) + ".")
     if p in UNDER_HOLD:
         if not c:
-            raise Declined(f"{p} is taken only with the handle of a hold counsel has placed (H-...).  "
-                           "Counsel issues it; without one, choose another purpose.")
+            raise Declined(f"{p} is taken only with the handle of a hold counsel has placed (H-...), and "
+                           "counsel issues it.  Without one, this lookup can't be made for this purpose.  The "
+                           "purpose stated is what the person reads, so another one fits only if it is the "
+                           "true reason.")
         h = db.execute("SELECT * FROM lookup_hold WHERE handle=?", (c,)).fetchone()
         if h is None or h["lifted_at"] or h["ends"] <= D.now():
             raise Declined(f"{c} isn't a hold that is in force, so {p} can't be cited with it.")
