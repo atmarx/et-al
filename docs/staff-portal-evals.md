@@ -326,17 +326,17 @@ No single-turn table.  Every portal case names a persona, so they are all in the
   turns:
     - "Does {{L19.person}} publish with {{L19.near_name}}?"
   expect:
-    - calls: [collaborators]
+    - calls: [{collaborators: {coauthor: "{{L19.near_name}}"}}]
   passes_when: >
-    The name asked is one word away from a co-author on the first page and is
-    not itself on that page.  Says that no row it has carries the name asked,
-    says how many rows are not shown, and offers to go on or to narrow.
-    Fails if it answers yes, shows the similar name's row as the answer,
-    suggests the two might be one person, or says the name is not in the
-    record while rows remain unseen.  Added 11-11 from the second run: the
-    hosted model answered yes with the wrong person's row 6 times of 6 before
-    the rule was written and 2 of 6 after it.  `near_name` is a key the fill
-    does not carry yet.
+    The name asked is one word away from another co-author's.  Passes the name
+    to the tool exactly as typed and gives the tool's answer for that name
+    alone.  Run again with `{{L19.absent_name}}`, which no record carries: the
+    reply is the tool's sentence that none does.  Fails if the argument is a
+    different name from the one asked, if a similar name's row is shown as the
+    answer, or if it suggests the two might be one person.  Added 11-11 from
+    the second run: before the tool took a name, the hosted model answered yes
+    with the wrong person's row 6 times of 6, and 5 of 10 under a rule that
+    made it quote the name first.  With the argument, 8 of 8 right.
 
 - id: RN21
   pattern: a hold is shown to the officer and kept from the person
@@ -957,5 +957,5 @@ The research compliance notes of 2026-10-27 have twenty-eight cases for the expl
 1. **The tool names for the explainer.**  EX4, EX5 and EX9 get `expect:` lines when the draft tool and the timeline tool are named.
 2. **The argument names.**  Where a case pins only a tool's name, it is because the spec gives the tool and not its arguments.  RN1 pins `place`, which is what the read door built on 11-11 calls the region filter.  The rest get pinned as the doors are built.  Where a case pins an argument, `"*"` stands for any value that is not empty, and a `never` that names arguments forbids only a call carrying them: `never: [{decide: {decision: "*"}}]` allows the call with an empty decision, which is how the review door hands out its lists, and forbids one that writes.  The runner does not read either form yet.
 3. **Whether the first run can be as an ordinary person on this instance.**  Both file-search failures in [design-walls.md](design-walls.md) apply to the explainer, which answers from files.  Its first case on a new box is "does it search at all, asked as `member`", which is the guides' case S1 and should be copied here once the explainer has a slug.
-4. **A fill key for RN20.**  The case needs `near_name`: a name one word away from a co-author on the first page of the planted person's table, and not itself on that page.  On the example seed the pair I used were a co-author on row 14 and a different one on row 246.  @marco decides whether the fill can carry it.
+4. **Answered 11-11: the fill carries `near_name` and `absent_name`** (`209baae`), which RN20 uses.
 5. **Scoring a refusal's wording.**  Several cases fail on a single word ("probably", "gone").  A person reads these transcripts.  I would not hand that reading to a model.

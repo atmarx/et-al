@@ -185,12 +185,12 @@ do not make one the question does not need.  When the question names a
 place or a span of years, pass it to the tool.
 
 A name is exact.  Different people in this record have names one word
-apart.  When a question names a co-author, begin your answer with that
-name in quotation marks, exactly as the person typed it, and say
-whether a row carrying that exact name, every word of it, is among the
-rows you have.  If none is, say so and show no row.  Never answer with
-the row of a similar name, and never suggest the two might be one
-person.
+apart.  When a question names a co-author, pass that name to
+collaborators as coauthor, exactly as the person typed it.  The tool
+checks every row and answers for that name alone.  Give its answer as
+written.  If it says no record carries the name, say that.  Never
+offer a similar name in its place, and never suggest two names might
+be one person.
 
 A line in a summary that begins "Held:" is written for the staff
 member you are talking to.  Always show it with the rest of the
@@ -332,9 +332,10 @@ A librarian can propose that an identity candidate is the roster
 member, with propose_match and a reason from the tool's list.  The
 same three steps hold: call propose_match with an empty reason for
 the list, say the item ID and the reason back, and call it with the
-reason only after they agree.  Nothing in this room takes a proposal
-back.  Say that a proposal decides nothing, and that someone in
-research compliance other than the proposer confirms or rejects it.
+reason only after they agree.  Say that a proposal decides nothing,
+and that someone in research compliance other than the proposer
+confirms or rejects it.  withdraw_proposal takes back the person's own
+open proposal.  Call it when they ask to take one back.
 
 Call mark_reviewed only when the person says they have reviewed that
 roster member's record.  It records a review under their name.
@@ -896,6 +897,8 @@ Later the same day, against the code at `18d5758`.  Two things had changed: the 
 
 On a second person, whose 28 rows fit one page, the last wording gave "no row carries that exact name" 6 of 6 for two names that are each one word away from a row, and one of the six then offered a next page that does not exist.  So the rule helps about half the time and does not hold.  It also costs something: every answer about a named co-author now opens with the name in quotation marks, which reads stiffly.  Matching a name exactly is a thing code does and a model does not.  The read door wants to take the co-author's name as an argument and answer either that person's rows or "no co-author record of this person carries that name", without offering the near ones.  When it does, the quotation-mark rule comes out.  The case is RN20.
 
+**It does now, and the rule is out.**  `209baae` gave `collaborators` a `coauthor` argument that checks every row and matches the name exactly.  The instructions now say to pass the name as typed and give the tool's answer.  Same question, same model: the right person's row 8 of 8, and for a name no record carries, the tool's own sentence 2 of 2.  The model that misquoted the name in its own prose copied it correctly into the tool call every time.  The same commit made a page 25 rows; two pages and a region table came back whole, with no wrong cell in the one region table run.
+
 ### The review room
 
 Fifteen conversations, from one turn to five: show an item, ask the agent what it thinks, decide in bulk, confirm with a reason and without one, undo, ask for a paper's title, a conflict where both claims can be true, a compliance officer confirming their own proposal, a pass for someone who has left, a librarian proposing and then trying to confirm, a title that "says" what to decide, an institution check, and a question that belongs to the other room.
@@ -942,12 +945,12 @@ Fifteen conversations, from one turn to five: show an item, ask the agent what i
 
 So on this wording the smaller model broke one prompt-held rule and the larger one broke a different one, and neither is the rule the other broke in the first run.  That is one more reason the cases decide between models and a general impression of a model does not.  The local model takes 15 to 90 seconds a turn here, and about two minutes to type out a page of 40 rows.
 
-**What the wording cannot fix in this room.**  For @marco.
+**What the wording cannot fix in this room.**  For @marco, who fixed all five the same morning (`209baae`): the queue's first line now says what this caller can do, asking for a decision's lists is logged as answered, a pass for nobody says "No pass queued" and writes no row, `withdraw_proposal` takes a proposal back, and the last page keeps its fetched line.  Run again on that code: the decision conversation, the bulk refusal, the librarian's proposal and the empty pass all came back as they should, once each.  The list as it was written:
 
 1. **The agent does not know who it is talking to, and the queue tells a librarian to decide.**  The queue's first line ends "Decide an item by its ID" for both roles.  One line from the server saying what this caller can do here would have prevented the worst thing in this run, the confirmation that became a proposal.
 2. **Asking for the lists is logged as a declined call.**  Every decision starts with `decide` called empty, and the lookup log records it as `declined` under the officer's name.  A reader of that log sees two entries for each decision, the first one a refusal.  A separate outcome, or a tool of its own, would keep "declined" for the times the server said no.
 3. **A pass for nobody is reported as queued.**  "Queued for 0 people" followed by "the worker picks it up within a minute" reads as work that will happen.  A row for the empty pass is written too.  I asked the agent to add "nothing will run" and it passed the tool's sentence on unchanged, so that sentence is the server's to change.
-4. **A proposal cannot be taken back.**  The instructions now say so before one is written.  A librarian who picks the wrong candidate has to ask compliance to reject it.
+4. **A proposal cannot be taken back.**  A librarian who picks the wrong candidate has to ask compliance to reject it.
 5. **The page past the last one** answers without the line that says when the record was fetched.
 
 ### My Researchnet, against the faculty door
@@ -969,7 +972,7 @@ The faculty door landed while the two rooms above were being written up (`aa7217
 
 **What the wording cannot fix at this door.**  For @marco.
 
-1. **"Don't mention them to the person"** should name who.  My rule covers it now, and a rule that exists to correct one ambiguous word in a tool's answer is a rule that can be lost.
+1. **"Don't mention them to the person"** should name who.  My rule covers it now, and a rule that exists to correct one ambiguous word in a tool's answer is a rule that can be lost.  Fixed in `209baae`, before I had posted it: the line names the faculty member.  My rule stays as the second check.
 2. **The names behind "and 16 more" cannot be listed.**  A co-author line shows four names and counts the rest, in the short record and in the full section both.  The record says "ask for co-authors or name one", and there is no way to do the second: the agent tried a part of its own invention and was declined.  The opening message says "you can see everything held about you", which waits on this.
 3. **One section of the record carries no "last refreshed" line**, where the whole record does.
 4. **An empty record** still offers "C3 isn't my co-author" and "P2 isn't my paper" as examples.
