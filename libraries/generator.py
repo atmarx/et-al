@@ -97,7 +97,10 @@ class World:
         self.people: dict[str, dict] = {}
         self._orcids: set = set()
         self._names = set()
+        # A deployment's seed names its own journals; the neutral one uses ours.
+        self.venues = list(m.get("venues") or VENUES)
         self._build_people()
+        self._check_pairs()
 
     # people -------------------------------------------------------------------
     def _person(self, p: dict, home: bool) -> dict:
@@ -111,6 +114,15 @@ class World:
         q.setdefault("campus", True)      # a curated campus profile
         self._names.add(q["name"])
         return q
+
+    def _check_pairs(self):
+        """`with:` on a collaborator lists the roster members they write with.
+        A key that isn't a roster member is a typo that would quietly leave
+        someone unpaired, so the seed is refused."""
+        for k, p in sorted(self.people.items()):
+            for r in p.get("with") or []:
+                if r not in self.people or not self.people[r]["home"]:
+                    raise ValueError(f"collaborator {k}: with: {r} is not a roster member in the seed")
 
     def _build_people(self):
         rng = self.rng
@@ -213,10 +225,17 @@ class World:
             works.append(w)
 
         home_pub = sorted(k for k, p in self.people.items() if p["home"] and p["works"])
-        # c-lark is L07's alone: the other Lark Sample appears on no
-        # generated paper, so "never merged" is tested by one case, cleanly.
+        # L07's same-named outsider appears on no generated paper, so "never
+        # merged" is tested by one case, cleanly.  The seed marks them with
+        # `generated_papers: false`, under whatever key it likes.
         outside = sorted(k for k, p in self.people.items()
-                         if not p["home"] and k != "c-lark" and not k.startswith("x-pad"))
+                         if not p["home"] and p.get("generated_papers", True)
+                         and not k.startswith("x-pad"))
+        # Who writes with whom: an outsider with `with:` writes only with those
+        # roster members, and one without it with anyone.  A seed with no
+        # `with:` anywhere renders exactly as before.
+        free = [k for k in outside if not self.people[k].get("with")]
+        paired = {k: set(self.people[k]["with"]) for k in outside if self.people[k].get("with")}
         total = int(self.meta["generated_works"])
         extra = max(3, total // 30)       # new papers that appear in snapshot 2
         for i in range(total + extra):
@@ -234,7 +253,9 @@ class World:
             authors = [rng.choice(eligible)]
             if rng.random() < 0.2 and len(eligible) > 1:
                 authors.append(rng.choice([k for k in eligible if k not in authors]))
-            authors += rng.sample(outside, rng.randrange(1, 5))
+            pool = outside if not paired else sorted(
+                set(free) | {k for k, w in paired.items() if w & set(authors)})
+            authors += rng.sample(pool, min(rng.randrange(1, 5), len(pool)))
             rng.shuffle(authors)
             held = []
             if rng.random() < 0.75:
@@ -245,7 +266,7 @@ class World:
             works.append({
                 "case": None,
                 "title": f"{rng.choice(TITLE_A)} {rng.choice(TITLE_B)} {rng.choice(TITLE_C)}",
-                "date": date, "venue": rng.choice(VENUES), "type": rng.choice(TYPES),
+                "date": date, "venue": rng.choice(self.venues), "type": rng.choice(TYPES),
                 "authors": authors, "in": held, "doi": doi(), "campus": {},
                 "consortium": {}, "first_snapshot": 2 if later else 1})
         return works

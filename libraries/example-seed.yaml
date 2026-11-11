@@ -92,8 +92,9 @@ collaborators:
   - {key: c-glen,  name: Glen Specimen,    spans: [{inst: I-0006, start: 2011}]}
   - {key: c-isle,  name: Isle Example,     spans: [{inst: I-0007, start: 2011}]}
   - {key: c-june,  name: Juniper Fixture,  spans: [{inst: I-0003, start: 2011}, {inst: I-0010, start: 2011}]}
-  # L07: same name as r-lark, a different person with a different ORCID.
-  - {key: c-lark,  name: Lark Sample,      spans: [{inst: I-0014, start: 2011}]}
+  # L07: same name as r-lark, a different person with a different ORCID, and
+  # on no generated paper (`generated_papers: false`).
+  - {key: c-lark,  name: Lark Sample,      spans: [{inst: I-0014, start: 2011}], generated_papers: false}
   - {key: c-oak,   name: Oak Placeholder,  spans: [{inst: I-0012, start: 2011}]}
   # L24: at the institution with a local-language form.
   - {key: c-tarn,  name: Tarn Specimen,    spans: [{inst: I-0011, start: 2011}]}

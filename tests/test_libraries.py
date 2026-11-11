@@ -67,3 +67,47 @@ def test_the_seed_carries_every_planted_case(index):
     want = {f"L{n:02d}" for n in range(1, 24)} - {"L06", "L08", "L09", "L10", "L21", "L22", "L23"}
     want |= {"L06a", "L06b", "L06c", "L06d", "L21a", "L21b"}
     assert want <= set(index["cases"]), want - set(index["cases"])
+
+
+def _seed():
+    import yaml
+    return yaml.safe_load(SEED.read_text())
+
+
+def test_a_seed_says_who_writes_with_whom_and_the_generator_keeps_to_it():
+    """An institution's seed lists each collaborator's roster co-authors as
+    `with:`.  A generated paper then carries an outsider only beside someone
+    they write with; one with no `with:` writes with anyone."""
+    import pytest
+    from libraries.generator import World
+    seed = _seed()
+    roster = [p["key"] for p in seed["roster"] if p.get("works", True) and not p.get("left")]
+    for i, c in enumerate(seed["collaborators"]):
+        if c.get("generated_papers", True):
+            c["with"] = [roster[i % len(roster)]]
+    seed["meta"]["venues"] = ["Constructed Journal of One Thing", "Constructed Journal of Another"]
+    w = World(seed)
+    works = [x for x in w.build_works() if not x["case"]]
+    assert works
+    for x in works:
+        home = {a for a in x["authors"] if w.people[a]["home"]}
+        for a in x["authors"]:
+            if w.people[a].get("with"):
+                assert set(w.people[a]["with"]) & home, (a, x["authors"])
+        assert x["venue"] in seed["meta"]["venues"]
+    # A typo in `with:` is refused, not quietly left unpaired.
+    seed["collaborators"][0]["with"] = ["r-nobody"]
+    with pytest.raises(ValueError, match="not a roster member"):
+        World(seed)
+
+
+def test_the_same_named_outsider_is_marked_by_a_field_not_a_key():
+    from libraries.generator import World
+    seed = _seed()
+    twin = next(c for c in seed["collaborators"] if c["key"] == "c-lark")
+    twin["key"] = "c-anything"
+    for pl in seed["planted"]:
+        pl["authors"] = ["c-anything" if a == "c-lark" else a for a in pl["authors"]]
+    w = World(seed)
+    generated = [x for x in w.build_works() if not x["case"]]
+    assert not any("c-anything" in x["authors"] for x in generated)
