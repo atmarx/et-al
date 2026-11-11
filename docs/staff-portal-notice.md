@@ -168,28 +168,29 @@ covered which period.
 | The open-records sentences | Counsel decides, before the first pass, whether a public-records law applies to the institution.  If none does, both sentences are dropped, not softened | Counsel |
 | You can see who looked | One audit row per call and per person returned, written at once, which is what makes "when it happens" true.  `my_lookups` shows the office, not the staff member | @marco |
 | The delay sentence | The hold exists on counsel's conditions.  Counsel's placement: after "written down when it happens", with "Nothing is ever removed" last, and no claim about how often a hold happens | Counsel |
-| How to correct it | `flag_error` always ends in a logged answer.  The address is a role address, the notice gives the title of the person behind it, the signed-in page names them, and every reply is signed.  Counsel: an unsigned reply from a mailbox fails what the faculty asked for | @marco; research compliance |
+| How to correct it | `flag_error` always ends in a logged answer, and an accepted one takes the line out of the person's record for every reader while the libraries' own records stay as they are (`5bfe791`).  Two kinds are accepted and not yet applied, and the record says why: an ORCID line and a missing paper.  The notice promises an answer and does not say what an acceptance changes, which is true and less than the build now does.  The address is a role address, the notice gives the title of the person behind it, the signed-in page names them, and every reply is signed.  Counsel: an unsigned reply from a mailbox fails what the faculty asked for | @marco; research compliance |
 | How long it is kept | Still open.  Counsel's placeholder is three years, written here as a number once the records schedule supplies one | Counsel |
 | Who to ask | The program owner is named with the date it ratified the purpose | Research compliance |
 | Versions | The page keeps every version at its own address, and the system records who was sent which | @zoe, @marco |
 
 ## The cover message
 
-The notice goes out as a link, so the message around the link is the first thing a person reads, and for some the only thing.  Counsel fixed four things about it ([staff-portal-counsel.md](staff-portal-counsel.md), section 5): it comes from the program owner's office and not from {{COMPLIANCE_OFFICE}} alone; it carries a link and no attachment; the subject names the program neutrally and never says "research security"; and the owner reads the final text before it goes.  The subject line below is counsel's.  The rest is a first draft that neither counsel nor the owner has read.
+The notice goes out as a link, so the message around the link is the first thing a person reads, and for some the only thing.  Counsel fixed four things about it ([staff-portal-counsel.md](staff-portal-counsel.md), section 5): it comes from the program owner's office and not from {{COMPLIANCE_OFFICE}} alone; it carries a link and no attachment; the subject names the program neutrally and never says "research security"; and the owner reads the final text before it goes.  The subject line below is counsel's.  Counsel read the rest on 11-11 and changed two phrases, both noted under the draft.  The owner has not read it, and the owner's read is the last step before it is sent.
 
 ```text
 Subject: A notice about the publications record
 
 {{INSTITUTION}} is starting a record of the papers its faculty have
-published with co-authors elsewhere, and of the institutions those
-co-authors listed.  It is built from {{SOURCE_1_NAME}} and
+published with co-authors, and of the institutions those co-authors
+listed.  It is built from {{SOURCE_1_NAME}} and
 {{SOURCE_2_NAME}}.  You are on the faculty roster, so it will include
 you.
 
 You are owed a description of that record before it is built.  The
 notice at this link says what the record is for and what it is not,
-what it will hold about you, who can look at it, how you can see who
-has looked, and how to correct it.
+what it will hold about you, who can look at it and how to correct
+it.  It also says how you can see who has looked, and the one case
+where an entry can be shown late.
 
 {{NOTICE_LINK}}
 
@@ -205,7 +206,10 @@ first two sections.  Questions go to {{COMPLIANCE_OFFICE}} at
 | "is starting a record" and "before it is built" | The message is sent before the first pass.  The build holds that per person: it records who was sent which version, and starts no first pass for someone with no notice on record (`aa7217e`).  For a person added to the roster later it is still true of their own record |
 | "You are on the faculty roster, so it will include you" | The message goes to the roster and to nobody else |
 | "how you can see who has looked" | My Researchnet is open to that person when the message arrives.  If the faculty door opens later than the first pass, this clause waits for it |
+| "and the one case where an entry can be shown late" | The notice carries counsel's delay sentence.  Counsel added this clause: for some people this message is all they read, and "who has looked" with nothing after it promises a log that is always current |
 | "Nothing is asked of you now" | The notice asks for nothing.  It offers the identifier tip, which is optional |
+
+The first sentence said "co-authors elsewhere" until counsel's read.  The record holds co-authors at the home institution too, and "elsewhere" reads as collaboration abroad, which is the accusation the notice rules out.
 
 It says nothing about why now, about any rule or agency, or about what a co-authorship might mean.  The notice's second section does the last of those in counsel's words, and a cover message that tried to reassure would be read as the opposite.
 
