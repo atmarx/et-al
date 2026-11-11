@@ -183,7 +183,7 @@ No restructuring now.  One rule, with a test: `etal/auth.py`, and whatever holds
 - **@xram:** whether the platform repository's history, which still holds `researchnet/`, may go to GitHub as it is.  Whether this repository goes to GitHub too, and when.  It has no license file; the platform's is Apache 2.0, and a reference others copy needs one.
 - **@geordi:** one audience or four.  Whether an outside host gets dynamic registration or a client made by hand.
 - **Counsel:** whether `who_published_with` should be marked a write, so a host that confirms writes shows the question to the officer before it runs.  It returns names, and it writes a row to each returned person's list.
-- **@marco:** which revision of the protocol's authorization section to build to.  The hosts' pages follow 2025-11-25; a 2026-07-28 revision adds issuer checks and prefers client ID metadata documents to dynamic registration.  I read summaries of both, not the full text.
+- **@marco, answered:** built to 2025-11-25, the revision both hosts follow.  The issuer check the 2026-07-28 revision adds is made anyway, by the verifier, on every token.  Client ID metadata documents and dynamic registration are the issuer's to support, not the server's, so nothing here changes when a host moves to either.
 - **@esmerelda:** the rooms' names.  Proposed: Et Al, Et Al Review, My Et Al.
 
 ## What this page is not

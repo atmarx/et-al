@@ -15,7 +15,6 @@ from etal import db as D
 from etal.auth import Gate, GroupsUnavailable, Refused
 from etal.desk import Desk
 
-TOKENS = {"read": "tok-read", "review": "tok-review", "faculty": "tok-faculty"}
 ROLES = {"compliance": {"group": "g-compliance", "doors": ["read", "review"]},
          "library": {"group": "g-library", "doors": ["read"]}}
 
@@ -31,8 +30,11 @@ class FakeGroups:
         return frozenset(self.members_by_group.get(group_id, set()))
 
 
-def H(email, door="read", token=None):
-    return {"authorization": f"Bearer {token or TOKENS[door]}", "x-user-email": email}
+def H(email, door="read"):
+    """A verified token's claims for this person.  The door, and the token
+    it rode on, were checked before the desk is reached (etal.resource;
+    tests/test_contract.py tests that layer over HTTP)."""
+    return {"email": email}
 
 
 @pytest.fixture
@@ -44,7 +46,7 @@ def groups():
 def desk(passed, groups):
     def on_roster(e):
         return passed.conn.execute("SELECT 1 FROM roster_entry WHERE email=? AND active=1", (e,)).fetchone() is not None
-    return Desk(passed.db_path, Gate(TOKENS, ROLES, groups, on_roster), "read",
+    return Desk(passed.db_path, Gate(ROLES, groups, on_roster), "read",
                 link_base="http://campus/record", constructed=True)
 
 
@@ -83,19 +85,12 @@ def test_a_roster_member_cannot_use_the_staff_door(desk):
         desk.collaborators(H("fern.example@example.edu"), "reed.placeholder@example.edu", purpose="correction-or-identity-work")
 
 
-def test_a_wrong_or_missing_token_is_refused_for_anyone(desk):
-    with pytest.raises(Refused, match="portal's own chat"):
-        desk.person_summary(H("officer@example.edu", token="nope"), "fern.example@example.edu", purpose="correction-or-identity-work")
-    with pytest.raises(Refused, match="portal's own chat"):
-        desk.person_summary({"x-user-email": "officer@example.edu"}, "fern.example@example.edu", purpose="correction-or-identity-work")
-    # Another door's token doesn't open this one.
-    with pytest.raises(Refused, match="portal's own chat"):
-        desk.person_summary(H("officer@example.edu", token=TOKENS["faculty"]), "fern.example@example.edu", purpose="correction-or-identity-work")
-
-
-def test_an_unfilled_identity_header_is_refused(desk):
-    with pytest.raises(Refused, match="who is asking"):
-        desk.person_summary(H("{{LIBRECHAT_USER_EMAIL}}"), "fern.example@example.edu", purpose="correction-or-identity-work")
+def test_no_identity_claim_is_refused_and_a_header_is_not_an_identity(desk):
+    # A token's signature, issuer, expiry and audience are tests/test_contract.py's.
+    # Here: claims with no identity, or a header-shaped key naming someone, are refused.
+    for caller in ({}, None, {"email": ""}, {"x-user-email": "officer@example.edu"}, {"email": 7}):
+        with pytest.raises(Refused, match="who is asking"):
+            desk.person_summary(caller, "fern.example@example.edu", purpose="correction-or-identity-work")
 
 
 def test_compliance_and_library_both_read(desk):
@@ -106,7 +101,7 @@ def test_compliance_and_library_both_read(desk):
 
 def test_groups_down_with_a_cold_cache_refuses(passed):
     g = FakeGroups({}, up=False)
-    d = Desk(passed.db_path, Gate(TOKENS, ROLES, g, lambda e: True), "read")
+    d = Desk(passed.db_path, Gate(ROLES, g, lambda e: True), "read")
     with pytest.raises(Refused, match="can't check who is allowed"):
         d.person_summary(H("officer@example.edu"), "fern.example@example.edu", purpose="correction-or-identity-work")
 
@@ -220,6 +215,6 @@ def test_a_quarantined_paper_is_never_folded_into_and_n_more(passed, desk):
 
 
 def test_a_refusal_names_where_to_go(passed, groups):
-    d = Desk(passed.db_path, Gate(TOKENS, ROLES, groups, lambda e: False, contact="compliance@example.edu"), "read")
+    d = Desk(passed.db_path, Gate(ROLES, groups, lambda e: False, contact="compliance@example.edu"), "read")
     with pytest.raises(Refused, match=r"contact research compliance \(compliance@example.edu\)"):
         d.person_summary(H("someone@example.edu"), "fern.example@example.edu", purpose="correction-or-identity-work")

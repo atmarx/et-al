@@ -109,7 +109,7 @@ def main(argv=None) -> int:
     if a.cmd == "lookups":
         from .oversight import lookup_log
         conn = D.connect(os.environ.get("ETAL_DB", "/data/et-al.sqlite"))
-        from .desk import audit
+        from .audit import audit
         print(lookup_log(conn, a.start, a.end))
         audit(conn, by, "operator", "cli", "lookups", {"start": a.start, "end": a.end}, None, "answered")
         return 0

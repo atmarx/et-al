@@ -12,17 +12,17 @@ Et Al will be the reference architecture for anyone who builds their own MCP ser
 
 | Rule | Where it is here | State |
 |---|---|---|
-| The person is a token from the institution's own sign-in, never a header the chat stamps, and the server checks the token's audience and never passes it on | `etal/auth.py` | **Not yet.**  The doors still take a shared token and the chat's email header.  Becoming an OAuth 2.1 resource server is the next change |
-| Every tool says whether it writes | the `@mcp.tool` declarations in `etal/desk.py` | **Not yet** |
+| The person is a token from the institution's own sign-in, never a header the chat stamps, and the server checks the token's audience and never passes it on | `etal/resource.py` (the 401, the metadata, the verifier), `etal/auth.py` (one claim, then the role) | **Built, against a test issuer** (`tests/test_contract.py`: no token, wrong audience, wrong issuer, expired and a stranger's key each get a 401; a forged email header changes nothing; no token text is logged).  Not yet run against a real one: step 0 of [the contract](docs/remote-mcp-contract.md) |
+| Every tool says whether it writes, with all four hints | `etal/annotations.py`, one row per tool, registered by `etal/desk.py` | **Built.**  A test holds the registered tools to the table, so a tool without a row can't ship |
 | Authorization, refusals and the fixed lists live in the tool, not in an agent's instructions.  Another host may not take your instructions at all | `etal/purpose.py`, `etal/review.py`, `etal/auth.py` | Built: purposes from a fixed list, a refusal kept for a day, no list offered after a refusal, no example shaped like a real handle, reasons that cite the act they rest on |
 | The server writes its own refusals, in sentences a person can read, and the model passes them on | `Refused` and `Declined` | Built |
 | Every call leaves an append-only audit row, refusals included, and the owner reads the log on a page with no model in front of it | `etal/desk.py` `audit`, `etal/oversight.py` | Built; the page is not |
-| Tests run on constructed data, never a real person | `libraries/`, `tests/` | Built: 148 pass |
+| Tests run on constructed data, never a real person | `libraries/`, `tests/` | Built: 165 pass |
 | One evaluation run has no instructions at all, to show what the tools hold alone | the evals pages under `docs/` | Done once, by hand (Piper's seventh run) |
 
 **This application** is everything else: co-authorship, identity review, the notice and the hold, the two constructed libraries.  Copy the pattern, not the application.
 
-**Not yet proven:** per-user sign-in from the platform's pinned chat to a tool server.  The chat's documentation describes it, and nobody here has run it.  Until it has run, the first row is a plan.
+**Not yet proven:** per-user sign-in from the platform's pinned chat to a tool server.  The chat's documentation describes it, and nobody here has run it.  The server's side is built and tested against a test issuer; until the proof runs, the chat's side is a plan.
 
 ## The constructed libraries
 
@@ -56,7 +56,9 @@ The code behind [docs/researchnet-spec.md](docs/researchnet-spec.md), built to t
 | `etal/retention.py` | What removal does to the sources' stored replies, and how long they last |
 | `etal/purge.py` | Removing a source whose terms ended, with a dry run and a `purge_event` of counts (L22) |
 | `etal/fill.py` | The eval runner's `{{Lnn.key}}` values and the four personas, from the seed's index and the database |
-| `etal/auth.py` | Per-door tokens, the Groups API check with a five-minute cache, refusal when it can't be reached cold |
+| `etal/auth.py` | The Gate: who is asking from one claim of a verified token (`email` by default), then the role from the Groups API (five-minute cache, refused when it can't be reached cold) or from a claim on the token.  Part of the pattern |
+| `etal/resource.py` | The door as an OAuth 2.1 resource server: the 401 and the protected-resource metadata, and the token's signature, issuer, expiry and audience checked by fastmcp's `JWTVerifier` before any tool runs.  No unauthenticated mode.  Part of the pattern |
+| `etal/annotations.py`, `etal/audit.py` | Every tool's four hints; the append-only audit row.  Part of the pattern, and neither imports the application (tested) |
 | `etal/cli.py` | The worker: `work` (the service, running passes the review door queues), and from the operator's shell `authority`, `roster`, `pass`, `resume`, `status`, `purge`, `withdraw`, `fill`, `notice`, `hold`, `lookups`, `laboratories` |
 
 **Not built yet**, in the spec's build order: the judging model (step 3), `whats_new` and `find_candidates` (4; a pass already gathers candidates for a name-only person, so `refresh_person` covers the second), `source_coverage` (5), `export_my_web` (the last of 6), scheduled passes (8).  The intake room's draft-fields service and the dated-obligations tool come after Et Al.
@@ -65,7 +67,7 @@ The code behind [docs/researchnet-spec.md](docs/researchnet-spec.md), built to t
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m pytest -q                       # 148 pass; L14 skips by name
+.venv/bin/python -m pytest -q                       # 165 pass; L14 skips by name
 .venv/bin/python -m libraries.generator libraries/example-seed.yaml render/
 LIBRARY=campus RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8701
 LIBRARY=consortium RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8702
@@ -78,6 +80,20 @@ ETAL_DB=etal.sqlite CAMPUS_URL=http://localhost:8701 CONSORTIUM_URL=http://local
 
 After a pass, `python -m etal.cli fill render/index.json` prints what the eval cases' `{{Lnn.key}}` placeholders stand for on this seed: `person`, `email`, `department`, `coauthor`, `institution`, `country`, `region`, `lab`, `doi`, `item` (the open queue item the case produced), `near_name` (a co-author further down the table whose name is one word away from one on the first page) `absent_name` (one word away from a first-page co-author, and carried by no record at all) and `absent_doi` (a DOI on the seed's prefix that neither library lists), plus `faculty` (`person`, `email` and `department` of the roster member the faculty persona is), `roster.unlisted_department` (a department no one active on the roster is in), and `personas` (who the runner signs in as for `compliance`, `library`, `faculty` and `member`).  `college` sits beside `department`.  A case planted as several papers (`L21a`, `L21b`) is also filled under its base ID (`L21`) with the values its parts agree on.  A key a case doesn't have is left out, so an unfillable placeholder fails loudly.
 
+## Signing in
+
+Each door is an OAuth 2.1 resource server ([the contract](docs/remote-mcp-contract.md)).  A call with no token gets a 401 pointing at `/.well-known/oauth-protected-resource/mcp`, which names the issuer.  A token is checked for its signature against the issuer's keys, its issuer, its expiry and its audience before any tool runs; then one claim says who is asking and the role source says what they may do.  The token is never passed on and never logged, and a header naming an email is ignored.  There are no shared door tokens and no unauthenticated mode.
+
+| Setting | For | Notes |
+|---|---|---|
+| `ETAL_ISSUER` | every door | The issuer's URL.  Its keys are found from its metadata, or `ETAL_JWKS_URI` |
+| `ETAL_AUDIENCE` | each door | The one audience this door accepts.  The same value for all four is allowed: the role check is the boundary, as the tests have always assumed |
+| `ETAL_PUBLIC_URL` | each door | The HTTPS address a client reaches it at |
+| `ETAL_IDENTITY_CLAIM` | every door | `email` by default.  Safe only where a person can't edit it at the issuer |
+| `ETAL_ROLE_SOURCE` | staff doors | `groups-api` (the default, with `GROUPS_*`) or `claim`, with `ETAL_ROLE_CLAIM` (`roles` by default) and each role's `claim` value in `roles.yaml` |
+
+In compose, the per-door values are `ETAL_AUDIENCE_<DOOR>` and `ETAL_PUBLIC_URL_<DOOR>`.
+
 ## The review door
 
 Compliance works the queue; the library lists identity candidates and proposes matches.  An item is `I` (identity candidate), `C` (conflict), `Q` (quarantined record) or `K` (institution check) with a number.  `decide` takes an item, a decision and a reason, each from a fixed list (`etal/db.py`, `DECISIONS`); a wrong one is answered with the list.  A decision is one more claim with source `staff`, it never changes a source's row, and `withdraw_decision` removes what it added and reopens the item.  There is no confirm step on the server: the call writes, and the undo is the withdrawal.  Whoever proposed a match can't confirm it, and can take it back with `withdraw_proposal`.  `decide` called with no decision and no reason answers the lists, and is logged as answered.  The queue's first line says what the caller can do there, compliance or library.  A pass asked for someone who can't be passed over (left the roster, or no notice) writes no pass row and says why.  A decline (a wrong reason, the proposer confirming) is logged as `declined`, a refusal at the door as `refused`.
@@ -86,7 +102,7 @@ The desk holds no source credential, so `start_pass` and `refresh_person` only q
 
 ## The faculty door
 
-Every active roster member may open it, and it only ever answers about the caller: no tool takes a person, so there is no way to ask about someone else (tested by signature).  A staff token opens no faculty door, and the faculty token opens no staff door.  On a box it is the `et-al-faculty` service in `compose.yml`, with its own `ETAL_TOKEN_FACULTY`; `ETAL_INSTITUTION` names whose counsel the delay sentence means.
+Every active roster member may open it, and it only ever answers about the caller: no tool takes a person, so there is no way to ask about someone else (tested by signature).  A faculty member signed in opens no staff door: the role check, whatever the token's audience.  On a box it is the `et-al-faculty` service in `compose.yml`, with its own audience and address; `ETAL_INSTITUTION` names whose counsel the delay sentence means.
 
 - **`my_record`** is the whole record in the order of the screens page (`docs/staff-portal-screens.md`, section 3): *In short*, who the record thinks you are, institutions you've listed, co-authors by their institution, papers, what is held for a check, your flags, what you can do.  Every line has a handle (`I1`, `A2`, `C3`, `P4`), and sources are words.  A section stops at five lines and says how to ask for the rest; `part` asks for one section, 25 lines at a time, or for one line in full by its handle: `C2` lists every co-author entry on it and every paper it counts.  Every view says when the record was last refreshed, and the flag examples name lines the record has.  The handles of the last answer are kept, so a flag means the line the person saw.  Titles show here, because the record is the person's own; a quarantined paper shows only its link.
 - **`my_lookups`** lists the staff lookups of the caller's record, newest first, by office (research compliance, the library) and never by person, with what's new since they last asked.  The delay sentence ends every answer, whether or not a hold has ever existed, and counts count only what the person can see.  A person's own calls aren't lookups.

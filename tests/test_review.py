@@ -19,7 +19,6 @@ from etal.fill import fill
 from etal.purge import purge
 from etal.review import WITHDRAWN_NAME, withdraw_person
 
-TOKENS = {"read": "tok-read", "review": "tok-review", "faculty": "tok-faculty"}
 ROLES = {"compliance": {"group": "g-compliance", "doors": ["read", "review"]},
          "library": {"group": "g-library", "doors": ["read", "review"]}}
 OFFICER, OFFICER2, LIBRARIAN = "officer@example.edu", "second.officer@example.edu", "librarian@example.edu"
@@ -31,7 +30,10 @@ class Groups:
 
 
 def H(email, door="review"):
-    return {"authorization": f"Bearer {TOKENS[door]}", "x-user-email": email}
+    """A verified token's claims for this person.  The door, and the token
+    it rode on, were checked before the desk is reached (etal.resource;
+    tests/test_contract.py tests that layer over HTTP)."""
+    return {"email": email}
 
 
 @pytest.fixture
@@ -41,7 +43,7 @@ def reviewed(rig):
 
     def on_roster(e):
         return rig.conn.execute("SELECT 1 FROM roster_entry WHERE email=?", (e,)).fetchone() is not None
-    gate = Gate(TOKENS, ROLES, Groups(), on_roster)
+    gate = Gate(ROLES, Groups(), on_roster)
     rig.review = Desk(rig.db_path, gate, "review", link_base="http://campus/record", constructed=True)
     rig.read = Desk(rig.db_path, gate, "read", link_base="http://campus/record", constructed=True)
     return rig

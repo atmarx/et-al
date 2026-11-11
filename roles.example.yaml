@@ -2,7 +2,10 @@
 # deployment's own group IDs in it.  Adding an office is a row here, not a
 # code change (researchnet-spec.md, "Roles, not one staff list").
 #
-# `group` is a Groups API group ID (Globus at work, Fauxbus at home).  The
+# `group` is a Groups API group ID (Globus at work, Fauxbus at home), asked
+# when ETAL_ROLE_SOURCE is groups-api, the default.  `claim` is the value
+# looked for in the token's role claim (ETAL_ROLE_CLAIM) when it is `claim`;
+# unset, the role's own name.  The
 # faculty door needs no row: every active roster member may open it, and it
 # only ever answers about the caller.
 #

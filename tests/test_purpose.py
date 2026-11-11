@@ -11,7 +11,7 @@ from etal.auth import Gate, Refused
 from etal.desk import Desk
 from etal.rollup import load_laboratories
 
-from test_faculty import FERN, LIBRARIAN, OFFICER, ROLES, TOKENS, Groups, H, fac  # noqa: F401  (fixture)
+from test_faculty import FERN, LIBRARIAN, OFFICER, ROLES, Groups, H, fac  # noqa: F401  (fixture)
 from test_names import LAB, LIST
 
 OWNER = "owner@example.edu"
@@ -42,7 +42,7 @@ def test_who_may_cite_what(fac, clock):
     clock.skip()
     assert "Co-authors of" in fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="person-asked")
     # disclosure-review belongs to the role the notice names, and only that one.
-    gate = Gate(TOKENS, ROLES, Groups(), lambda e: True)
+    gate = Gate(ROLES, Groups(), lambda e: True)
     other = Desk(fac.db_path, gate, "read", disclosure_role="library")
     assert "the disclosure officer's role" in other.person_summary(H(OFFICER, "read"), FERN,
                                                                     purpose="disclosure-review")
@@ -110,26 +110,25 @@ def test_the_names_question_takes_the_first_four_and_a_hold_holds_every_name(fac
 
 
 def _owner(fac):
-    tokens = {**TOKENS, "owner": "tok-owner"}
     roles = {**ROLES, "owner": {"group": "g-owner", "doors": ["owner"]}}
 
     class G:
         def members(self, gid):
             return {"g-owner": {OWNER}, **{k: v for k, v in [("g-compliance", {OFFICER}),
                                                               ("g-library", {LIBRARIAN})]}}.get(gid, set())
-    gate = Gate(tokens, roles, G(), lambda e: False)
-    return Desk(fac.db_path, gate, "owner"), Desk(fac.db_path, gate, "read"), tokens
+    gate = Gate(roles, G(), lambda e: False)
+    return Desk(fac.db_path, gate, "owner"), Desk(fac.db_path, gate, "read")
 
 
 def test_the_owner_has_one_door_and_it_opens_only_the_log(fac):
-    owner, read, tokens = _owner(fac)
+    owner, read = _owner(fac)
 
     def OH(email):
-        return {"authorization": f"Bearer {tokens['owner']}", "x-user-email": email}
+        return {"email": email}
     with pytest.raises(Refused, match="program owner"):
         owner.lookup_log(OH(OFFICER), "2000-01-01", "2100-01-01")
     with pytest.raises(Refused):
-        read.person_summary({"authorization": "Bearer tok-read", "x-user-email": OWNER}, FERN,
+        read.person_summary({"email": OWNER}, FERN,
                             purpose="award-condition")
     text = owner.lookup_log(OH(OWNER), "2000-01-01", "2100-01-01")
     assert f"Read through the owner's door by {OWNER}" in text

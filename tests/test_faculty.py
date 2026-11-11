@@ -16,7 +16,6 @@ from etal.faculty import CANNOT_SHOW, delay_sentence
 from etal.retention import REDACTED
 from etal.review import withdraw_person
 
-TOKENS = {"read": "tok-read", "review": "tok-review", "faculty": "tok-faculty"}
 ROLES = {"compliance": {"group": "g-compliance", "doors": ["read", "review"]},
          "library": {"group": "g-library", "doors": ["read", "review"]}}
 OFFICER, LIBRARIAN = "officer@example.edu", "librarian@example.edu"
@@ -29,7 +28,10 @@ class Groups:
 
 
 def H(email, door="faculty"):
-    return {"authorization": f"Bearer {TOKENS[door]}", "x-user-email": email}
+    """A verified token's claims for this person.  The door, and the token
+    it rode on, were checked before the desk is reached (etal.resource;
+    tests/test_contract.py tests that layer over HTTP)."""
+    return {"email": email}
 
 
 @pytest.fixture
@@ -38,7 +40,7 @@ def fac(rig):
 
     def on_roster(e):
         return rig.conn.execute("SELECT 1 FROM roster_entry WHERE email=? AND active=1", (e,)).fetchone() is not None
-    gate = Gate(TOKENS, ROLES, Groups(), on_roster, contact="compliance@example.edu")
+    gate = Gate(ROLES, Groups(), on_roster, contact="compliance@example.edu")
     kw = {"link_base": "http://campus/record", "constructed": True}
     rig.faculty = Desk(rig.db_path, gate, "faculty", **kw)
     rig.read = Desk(rig.db_path, gate, "read", **kw)
@@ -75,14 +77,14 @@ def test_the_record_is_the_callers_own_and_says_where_each_line_comes_from(fac, 
 
 def test_there_is_no_way_to_name_anyone_else(fac):
     for tool in ("my_record", "my_lookups", "confirm_my_orcid", "flag_error"):
-        params = set(inspect.signature(getattr(Desk, tool)).parameters) - {"self", "headers"}
+        params = set(inspect.signature(getattr(Desk, tool)).parameters) - {"self", "caller"}
         assert not params & {"person", "email", "who"}, tool
     with pytest.raises(Refused, match="roster doesn't list you"):
         fac.faculty.my_record(H("outsider@example.edu"))
+    # A faculty member signed in opens no staff door: the role check, whatever
+    # the token's audience (tests/test_contract.py has the audience).
     with pytest.raises(Refused):
-        fac.faculty.my_record(H(FERN, "read"))           # a staff door's token opens no faculty door
-    with pytest.raises(Refused):
-        fac.read.person_summary(H(FERN), FERN, purpose="correction-or-identity-work")           # and the faculty token opens no staff door
+        fac.read.person_summary(H(FERN), FERN, purpose="correction-or-identity-work")
 
 
 def test_long_sections_page_and_handles_name_the_line_seen(fac):

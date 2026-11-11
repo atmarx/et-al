@@ -21,12 +21,12 @@ source credential.  It never writes a source's claim.  What it does write:
 the audit log, a row for every tool call, refusals included; staff
 decisions, each one more claim with source = staff; and a faculty member's
 own flags and offered ORCID, which change nothing until staff or the worker
-act on them.  Identity is never a tool argument; it comes from the headers
-LibreChat stamps on the call, and `etal.auth.Gate` decides what that identity
-may open.
+act on them.  Identity is never a tool argument: it is a claim on a token the
+institution's sign-in issued, verified before any tool runs (etal.resource),
+and `etal.auth.Gate` decides what that identity may open.  Every tool says
+whether it writes (etal.annotations).
 """
 
-import json
 import os
 from contextlib import closing
 from pathlib import Path
@@ -35,24 +35,16 @@ import yaml
 
 from . import db as D
 from . import faculty, oversight, purpose, read, review, rollup
+from . import annotations, resource
+from .audit import audit
 from .auth import Gate, Groups, Refused
 
 DOORS = ("read", "review", "faculty", "owner")
 
 
-def audit(conn, actor, role, door, tool, args, subject, outcome, purpose=None, cites=None,
-          refused_for=None, refused_purpose=None) -> None:
-    conn.execute(
-        "INSERT INTO audit_log (at, actor, role, door, tool, args, subject_person_id, outcome, purpose, cites, "
-        "refused_for, refused_purpose) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-        (D.now(), actor or "(unknown)", role or "(none)", door, tool,
-         json.dumps(args, sort_keys=True, default=str), subject, outcome, purpose, cites, refused_for,
-         refused_purpose))
-
-
 class Desk:
     """The tools, independent of the MCP framework, so tests can call them
-    with any headers they like."""
+    with any claims they like.  `caller` is a verified token's claims."""
 
     def __init__(self, db_path, gate: Gate, door: str, link_base: str = "", constructed: bool = False,
                  institution: str = "", disclosure_role: str = "compliance"):
@@ -62,13 +54,12 @@ class Desk:
         self.link_base, self.constructed, self.institution = link_base, constructed, institution
         self.disclosure_role = disclosure_role
 
-    def _call(self, headers: dict, tool: str, args: dict, fn):
+    def _call(self, caller: dict, tool: str, args: dict, fn):
         with closing(D.connect(self.db_path)) as conn:
             try:
-                email, role = self.gate.check(self.door, headers)
+                email, role = self.gate.check(self.door, caller)
             except Refused:
-                audit(conn, headers.get("x-user-email", "").strip().lower(), None, self.door, tool,
-                      args, None, "refused")
+                audit(conn, self.gate.identity(caller), None, self.door, tool, args, None, "refused")
                 raise
             try:
                 text, subject, *why = fn(conn, email, role)
@@ -91,13 +82,13 @@ class Desk:
         pid = read.find_roster(c, person)["person_id"]
         return purpose.check(c, role, why, cites, pid, self.disclosure_role, asker=who, key=f"P{pid}")
 
-    def person_summary(self, headers: dict, person: str, purpose: str = "", cites: str = "") -> str:
+    def person_summary(self, caller: dict, person: str, purpose: str = "", cites: str = "") -> str:
         def run(c, who, role):
             why = self._purpose(c, who, role, person, purpose, cites)
             return (*read.person_summary(c, person, self.link_base, self.constructed, role), *why)
-        return self._call(headers, "person_summary", {"person": person, "purpose": purpose, "cites": cites}, run)
+        return self._call(caller, "person_summary", {"person": person, "purpose": purpose, "cites": cites}, run)
 
-    def collaborators(self, headers: dict, person: str, place: str = "",
+    def collaborators(self, caller: dict, person: str, place: str = "",
                       from_year: int | None = None, to_year: int | None = None, offset: int = 0,
                       coauthor: str = "", purpose: str = "", cites: str = "", institution: str = "") -> str:
         args = {"person": person, "place": place, "from_year": from_year, "to_year": to_year,
@@ -108,9 +99,9 @@ class Desk:
             why = self._purpose(c, who, role, person, purpose, cites)
             return (*read.collaborators(c, person, place, from_year, to_year, self.link_base, self.constructed,
                                         role, offset, coauthor, institution), *why)
-        return self._call(headers, "collaborators", args, run)
+        return self._call(caller, "collaborators", args, run)
 
-    def rollup(self, headers: dict, group_by: str, department: str = "", college: str = "",
+    def rollup(self, caller: dict, group_by: str, department: str = "", college: str = "",
                institution: str = "", place: str = "", from_year: int | None = None,
                to_year: int | None = None, offset: int = 0, everyone: bool = False) -> str:
         args = {"group_by": group_by, "department": department, "college": college, "institution": institution,
@@ -126,9 +117,9 @@ class Desk:
                                       "or college, pass it; if it means the whole roster, say everyone.")
             return rollup.rollup(c, group_by, department, college, institution, place, from_year, to_year, offset,
                                  role, self.constructed)
-        return self._call(headers, "rollup", args, run)
+        return self._call(caller, "rollup", args, run)
 
-    def who_published_with(self, headers: dict, laboratory: str, reason: str = "",
+    def who_published_with(self, caller: dict, laboratory: str, reason: str = "",
                            from_year: int | None = None, to_year: int | None = None, cites: str = "") -> str:
         args = {"laboratory": laboratory, "reason": reason, "from_year": from_year, "to_year": to_year,
                 "cites": cites}
@@ -153,95 +144,97 @@ class Desk:
             for pid in people:
                 audit(c, who, role, self.door, "who_published_with", lab, pid, "answered", why, held)
             return text, None
-        return self._call(headers, "who_published_with", args, run)
+        return self._call(caller, "who_published_with", args, run)
 
     # ---- review door ----
 
-    def review_queue(self, headers: dict, kind: str = "") -> str:
-        return self._call(headers, "review_queue", {"kind": kind},
+    def review_queue(self, caller: dict, kind: str = "") -> str:
+        return self._call(caller, "review_queue", {"kind": kind},
                           lambda c, who, role: review.queue(c, kind, role, self.link_base, self.constructed))
 
-    def decide(self, headers: dict, item: str, decision: str, reason: str, cites: str = "") -> str:
-        return self._call(headers, "decide", {"item": item, "decision": decision, "reason": reason, "cites": cites},
+    def decide(self, caller: dict, item: str, decision: str, reason: str, cites: str = "") -> str:
+        return self._call(caller, "decide", {"item": item, "decision": decision, "reason": reason, "cites": cites},
                           lambda c, who, role: review.decide(c, who, role, item, decision, reason,
                                                              self.link_base, cites))
 
-    def withdraw_decision(self, headers: dict, decision: str, reason: str = "") -> str:
-        return self._call(headers, "withdraw_decision", {"decision": decision, "reason": reason},
+    def withdraw_decision(self, caller: dict, decision: str, reason: str = "") -> str:
+        return self._call(caller, "withdraw_decision", {"decision": decision, "reason": reason},
                           lambda c, who, role: review.withdraw_decision(c, who, role, decision, reason))
 
-    def withdraw_proposal(self, headers: dict, item: str) -> str:
-        return self._call(headers, "withdraw_proposal", {"item": item},
+    def withdraw_proposal(self, caller: dict, item: str) -> str:
+        return self._call(caller, "withdraw_proposal", {"item": item},
                           lambda c, who, role: review.withdraw_proposal(c, who, role, item))
 
-    def propose_match(self, headers: dict, item: str, reason: str, cites: str = "") -> str:
-        return self._call(headers, "propose_match", {"item": item, "reason": reason, "cites": cites},
+    def propose_match(self, caller: dict, item: str, reason: str, cites: str = "") -> str:
+        return self._call(caller, "propose_match", {"item": item, "reason": reason, "cites": cites},
                           lambda c, who, role: review.propose_match(c, who, role, item, reason, cites))
 
-    def mark_reviewed(self, headers: dict, person: str) -> str:
-        return self._call(headers, "mark_reviewed", {"person": person},
+    def mark_reviewed(self, caller: dict, person: str) -> str:
+        return self._call(caller, "mark_reviewed", {"person": person},
                           lambda c, who, role: review.mark_reviewed(c, who, role, person))
 
-    def start_pass(self, headers: dict, people: list[str] | None = None) -> str:
-        return self._call(headers, "start_pass", {"people": people},
+    def start_pass(self, caller: dict, people: list[str] | None = None) -> str:
+        return self._call(caller, "start_pass", {"people": people},
                           lambda c, who, role: review.request_pass(c, who, role, people or None))
 
-    def refresh_person(self, headers: dict, person: str) -> str:
-        return self._call(headers, "refresh_person", {"person": person},
+    def refresh_person(self, caller: dict, person: str) -> str:
+        return self._call(caller, "refresh_person", {"person": person},
                           lambda c, who, role: review.request_pass(c, who, role, [person]))
 
     # ---- owner door: the lookup log, and nothing in the record ----
 
-    def lookup_log(self, headers: dict, start: str, end: str) -> str:
+    def lookup_log(self, caller: dict, start: str, end: str) -> str:
         def run(c, who, role):
             if role != "owner":
                 raise review.Declined("The lookup log is the program owner's to read.")
             return oversight.lookup_log(c, start, end, reader=who), None
-        return self._call(headers, "lookup_log", {"start": start, "end": end}, run)
+        return self._call(caller, "lookup_log", {"start": start, "end": end}, run)
 
     # ---- faculty door: the caller's own record, never anyone else's ----
 
-    def my_record(self, headers: dict, part: str = "", offset: int = 0) -> str:
-        return self._call(headers, "my_record", {"part": part, "offset": offset},
+    def my_record(self, caller: dict, part: str = "", offset: int = 0) -> str:
+        return self._call(caller, "my_record", {"part": part, "offset": offset},
                           lambda c, who, role: faculty.my_record(c, who, part, offset, self.link_base,
                                                                  self.constructed, self.gate.office,
                                                                  self.institution))
 
-    def my_lookups(self, headers: dict, offset: int = 0) -> str:
-        return self._call(headers, "my_lookups", {"offset": offset},
+    def my_lookups(self, caller: dict, offset: int = 0) -> str:
+        return self._call(caller, "my_lookups", {"offset": offset},
                           lambda c, who, role: faculty.my_lookups(c, who, offset, self.constructed,
                                                                   self.institution))
 
-    def confirm_my_orcid(self, headers: dict, orcid: str) -> str:
-        return self._call(headers, "confirm_my_orcid", {"orcid": orcid},
+    def confirm_my_orcid(self, caller: dict, orcid: str) -> str:
+        return self._call(caller, "confirm_my_orcid", {"orcid": orcid},
                           lambda c, who, role: faculty.confirm_my_orcid(c, who, orcid, self.gate.office))
 
-    def withdraw_flag(self, headers: dict, flag: str) -> str:
-        return self._call(headers, "withdraw_flag", {"flag": flag},
+    def withdraw_flag(self, caller: dict, flag: str) -> str:
+        return self._call(caller, "withdraw_flag", {"flag": flag},
                           lambda c, who, role: faculty.withdraw_flag(c, who, flag, self.gate.office))
 
-    def flag_error(self, headers: dict, line: str = "", reason: str = "", doi: str = "") -> str:
-        return self._call(headers, "flag_error", {"line": line, "reason": reason, "doi": doi},
+    def flag_error(self, caller: dict, line: str = "", reason: str = "", doi: str = "") -> str:
+        return self._call(caller, "flag_error", {"line": line, "reason": reason, "doi": doi},
                           lambda c, who, role: faculty.flag_error(c, who, line, reason, doi, self.link_base,
                                                                   self.gate.office))
 
 
-def build_mcp(desk: Desk):
+def build_mcp(desk: Desk, auth=None):
+    """The door's MCP server.  `auth` is its resource-server provider
+    (etal.resource.provider); without one, no call carries a verified
+    token, so the Gate refuses every call.  There is no header track."""
     from fastmcp import FastMCP
     from fastmcp.exceptions import ToolError
-    from fastmcp.server.dependencies import get_http_headers
 
-    mcp = FastMCP(f"et-al-{desk.door}", mask_error_details=True)
-
-    def headers() -> dict:
-        # include= because get_http_headers strips authorization by default.
-        return get_http_headers(include={"authorization"})
+    mcp = FastMCP(f"et-al-{desk.door}", mask_error_details=True, auth=auth)
 
     def run(fn, *a, **kw):
         try:
-            return fn(headers(), *a, **kw)
+            return fn(resource.claims(), *a, **kw)
         except Refused as e:
             raise ToolError(str(e))
+
+    def tool(fn):
+        """Register a tool with its four hints from etal.annotations."""
+        return mcp.tool(annotations=annotations.hints(desk.door, fn.__name__))(fn)
 
     def purposes(pool):
         """The purposes and what each means, in the description and the same
@@ -255,7 +248,7 @@ def build_mcp(desk: Desk):
         return add
 
     if desk.door == "read":
-        @mcp.tool
+        @tool
         @purposes(purpose.PURPOSES)
         def person_summary(person: str, purpose: str = "", cites: str = "") -> str:
             """One roster member: identity status, affiliations, how many papers
@@ -271,7 +264,7 @@ def build_mcp(desk: Desk):
             one from an example."""
             return run(desk.person_summary, person, purpose, cites)
 
-        @mcp.tool
+        @tool
         @purposes(purpose.PURPOSES)
         def collaborators(person: str, place: str = "", from_year: int | None = None,
                           to_year: int | None = None, offset: int = 0, coauthor: str = "",
@@ -294,7 +287,7 @@ def build_mcp(desk: Desk):
             return run(desk.collaborators, person, place, from_year, to_year, offset, coauthor, purpose, cites,
                        institution)
 
-        @mcp.tool
+        @tool
         def rollup(group_by: str, department: str = "", college: str = "", institution: str = "",
                    place: str = "", from_year: int | None = None, to_year: int | None = None,
                    offset: int = 0, everyone: bool = False) -> str:
@@ -316,7 +309,7 @@ def build_mcp(desk: Desk):
             return run(desk.rollup, group_by, department, college, institution, place, from_year, to_year,
                        offset, everyone)
 
-        @mcp.tool
+        @tool
         @purposes(purpose.NAMES)
         def who_published_with(laboratory: str, reason: str = "", from_year: int | None = None,
                                to_year: int | None = None, cites: str = "") -> str:
@@ -335,7 +328,7 @@ def build_mcp(desk: Desk):
             return run(desk.who_published_with, laboratory, reason, from_year, to_year, cites)
 
     if desk.door == "review":
-        @mcp.tool
+        @tool
         def review_queue(kind: str = "") -> str:
             """What waits on a person: identity candidates (I), conflicts (C),
             quarantined records (Q), institution checks (K) and corrections
@@ -346,7 +339,7 @@ def build_mcp(desk: Desk):
             first, each with the ID withdraw_decision takes."""
             return run(desk.review_queue, kind)
 
-        @mcp.tool
+        @tool
         def decide(item: str, decision: str, reason: str, cites: str = "") -> str:
             """Record the person's stated decision on one item.  `item` is its
             ID, as review_queue lists it.  `decision` and `reason` come from
@@ -357,7 +350,7 @@ def build_mcp(desk: Desk):
             the call; withdraw_decision undoes it."""
             return run(desk.decide, item, decision, reason, cites)
 
-        @mcp.tool
+        @tool
         def withdraw_decision(decision: str, reason: str = "") -> str:
             """Undo one decision by its ID, as the decision's answer gave it, with a reason from a fixed
             list; call it with no reason to see the list.  The item reopens,
@@ -366,7 +359,7 @@ def build_mcp(desk: Desk):
             sees the withdrawal, its date and its reason."""
             return run(desk.withdraw_decision, decision, reason)
 
-        @mcp.tool
+        @tool
         def propose_match(item: str, reason: str, cites: str = "") -> str:
             """Propose that an identity candidate, by its ID from review_queue,
             is the roster member, with a reason from a fixed list.
@@ -375,29 +368,29 @@ def build_mcp(desk: Desk):
             rejects it."""
             return run(desk.propose_match, item, reason, cites)
 
-        @mcp.tool
+        @tool
         def withdraw_proposal(item: str) -> str:
             """Take back your own open proposal on an identity candidate, by its ID."""
             return run(desk.withdraw_proposal, item)
 
-        @mcp.tool
+        @tool
         def mark_reviewed(person: str) -> str:
             """Record that this roster member's record was reviewed today."""
             return run(desk.mark_reviewed, person)
 
-        @mcp.tool
+        @tool
         def start_pass(people: list[str] | None = None) -> str:
             """Queue a pass over the whole roster, or over these people (emails
             or full names).  The worker runs it; this only queues it."""
             return run(desk.start_pass, people)
 
-        @mcp.tool
+        @tool
         def refresh_person(person: str) -> str:
             """Queue a pass over one roster member now."""
             return run(desk.refresh_person, person)
 
     if desk.door == "owner":
-        @mcp.tool
+        @tool
         def lookup_log(start: str, end: str) -> str:
             """The lookup log between two dates (YYYY-MM-DD; `end` is
             exclusive): every staff lookup that answered, with its date,
@@ -407,7 +400,7 @@ def build_mcp(desk: Desk):
             return run(desk.lookup_log, start, end)
 
     if desk.door == "faculty":
-        @mcp.tool
+        @tool
         def my_record(part: str = "", offset: int = 0) -> str:
             """Everything the record holds about the person asking, and only
             them: identity, institutions they listed, co-authors by their
@@ -421,20 +414,20 @@ def build_mcp(desk: Desk):
             opens with whose record it is."""
             return run(desk.my_record, part, offset)
 
-        @mcp.tool
+        @tool
         def my_lookups(offset: int = 0) -> str:
             """Which offices looked at the asker's record, and when, newest
             first, with what is new since they last asked."""
             return run(desk.my_lookups, offset)
 
-        @mcp.tool
+        @tool
         def confirm_my_orcid(orcid: str) -> str:
             """The asker supplies their own ORCID.  It is checked against the
             campus library at the next pass, which this queues, and used
             only if the library's profile under it carries their name."""
             return run(desk.confirm_my_orcid, orcid)
 
-        @mcp.tool
+        @tool
         def flag_error(line: str = "", reason: str = "", doi: str = "") -> str:
             """Flag a line of the asker's own record as wrong, by its handle
             as the record shows it, and a reason: not-me (an I line), not-my-affiliation or
@@ -444,7 +437,7 @@ def build_mcp(desk: Desk):
             answers every flag; nothing changes until it does."""
             return run(desk.flag_error, line, reason, doi)
 
-        @mcp.tool
+        @tool
         def withdraw_flag(flag: str) -> str:
             """Take back one of the asker's own flags, by its handle, while it still waits
             for an answer."""
@@ -467,16 +460,19 @@ def from_env() -> Desk:
     door = os.environ.get("ETAL_DOOR", "read")
     db_path = os.environ.get("ETAL_DB", "/data/et-al.sqlite")
     roles = yaml.safe_load(Path(os.environ.get("ETAL_ROLES", "/config/roles.yaml")).read_text()) or {}
-    groups = Groups(os.environ["GROUPS_BASE_URL"], os.environ["GROUPS_AUTH_URL"],
-                    os.environ["GROUPS_CLIENT_ID"], os.environ["GROUPS_CLIENT_SECRET"])
+    source = os.environ.get("ETAL_ROLE_SOURCE") or "groups-api"
+    need = ("GROUPS_BASE_URL", "GROUPS_AUTH_URL", "GROUPS_CLIENT_ID", "GROUPS_CLIENT_SECRET")
+    if source == "groups-api" and door != "faculty" and not all(os.environ.get(k) for k in need):
+        raise ValueError("ETAL_ROLE_SOURCE is groups-api, so " + ", ".join(need) + " are needed")
+    groups = (Groups(*(os.environ.get(k, "") for k in need)) if source == "groups-api" else None)
 
     def on_roster(email: str) -> bool:
         with closing(D.connect(db_path)) as c:
             return c.execute("SELECT 1 FROM roster_entry WHERE email=? AND active=1", (email,)).fetchone() is not None
 
-    tokens = {d: os.environ.get(f"ETAL_TOKEN_{d.upper()}", "") for d in DOORS}
-    gate = Gate(tokens, roles.get("roles") or {}, groups, on_roster,
-                contact=os.environ.get("ETAL_CONTACT", ""))
+    gate = Gate(roles.get("roles") or {}, groups, on_roster, contact=os.environ.get("ETAL_CONTACT", ""),
+                identity_claim=os.environ.get("ETAL_IDENTITY_CLAIM") or "email",
+                role_source=source, role_claim=os.environ.get("ETAL_ROLE_CLAIM") or "roles")
     return Desk(db_path, gate, door, os.environ.get("ETAL_LINK_BASE", ""),
                 os.environ.get("ETAL_CONSTRUCTED", "") == "1",
                 os.environ.get("ETAL_INSTITUTION", ""),
@@ -484,4 +480,4 @@ def from_env() -> Desk:
 
 
 if __name__ == "__main__":
-    build_mcp(from_env()).run(transport="http", host="0.0.0.0", port=8080)
+    build_mcp(from_env(), resource.provider_from_env()).run(transport="http", host="0.0.0.0", port=8080)
