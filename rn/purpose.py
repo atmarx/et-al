@@ -88,11 +88,17 @@ def _check(db, role, purpose, cites, person_id, disclosure_role, names):
     if p not in PURPOSES:
         raise Declined(f"{purpose!r} isn't a purpose on the list: " + _list(pool) + ".  There is no other, "
                        "and no free text.")
+    # A purpose refused here is not followed by the ones that would pass: after
+    # a refusal the list reads as an offer, and an agent took it (Piper's sixth
+    # run).  The empty call above is where the list is read.
     if names and p not in NAMES:
-        raise Declined("The question that returns names takes only these reasons: " + _list(pool) + ".")
+        raise Declined(f"The question that returns names doesn't take {p}, and no other reason stands in for "
+                       "it.  This question can't be asked about this laboratory in this conversation.")
     if p not in pool:
         who = "the disclosure officer's role" if p == "disclosure-review" else "research compliance"
-        raise Declined(f"{p} can be cited only by {who}.  Purposes you can cite here: " + _list(pool) + ".")
+        then = ("This question can't be asked about this laboratory in this conversation." if names else
+                "This lookup can't be made for this person in this conversation.")
+        raise Declined(f"{p} can be cited only by {who}, and no other purpose stands in for it.  {then}")
     if p in UNDER_HOLD:
         if not c:
             raise Declined(f"{p} is taken only with the handle of a hold counsel has placed (H-...), and "

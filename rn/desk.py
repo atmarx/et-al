@@ -234,7 +234,9 @@ def build_mcp(desk: Desk):
             each library holds, co-author count, what is waiting on a person,
             and how old the record is.  `person` is their email or full name.
             `purpose` is why you are looking, from a fixed list (call it with
-            none to see yours); the person sees it beside the lookup.
+            none to see yours); the person sees it beside the lookup.  Pass
+            the purpose the asker gave, as they gave it, even one you think
+            they can't cite: the tool decides, and a refusal is logged.
             `cites` is the hold handle counsel gave you (H-...) for
             agency-inquiry or counsel-directed, or for person-asked the
             person's flag it answers (F2)."""
@@ -289,7 +291,8 @@ def build_mcp(desk: Desk):
             laboratory on the list counsel signs, each of them logged as
             looked up.  A question about one person is `collaborators` with
             `institution`, never this.  It takes a reason from a fixed list
-            (call it with no reason to see the list), and each person
+            (call it with no reason to see the list; pass the reason the
+            asker gave, as they gave it, and the tool decides), and each person
             returned sees the lookup and the reason.  agency-inquiry and
             counsel-directed take the handle of a hold counsel placed in
             `cites`, and every entry is held until it ends.  A laboratory not

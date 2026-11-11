@@ -33,7 +33,10 @@ def test_a_lookup_states_a_purpose_from_the_list_and_nothing_else(fac):
 
 def test_who_may_cite_what(fac):
     for p in ("disclosure-review", "award-condition", "agency-inquiry", "counsel-directed"):
-        assert "can be cited only by" in fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose=p), p
+        said = fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose=p)
+        assert "can be cited only by" in said and "in this conversation" in said, p
+        # A refused purpose isn't followed by the ones that would pass (Piper's sixth run).
+        assert "person-asked" not in said and "correction-or-identity-work" not in said, p
     assert "Co-authors of" in fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="person-asked")
     # disclosure-review belongs to the role the notice names, and only that one.
     gate = Gate(TOKENS, ROLES, Groups(), lambda e: True)
@@ -80,7 +83,8 @@ def test_the_person_sees_the_purpose_and_the_flag_it_answers(fac):
 def test_the_names_question_takes_the_first_four_and_a_hold_holds_every_name(fac):
     load_laboratories(fac.conn, {**LIST, "counsel": "Counsel, 2026-11-11"}, "test")
     assert "person-asked" not in fac.read.who_published_with(H(OFFICER, "read"), LAB)      # the list: four
-    assert "takes only these reasons" in fac.read.who_published_with(H(OFFICER, "read"), LAB, "person-asked")
+    said = fac.read.who_published_with(H(OFFICER, "read"), LAB, "person-asked")
+    assert "doesn't take person-asked" in said and "award-condition" not in said    # no offer after a refusal
     assert "taken only with the handle" in fac.read.who_published_with(H(OFFICER, "read"), LAB, "counsel-directed")
     h = notice.place(fac.conn, REED, "counsel", "admin", D.now()[:10], 30)
     said = fac.read.who_published_with(H(OFFICER, "read"), LAB, "counsel-directed", cites=h["handle"])
