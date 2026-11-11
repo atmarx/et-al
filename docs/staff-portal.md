@@ -294,6 +294,9 @@ Evals run at every step, as an ordinary person, scored on the delivered message.
 - **The explainer's draft tool lists the choices of a field only the person may fill, and still refuses to write one.**  Without the list, the assistant explained whatever its files held, and once invented a choice.  An empty call to the tool writes nothing.
 - **The timeline tool says what today is, and writes every date out in words** with the month named.  A model given a loose date made no call at all until the instructions required one, and a local model copied the 20th as the 2nd.
 - **The explainer calls its source a dated briefing,** with the date.  It is not institutional guidance, and the assistant called it that twice.
+- **The owner reads the lookup log through a door of their own, with one tool.**  The report lists every staff lookup that answered, with its date, office, officer, tool and subject, and an entry under a hold reads as held with nothing else until the hold ends.  It is built as an operator's command.  An operator who hands it over can already see everything, and a report compliance hands over is a check run by the office being checked.  So the owner gets a third role that opens the report and nothing in the record, and each reading is logged.  Until that role exists an operator runs the report, and the notice's sentence is true either way.
+- **A staff lookup of a person states its purpose, from a fixed list.**  The owner's instruction calls a lookup for a hiring or promotion file a breach, and a log with no purpose on it cannot show one.  Proposed by research compliance, waiting on the owner and counsel: `disclosure-review`, `agency-inquiry`, `award-condition`, `counsel-directed`, `correction-or-identity-work`, `person-asked`.  The first four are also the reasons for the question that returns names.  Whether the person sees the purpose beside the lookup is counsel's to rule.
+- **Counsel's list of withdrawal reasons is the list.**  The build proposed three of its own in the same minute, and takes counsel's four.
 - **What a person types in an explainer case is kept with the compliance notes,** beside the cases that turn on a date, and not in an institution's seed.  It follows the rules, not the institution.  The project description those cases use is written so that nothing can be decided from it.
 
 *Before real people.*
@@ -340,6 +343,8 @@ The spec ([researchnet-spec.md](researchnet-spec.md)) was written the day before
 13. **`my_lookups`** names the office, where the spec names the person.
 14. **Removal on request.**  An outside co-author's name and listed institution can be withdrawn at their request, with the paper left in place.
 15. **The institution check** is a match against the authority file, where the spec asks for agreement with an outside matcher.
+16. **A third role, the program owner,** opens a report of the lookup log and nothing in the record.
+17. **A lookup states a purpose** from a fixed list, and so does the withdrawal of a decision.
 
 ## What this page is not
 
