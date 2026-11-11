@@ -65,9 +65,13 @@ PROPOSAL_REASONS = DECISIONS["identity"]["confirm"]
 # answer carries a reason (counsel, staff-portal-counsel.md section 5).
 WITHDRAW_REASONS = ("entered-in-error", "new-evidence", "person-requested", "second-review")
 
-# Why compliance asks who has published with anyone at a listed laboratory.
-# Research compliance's draft (11-11), awaiting counsel: no free text, no "other".
-NAMES_REASONS = ("disclosure-review", "agency-inquiry", "award-condition", "counsel-directed")
+# Why a staff member looked at a person (rn/purpose.py).  Approved by counsel
+# and the program owner on 11-11: no free text, no "other", and nothing for
+# hiring, promotion, tenure or pay.  The question that returns names takes
+# the first four.
+PURPOSES = ("disclosure-review", "agency-inquiry", "award-condition", "counsel-directed",
+            "correction-or-identity-work", "person-asked")
+NAMES_REASONS = PURPOSES[:4]
 
 # What flag_error takes, by the kind of line it points at.  "Something
 # missing" points at no line, and names the paper by its DOI.
@@ -458,7 +462,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
   tool TEXT NOT NULL,
   args TEXT NOT NULL,
   subject_person_id INTEGER,
-  outcome TEXT NOT NULL             -- answered | refused | declined
+  outcome TEXT NOT NULL,            -- answered | refused | declined
+  purpose TEXT,                     -- one of PURPOSES, on a lookup of a person
+  cites TEXT                        -- the hold handle (H-...) or the person's flag (F2) it names
 );
 
 CREATE TRIGGER IF NOT EXISTS audit_log_no_update BEFORE UPDATE ON audit_log
@@ -478,4 +484,8 @@ def connect(path: str | Path) -> sqlite3.Connection:
     db.execute("PRAGMA journal_mode = WAL")
     db.execute("PRAGMA foreign_keys = ON")
     db.executescript(SCHEMA)
+    have = {r[1] for r in db.execute("PRAGMA table_info(audit_log)")}
+    for col in ("purpose", "cites"):          # a file made before 11-11 gains the columns, empty
+        if col not in have:
+            db.execute(f"ALTER TABLE audit_log ADD COLUMN {col} TEXT")
     return db

@@ -19,10 +19,9 @@
     python -m rn.cli hold count             the owner's two numbers: active holds, oldest in days
     python -m rn.cli laboratories <list.yaml>
                                             load the laboratory list compliance keeps (replaces it)
-    python -m rn.cli lookups <from> <to>    the owner's quarterly read of the lookup log (YYYY-MM-DD,
-                                            to is exclusive); an entry under a hold reads "held"
-                                            (a hold is counsel's written instruction, carried out by
-                                            whoever runs this, who can't be the same person)
+    python -m rn.cli lookups <from> <to>    the lookup log report, as an operator runs it (YYYY-MM-DD,
+                                            to is exclusive); the owner reads it through the owner
+                                            door, and the report says which; each run is logged
 
 Environment: RESEARCHNET_DB, CAMPUS_URL, CONSORTIUM_URL (each source is on
 only when its URL is set; the consortium library is the optional,
@@ -110,7 +109,9 @@ def main(argv=None) -> int:
     if a.cmd == "lookups":
         from .oversight import lookup_log
         conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
+        from .desk import audit
         print(lookup_log(conn, a.start, a.end))
+        audit(conn, by, "operator", "cli", "lookups", {"start": a.start, "end": a.end}, None, "answered")
         return 0
     if a.cmd in ("purge", "withdraw", "notice", "hold"):
         conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))

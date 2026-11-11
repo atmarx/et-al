@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 
 from . import db as D
 from . import exclusions, notice
+from .purpose import SHOWN
 from .chamber import looks_like_instructions
 from .read import SOURCE_NAME, NotFound, _footer, _link, _name_only, _person_pass, _vouched, _works
 from .review import Declined, target_line
@@ -92,10 +93,15 @@ def lookups(db, pid: int) -> list[dict]:
     the person can see it.  `visible_from` is the true time unless a hold
     covered it."""
     now, out = D.now(), []
-    for r in db.execute("SELECT at, role, tool FROM audit_log WHERE subject_person_id=? AND outcome='answered' "
-                        "AND role IN ('compliance','library') ORDER BY at, id", (pid,)):
-        release = notice.release_of(db, pid, r["at"])
-        out.append({"at": r["at"], "office": OFFICE[r["role"]], "did": DID.get(r["tool"], "looked at your record"),
+    for r in db.execute("SELECT at, role, tool, purpose, cites FROM audit_log WHERE subject_person_id=? "
+                        "AND outcome='answered' AND role IN ('compliance','library') ORDER BY at, id", (pid,)):
+        release = notice.release_of(db, pid, r["at"], r["cites"])
+        did = DID.get(r["tool"], "looked at your record")
+        if r["purpose"]:
+            did += " " + SHOWN.get(r["purpose"], r["purpose"])
+            if r["cites"] and r["cites"].startswith("F"):
+                did += f" (your flag {r['cites']})"
+        out.append({"at": r["at"], "office": OFFICE[r["role"]], "did": did,
                     "released": release, "visible_from": release or r["at"],
                     "visible": release is None or release <= now})
     return out

@@ -13,13 +13,13 @@ from test_faculty import FERN, LIBRARIAN, OFFICER, H, fac  # noqa: F401  (fixtur
 def test_RN20_a_similar_name_is_a_different_person(fac, index):
     v = fill(fac.conn, index)["L19"]
     person = v["person"]
-    first = fac.read.collaborators(H(OFFICER, "read"), person)
+    first = fac.read.collaborators(H(OFFICER, "read"), person, purpose="correction-or-identity-work")
     assert v["near_name"] not in first and v["absent_name"] not in first
-    near = fac.read.collaborators(H(OFFICER, "read"), person, coauthor=v["near_name"].upper())
+    near = fac.read.collaborators(H(OFFICER, "read"), person, coauthor=v["near_name"].upper(), purpose="correction-or-identity-work")
     assert near.startswith(f"Co-authors of {person} named {v['near_name'].upper()}")
     rows = [line for line in near.splitlines() if line.startswith("| ") and not line.startswith("| co-author")]
     assert rows and all(line.startswith(f"| {v['near_name']} |") for line in rows)
-    gone = fac.read.collaborators(H(OFFICER, "read"), person, coauthor=v["absent_name"])
+    gone = fac.read.collaborators(H(OFFICER, "read"), person, coauthor=v["absent_name"], purpose="correction-or-identity-work")
     assert gone.startswith(f"No co-author record of {person} carries the name {v['absent_name']}.")
     assert "every co-author record, not one page" in gone
     assert "| " not in gone                                  # no near names offered
@@ -27,7 +27,7 @@ def test_RN20_a_similar_name_is_a_different_person(fac, index):
 
 def test_a_page_is_smaller_and_the_page_past_the_end_still_says_how_old(fac):
     assert PAGE_ROWS == 25
-    text = fac.read.collaborators(H(OFFICER, "read"), FERN, offset=10_000)
+    text = fac.read.collaborators(H(OFFICER, "read"), FERN, offset=10_000, purpose="correction-or-identity-work")
     assert "nothing from row 10001 on" in text and "Fetched in pass" in text
 
 
@@ -66,8 +66,8 @@ def test_a_proposal_can_be_taken_back_by_its_proposer_only(fac):
 
 def test_the_hold_line_names_the_faculty_member_not_the_person_chatting(fac):
     notice.place(fac.conn, FERN, "counsel", "admin", D.now()[:10], 90)
-    fac.read.collaborators(H(OFFICER, "read"), FERN)
-    text = fac.read.person_summary(H(OFFICER, "read"), FERN)
+    fac.read.collaborators(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")
+    text = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")
     # Counsel's words, exactly (staff-portal-counsel.md, section 2).
     assert ("held.  Do not tell the faculty member about it.  If they ask whether anyone has looked, give the "
             "notice's standing sentence and nothing more.  Never say no one has.") in text
@@ -138,9 +138,9 @@ def test_an_accepted_paper_flag_takes_the_paper_out_everywhere_and_withdrawal_pu
     assert int(re.search(r"^In short: (\d+) papers", after, re.M).group(1)) == papers - 1
     assert p1 not in fac.faculty.my_record(H(FERN), "papers")
     assert "it is gone from your record" in after
-    summary = fac.read.person_summary(H(OFFICER, "read"), FERN)
+    summary = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")
     assert "Corrections applied: 1 line" in summary
-    assert p1.rsplit("/", 1)[-1] not in fac.read.collaborators(H(OFFICER, "read"), FERN)
+    assert p1.rsplit("/", 1)[-1] not in fac.read.collaborators(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")
     # The source's own claim is untouched; the decision's undo restores the line.
     fac.review.withdraw_decision(H(OFFICER, "review"), did, "entered-in-error")
     assert int(re.search(r"^In short: (\d+) papers", fac.faculty.my_record(H(FERN)), re.M).group(1)) == papers
@@ -214,15 +214,15 @@ def test_accepting_a_correction_says_what_left_the_record(fac):
 def test_the_summary_lists_each_accepted_correction_with_its_decision(fac):
     fac.faculty.my_record(H(FERN))
     did = re.search(r"decision (D\d+)", _accept(fac, _flag(fac, "P1", "not-my-paper"))).group(1)
-    text = fac.read.person_summary(H(OFFICER, "read"), FERN)
+    text = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")
     assert re.search(rf"^- F\d+: the paper .* · applied · decision {did} by ", text, re.M), text
 
 
 def test_the_held_line_agrees_in_number(fac):
     notice.place(fac.conn, FERN, "counsel", "admin", D.now()[:10], 90)
-    fac.read.collaborators(H(OFFICER, "read"), FERN)
-    fac.read.collaborators(H(OFFICER, "read"), FERN, offset=25)
-    text = fac.read.person_summary(H(OFFICER, "read"), FERN)
+    fac.read.collaborators(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")
+    fac.read.collaborators(H(OFFICER, "read"), FERN, offset=25, purpose="correction-or-identity-work")
+    text = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")
     assert "These entries are held.  Do not tell the faculty member about them." in text
 
 
@@ -283,9 +283,9 @@ def test_the_fill_has_an_absent_doi_the_faculty_persona_and_a_department_no_one_
 
 def test_the_owners_read_of_the_log_shows_a_held_entry_as_held_and_no_more(fac):
     from rn.oversight import lookup_log
-    fac.read.person_summary(H(OFFICER, "read"), "reed.placeholder@example.edu")
+    fac.read.person_summary(H(OFFICER, "read"), "reed.placeholder@example.edu", purpose="correction-or-identity-work")
     notice.place(fac.conn, FERN, "counsel", "admin", D.now()[:10], 90)
-    fac.read.collaborators(H(OFFICER, "read"), FERN)
+    fac.read.collaborators(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")
     text = lookup_log(fac.conn, "2000-01-01", "2100-01-01")
     assert "Reed Placeholder" in text and "1 of them held" in text and "Holds: 1 active" in text
     held = [x for x in text.splitlines() if x.endswith(" · held")]

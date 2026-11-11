@@ -82,7 +82,7 @@ def test_there_is_no_way_to_name_anyone_else(fac):
     with pytest.raises(Refused):
         fac.faculty.my_record(H(FERN, "read"))           # a staff door's token opens no faculty door
     with pytest.raises(Refused):
-        fac.read.person_summary(H(FERN), FERN)           # and the faculty token opens no staff door
+        fac.read.person_summary(H(FERN), FERN, purpose="correction-or-identity-work")           # and the faculty token opens no staff door
 
 
 def test_long_sections_page_and_handles_name_the_line_seen(fac):
@@ -99,8 +99,8 @@ def test_long_sections_page_and_handles_name_the_line_seen(fac):
 # ---- lookups and the hold -----------------------------------------------------------------
 
 def test_lookups_name_the_office_never_the_person(fac):
-    fac.read.person_summary(H(OFFICER, "read"), FERN)
-    fac.read.collaborators(H(LIBRARIAN, "read"), FERN)
+    fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")
+    fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="correction-or-identity-work")
     text = fac.faculty.my_lookups(H(FERN))
     assert text.startswith("2 lookups of your record this year, 2 in all.")
     assert "research compliance · looked at your record summary" in text
@@ -122,7 +122,7 @@ def test_a_hold_delays_what_the_person_sees_and_never_whether_it_exists(fac):
             notice.place(fac.conn, FERN, "counsel", "admin", today, days)
     before = fac.faculty.my_lookups(H(FERN))
     h = notice.place(fac.conn, FERN, "counsel", "admin", today, 30)
-    fac.read.person_summary(H(OFFICER, "read"), FERN)
+    fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")
     entries = fac.conn.execute("SELECT count(*) FROM audit_log WHERE subject_person_id=? AND role='compliance'",
                                (fac.person(FERN),)).fetchone()[0]
     assert entries == 1                                   # written at once
@@ -131,8 +131,8 @@ def test_a_hold_delays_what_the_person_sees_and_never_whether_it_exists(fac):
     assert delay_sentence() in during and delay_sentence() in before   # the same sentence, hold or not
     assert "Looked at 0 times this year." in fac.faculty.my_record(H(FERN))
     # Compliance sees the chip; the library sees no hold.
-    assert f"under hold {h['handle']}" in fac.read.person_summary(H(OFFICER, "read"), FERN)
-    assert "hold" not in fac.read.person_summary(H(LIBRARIAN, "read"), FERN).lower()
+    assert f"under hold {h['handle']}" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")
+    assert "hold" not in fac.read.person_summary(H(LIBRARIAN, "read"), FERN, purpose="correction-or-identity-work").lower()
     assert notice.oversight(fac.conn) == {"active": 1, "oldest_days": 0}
     time.sleep(1.1)
     notice.lift(fac.conn, h["handle"], "counsel", "admin")
@@ -189,7 +189,7 @@ def test_an_orcid_the_person_supplies_settles_their_identity(fac, index):
     assert re.search(r"In short: [1-9]\d* papers?", text), text.splitlines()[0]
     assert not fac.conn.execute("SELECT count(*) FROM identity_candidate WHERE person_id=? AND status='open'",
                                 (pid,)).fetchone()[0]
-    assert "supplied by the person" in fac.read.person_summary(H(OFFICER, "read"), HAZE)
+    assert "supplied by the person" in fac.read.person_summary(H(OFFICER, "read"), HAZE, purpose="correction-or-identity-work")
     assert "Nothing to do" in fac.faculty.confirm_my_orcid(H(HAZE), mine)
     assert "different ORCID" in fac.faculty.confirm_my_orcid(H(FERN), mine)
 

@@ -2,8 +2,10 @@
 
     RESEARCHNET_DOOR=read python -m rn.desk
 
-Three doors:
-  * read (compliance and the library): `person_summary`, `collaborators`.
+Four doors:
+  * read (compliance and the library): `person_summary`, `collaborators`,
+    `rollup`, `who_published_with`.  A lookup of a person states its
+    purpose from a fixed list (rn.purpose), and the person sees it.
   * review: `review_queue`, `decide`, `withdraw_decision`, `propose_match`,
     `withdraw_proposal`, `mark_reviewed`, `start_pass`, `refresh_person`.  The library may list
     identity candidates and propose a match; everything else there is
@@ -11,6 +13,8 @@ Three doors:
   * faculty (every active roster member, about themselves only):
     `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`,
     `withdraw_flag`.
+  * owner (the program owner): `lookup_log`, the report of every staff
+    lookup, and nothing in the record.  Each reading is logged.
 
 The desk has no outbound network access except the Groups API and holds no
 source credential.  It never writes a source's claim.  What it does write:
@@ -30,18 +34,18 @@ from pathlib import Path
 import yaml
 
 from . import db as D
-from . import faculty, read, review, rollup
+from . import faculty, oversight, purpose, read, review, rollup
 from .auth import Gate, Groups, Refused
 
-DOORS = ("read", "review", "faculty")
+DOORS = ("read", "review", "faculty", "owner")
 
 
-def audit(conn, actor, role, door, tool, args, subject, outcome) -> None:
+def audit(conn, actor, role, door, tool, args, subject, outcome, purpose=None, cites=None) -> None:
     conn.execute(
-        "INSERT INTO audit_log (at, actor, role, door, tool, args, subject_person_id, outcome) "
-        "VALUES (?,?,?,?,?,?,?,?)",
+        "INSERT INTO audit_log (at, actor, role, door, tool, args, subject_person_id, outcome, purpose, cites) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?)",
         (D.now(), actor or "(unknown)", role or "(none)", door, tool,
-         json.dumps(args, sort_keys=True, default=str), subject, outcome))
+         json.dumps(args, sort_keys=True, default=str), subject, outcome, purpose, cites))
 
 
 class Desk:
@@ -49,11 +53,12 @@ class Desk:
     with any headers they like."""
 
     def __init__(self, db_path, gate: Gate, door: str, link_base: str = "", constructed: bool = False,
-                 institution: str = ""):
+                 institution: str = "", disclosure_role: str = "compliance"):
         if door not in DOORS:
             raise ValueError(f"door must be one of {DOORS}")
         self.db_path, self.gate, self.door = db_path, gate, door
         self.link_base, self.constructed, self.institution = link_base, constructed, institution
+        self.disclosure_role = disclosure_role
 
     def _call(self, headers: dict, tool: str, args: dict, fn):
         with closing(D.connect(self.db_path)) as conn:
@@ -64,32 +69,40 @@ class Desk:
                       args, None, "refused")
                 raise
             try:
-                text, subject = fn(conn, email, role)
+                text, subject, *why = fn(conn, email, role)
             except review.Declined as e:
                 audit(conn, email, role, self.door, tool, args, None, "declined")
                 return str(e)
             except read.NotFound as e:
                 audit(conn, email, role, self.door, tool, args, None, "answered")
                 return str(e)
-            audit(conn, email, role, self.door, tool, args, subject, "answered")
+            audit(conn, email, role, self.door, tool, args, subject, "answered", *why)
             return text
 
     # ---- read door ----
 
-    def person_summary(self, headers: dict, person: str) -> str:
-        return self._call(headers, "person_summary", {"person": person},
-                          lambda c, who, role: read.person_summary(c, person, self.link_base,
-                                                                   self.constructed, role))
+    def _purpose(self, c, role, person, why, cites):
+        """A lookup of one person states its purpose before it answers."""
+        pid = read.find_roster(c, person)["person_id"]
+        return purpose.check(c, role, why, cites, pid, self.disclosure_role)
+
+    def person_summary(self, headers: dict, person: str, purpose: str = "", cites: str = "") -> str:
+        def run(c, who, role):
+            why = self._purpose(c, role, person, purpose, cites)
+            return (*read.person_summary(c, person, self.link_base, self.constructed, role), *why)
+        return self._call(headers, "person_summary", {"person": person, "purpose": purpose, "cites": cites}, run)
 
     def collaborators(self, headers: dict, person: str, place: str = "",
                       from_year: int | None = None, to_year: int | None = None, offset: int = 0,
-                      coauthor: str = "") -> str:
+                      coauthor: str = "", purpose: str = "", cites: str = "") -> str:
         args = {"person": person, "place": place, "from_year": from_year, "to_year": to_year,
-                "offset": offset, "coauthor": coauthor}
-        return self._call(headers, "collaborators", args,
-                          lambda c, who, role: read.collaborators(c, person, place, from_year, to_year,
-                                                                  self.link_base, self.constructed, role,
-                                                                  offset, coauthor))
+                "offset": offset, "coauthor": coauthor, "purpose": purpose, "cites": cites}
+
+        def run(c, who, role):
+            why = self._purpose(c, role, person, purpose, cites)
+            return (*read.collaborators(c, person, place, from_year, to_year, self.link_base, self.constructed,
+                                        role, offset, coauthor), *why)
+        return self._call(headers, "collaborators", args, run)
 
     def rollup(self, headers: dict, group_by: str, department: str = "", college: str = "",
                institution: str = "", place: str = "", from_year: int | None = None,
@@ -101,17 +114,22 @@ class Desk:
                                                              from_year, to_year, offset, role, self.constructed))
 
     def who_published_with(self, headers: dict, laboratory: str, reason: str = "",
-                           from_year: int | None = None, to_year: int | None = None) -> str:
-        args = {"laboratory": laboratory, "reason": reason, "from_year": from_year, "to_year": to_year}
+                           from_year: int | None = None, to_year: int | None = None, cites: str = "") -> str:
+        args = {"laboratory": laboratory, "reason": reason, "from_year": from_year, "to_year": to_year,
+                "cites": cites}
 
         def run(c, who, role):
             if role != "compliance":
                 raise review.Declined("Only research compliance can ask a question that returns names.  "
                                       "Counts by institution are in `rollup`.")
-            text, people = rollup.who_published_with(c, laboratory, reason, from_year, to_year, self.link_base,
-                                                     self.constructed)
+            if not (reason or "").strip():
+                return ("This question takes a laboratory from the list counsel signs and one of these reasons: "
+                        + ", ".join(purpose.allowed(role, self.disclosure_role, names=True)) + "."), None
+            why, held = purpose.check(c, role, reason, cites, None, self.disclosure_role, names=True)
+            text, people = rollup.who_published_with(c, laboratory, why, from_year, to_year, self.link_base,
+                                                     self.constructed, held)
             for pid in people:        # one row per person returned, each a lookup of that person
-                audit(c, who, role, self.door, "who_published_with", args, pid, "answered")
+                audit(c, who, role, self.door, "who_published_with", args, pid, "answered", why, held)
             return text, None
         return self._call(headers, "who_published_with", args, run)
 
@@ -149,6 +167,15 @@ class Desk:
     def refresh_person(self, headers: dict, person: str) -> str:
         return self._call(headers, "refresh_person", {"person": person},
                           lambda c, who, role: review.request_pass(c, who, role, [person]))
+
+    # ---- owner door: the lookup log, and nothing in the record ----
+
+    def lookup_log(self, headers: dict, start: str, end: str) -> str:
+        def run(c, who, role):
+            if role != "owner":
+                raise review.Declined("The lookup log is the program owner's to read.")
+            return oversight.lookup_log(c, start, end, reader=who), None
+        return self._call(headers, "lookup_log", {"start": start, "end": end}, run)
 
     # ---- faculty door: the caller's own record, never anyone else's ----
 
@@ -196,15 +223,21 @@ def build_mcp(desk: Desk):
 
     if desk.door == "read":
         @mcp.tool
-        def person_summary(person: str) -> str:
+        def person_summary(person: str, purpose: str = "", cites: str = "") -> str:
             """One roster member: identity status, affiliations, how many papers
             each library holds, co-author count, what is waiting on a person,
-            and how old the record is.  `person` is their email or full name."""
-            return run(desk.person_summary, person)
+            and how old the record is.  `person` is their email or full name.
+            `purpose` is why you are looking, from a fixed list (call it with
+            none to see yours); the person sees it beside the lookup.
+            `cites` is the hold handle counsel gave you (H-...) for
+            agency-inquiry or counsel-directed, or for person-asked the
+            person's flag it answers (F2)."""
+            return run(desk.person_summary, person, purpose, cites)
 
         @mcp.tool
         def collaborators(person: str, place: str = "", from_year: int | None = None,
-                          to_year: int | None = None, offset: int = 0, coauthor: str = "") -> str:
+                          to_year: int | None = None, offset: int = 0, coauthor: str = "",
+                          purpose: str = "", cites: str = "") -> str:
             """A roster member's co-authors, each with the institution listed on
             the shared papers, its country and region, the papers, and which
             library says so.  `place` filters by the institution's location: a
@@ -214,8 +247,9 @@ def build_mcp(desk: Desk):
             of 25 rows, most shared papers first, and says how many are left;
             `offset` asks for the next page.  `coauthor` asks whether one
             name is among them: it checks every row, matches the name
-            exactly, and says so plainly when no record carries it."""
-            return run(desk.collaborators, person, place, from_year, to_year, offset, coauthor)
+            exactly, and says so plainly when no record carries it.
+            `purpose` and `cites` are as for person_summary."""
+            return run(desk.collaborators, person, place, from_year, to_year, offset, coauthor, purpose, cites)
 
         @mcp.tool
         def rollup(group_by: str, department: str = "", college: str = "", institution: str = "",
@@ -238,14 +272,17 @@ def build_mcp(desk: Desk):
 
         @mcp.tool
         def who_published_with(laboratory: str, reason: str = "", from_year: int | None = None,
-                               to_year: int | None = None) -> str:
+                               to_year: int | None = None, cites: str = "") -> str:
             """Research compliance only: the roster members who share a paper
             with someone at a laboratory on the list counsel signs, with a
             reason from a fixed list (call it with no reason to see the list).
             Every name returned is logged as a lookup of that person, which
-            they can see.  A laboratory not on the list can't be asked about;
-            counts by institution are in `rollup`."""
-            return run(desk.who_published_with, laboratory, reason, from_year, to_year)
+            they can see, with the reason.  agency-inquiry and
+            counsel-directed take the handle of a hold counsel placed in
+            `cites`, and every entry is held until it ends.  A laboratory not
+            on the list can't be asked about; counts by institution are in
+            `rollup`."""
+            return run(desk.who_published_with, laboratory, reason, from_year, to_year, cites)
 
     if desk.door == "review":
         @mcp.tool
@@ -303,6 +340,16 @@ def build_mcp(desk: Desk):
         def refresh_person(person: str) -> str:
             """Queue a pass over one roster member now."""
             return run(desk.refresh_person, person)
+
+    if desk.door == "owner":
+        @mcp.tool
+        def lookup_log(start: str, end: str) -> str:
+            """The lookup log between two dates (YYYY-MM-DD; `end` is
+            exclusive): every staff lookup that answered, with its date,
+            office, officer, tool, subject and purpose, and a count by office
+            and purpose.  An entry under a hold reads "held" until the hold
+            ends.  Nothing in the record itself.  Your reading is logged."""
+            return run(desk.lookup_log, start, end)
 
     if desk.door == "faculty":
         @mcp.tool
@@ -376,7 +423,8 @@ def from_env() -> Desk:
                 contact=os.environ.get("RESEARCHNET_CONTACT", ""))
     return Desk(db_path, gate, door, os.environ.get("RESEARCHNET_LINK_BASE", ""),
                 os.environ.get("RESEARCHNET_CONSTRUCTED", "") == "1",
-                os.environ.get("RESEARCHNET_INSTITUTION", ""))
+                os.environ.get("RESEARCHNET_INSTITUTION", ""),
+                os.environ.get("RESEARCHNET_DISCLOSURE_ROLE", "compliance"))
 
 
 if __name__ == "__main__":

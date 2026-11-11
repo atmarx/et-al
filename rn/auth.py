@@ -118,6 +118,9 @@ class Gate:
             except GroupsUnavailable:
                 raise Refused("I can't check who is allowed in right now, so I'm not answering.  "
                               "Try again in a few minutes; if it persists, tell the platform admins.")
+        if door == "owner":
+            raise Refused("This door opens the lookup log for the program owner, and your account isn't "
+                          f"the owner's.  For anything else, contact {self.office}.")
         raise Refused("Researchnet's staff tools answer research compliance and the library, and "
                       "your account isn't in either group.  Your own record is in My Researchnet; "
                       f"for anything else, contact {self.office}.")

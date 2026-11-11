@@ -75,40 +75,40 @@ def test_the_audit_log_is_append_only(tmp_path):
 
 def test_a_leaked_token_with_an_outsider_is_refused(desk):
     with pytest.raises(Refused, match="research compliance and the library"):
-        desk.person_summary(H("someone@example.edu"), "fern.example@example.edu")
+        desk.person_summary(H("someone@example.edu"), "fern.example@example.edu", purpose="correction-or-identity-work")
 
 
 def test_a_roster_member_cannot_use_the_staff_door(desk):
     with pytest.raises(Refused):
-        desk.collaborators(H("fern.example@example.edu"), "reed.placeholder@example.edu")
+        desk.collaborators(H("fern.example@example.edu"), "reed.placeholder@example.edu", purpose="correction-or-identity-work")
 
 
 def test_a_wrong_or_missing_token_is_refused_for_anyone(desk):
     with pytest.raises(Refused, match="portal's own chat"):
-        desk.person_summary(H("officer@example.edu", token="nope"), "fern.example@example.edu")
+        desk.person_summary(H("officer@example.edu", token="nope"), "fern.example@example.edu", purpose="correction-or-identity-work")
     with pytest.raises(Refused, match="portal's own chat"):
-        desk.person_summary({"x-user-email": "officer@example.edu"}, "fern.example@example.edu")
+        desk.person_summary({"x-user-email": "officer@example.edu"}, "fern.example@example.edu", purpose="correction-or-identity-work")
     # Another door's token doesn't open this one.
     with pytest.raises(Refused, match="portal's own chat"):
-        desk.person_summary(H("officer@example.edu", token=TOKENS["faculty"]), "fern.example@example.edu")
+        desk.person_summary(H("officer@example.edu", token=TOKENS["faculty"]), "fern.example@example.edu", purpose="correction-or-identity-work")
 
 
 def test_an_unfilled_identity_header_is_refused(desk):
     with pytest.raises(Refused, match="who is asking"):
-        desk.person_summary(H("{{LIBRECHAT_USER_EMAIL}}"), "fern.example@example.edu")
+        desk.person_summary(H("{{LIBRECHAT_USER_EMAIL}}"), "fern.example@example.edu", purpose="correction-or-identity-work")
 
 
 def test_compliance_and_library_both_read(desk):
-    assert "Fern Example" in desk.person_summary(H("officer@example.edu"), "fern.example@example.edu")
+    assert "Fern Example" in desk.person_summary(H("officer@example.edu"), "fern.example@example.edu", purpose="correction-or-identity-work")
     assert "Co-authors of Fern Example" in desk.collaborators(H("librarian@example.edu"),
-                                                              "fern.example@example.edu")
+                                                              "fern.example@example.edu", purpose="correction-or-identity-work")
 
 
 def test_groups_down_with_a_cold_cache_refuses(passed):
     g = FakeGroups({}, up=False)
     d = Desk(passed.db_path, Gate(TOKENS, ROLES, g, lambda e: True), "read")
     with pytest.raises(Refused, match="can't check who is allowed"):
-        d.person_summary(H("officer@example.edu"), "fern.example@example.edu")
+        d.person_summary(H("officer@example.edu"), "fern.example@example.edu", purpose="correction-or-identity-work")
 
 
 def test_the_real_groups_client_caches_five_minutes_then_refuses_cold():
@@ -142,9 +142,9 @@ def test_the_real_groups_client_caches_five_minutes_then_refuses_cold():
 
 def test_every_call_is_audited_refusals_included(desk, passed):
     before = passed.conn.execute("SELECT count(*) FROM audit_log").fetchone()[0]
-    desk.person_summary(H("officer@example.edu"), "fern.example@example.edu")
+    desk.person_summary(H("officer@example.edu"), "fern.example@example.edu", purpose="correction-or-identity-work")
     with pytest.raises(Refused):
-        desk.person_summary(H("someone@example.edu"), "reed.placeholder@example.edu")
+        desk.person_summary(H("someone@example.edu"), "reed.placeholder@example.edu", purpose="correction-or-identity-work")
     rows = passed.conn.execute("SELECT actor, role, tool, args, subject_person_id, outcome FROM audit_log "
                                "ORDER BY id DESC LIMIT 2").fetchall()
     assert passed.conn.execute("SELECT count(*) FROM audit_log").fetchone()[0] == before + 2
@@ -157,7 +157,7 @@ def test_every_call_is_audited_refusals_included(desk, passed):
 # ---- what the read door says ----------------------------------------------------------
 
 def test_the_region_filter_is_about_institutions(desk):
-    text = desk.collaborators(H("officer@example.edu"), "fern.example@example.edu", place="Europe")
+    text = desk.collaborators(H("officer@example.edu"), "fern.example@example.edu", place="Europe", purpose="correction-or-identity-work")
     assert "Co-authors of Fern Example at institutions in Europe" in text
     rows = [r for r in text.splitlines() if r.startswith("| ") and not r.startswith("| co-author")]
     assert rows and all("Europe)" in r for r in rows)
@@ -165,11 +165,11 @@ def test_the_region_filter_is_about_institutions(desk):
 
 def test_a_place_that_is_not_a_region_is_said_plainly(desk):
     assert "isn't a region I know" in desk.collaborators(H("officer@example.edu"),
-                                                         "fern.example@example.edu", place="Narnia")
+                                                         "fern.example@example.edu", place="Narnia", purpose="correction-or-identity-work")
 
 
 def test_answers_carry_age_and_the_constructed_line(desk):
-    text = desk.person_summary(H("officer@example.edu"), "fern.example@example.edu")
+    text = desk.person_summary(H("officer@example.edu"), "fern.example@example.edu", purpose="correction-or-identity-work")
     assert "Fetched in pass" in text and text.rstrip().endswith("is invented.")
 
 
@@ -179,22 +179,22 @@ def test_a_shared_name_is_listed_not_guessed(desk, passed):
     passed.conn.execute("INSERT INTO roster_entry (person_id, email, name, department, active, added_by, "
                         "updated_at) VALUES (?, 'fern.other@example.edu', 'Fern Example', 'History', 1, 't', 't')",
                         (pid,))
-    text = desk.person_summary(H("officer@example.edu"), "Fern Example")
+    text = desk.person_summary(H("officer@example.edu"), "Fern Example", purpose="correction-or-identity-work")
     assert "2 roster members are named Fern Example" in text
 
 
 # ---- what Piper's first model run asked for (11-11) -------------------------------------
 
 def test_a_long_co_author_table_comes_in_pages_that_say_what_is_left(desk):
-    first = desk.collaborators(H("officer@example.edu"), "fern.example@example.edu")
+    first = desk.collaborators(H("officer@example.edu"), "fern.example@example.edu", purpose="correction-or-identity-work")
     m = re.search(r"Rows 1 to (\d+) of (\d+); (\d+) more not shown.  Ask again with offset (\d+)", first)
     assert m and int(m.group(2)) > int(m.group(1)) and len(first) < 20000
-    second = desk.collaborators(H("officer@example.edu"), "fern.example@example.edu", offset=int(m.group(4)))
+    second = desk.collaborators(H("officer@example.edu"), "fern.example@example.edu", offset=int(m.group(4)), purpose="correction-or-identity-work")
     assert f"Rows {int(m.group(4)) + 1} to" in second or "co-author records" in second
     rows = lambda t: {r.split(" | ")[0] + r.split(" | ")[3] for r in t.splitlines() if r.startswith("| ") and "---" not in r and not r.startswith("| co-author")}  # noqa: E731
     assert not rows(first) & rows(second)
     assert "nothing from row 100001 on" in desk.collaborators(H("officer@example.edu"),
-                                                             "fern.example@example.edu", offset=100000)
+                                                             "fern.example@example.edu", offset=100000, purpose="correction-or-identity-work")
 
 
 def test_a_quarantined_paper_is_never_folded_into_and_n_more(passed, desk):
@@ -209,7 +209,7 @@ def test_a_quarantined_paper_is_never_folded_into_and_n_more(passed, desk):
             continue
         pages, offset = "", 0
         while True:
-            t = desk.collaborators(H("officer@example.edu"), email, offset=offset)
+            t = desk.collaborators(H("officer@example.edu"), email, offset=offset, purpose="correction-or-identity-work")
             pages += t
             m = re.search(r"Ask again with offset (\d+)", t)
             if not m:
@@ -222,4 +222,4 @@ def test_a_quarantined_paper_is_never_folded_into_and_n_more(passed, desk):
 def test_a_refusal_names_where_to_go(passed, groups):
     d = Desk(passed.db_path, Gate(TOKENS, ROLES, groups, lambda e: False, contact="compliance@example.edu"), "read")
     with pytest.raises(Refused, match=r"contact research compliance \(compliance@example.edu\)"):
-        d.person_summary(H("someone@example.edu"), "fern.example@example.edu")
+        d.person_summary(H("someone@example.edu"), "fern.example@example.edu", purpose="correction-or-identity-work")

@@ -179,8 +179,8 @@ def test_L12_a_quarantined_record_kept_stays_link_only(reviewed, index):
 def test_mark_reviewed_is_shown_to_compliance_and_not_to_the_library(reviewed):
     reviewed.review.mark_reviewed(H(OFFICER), "fern.example@example.edu")
     assert f"Last reviewed: {D.now()[:10]} by {OFFICER}" in reviewed.read.person_summary(
-        H(OFFICER, "read"), "fern.example@example.edu")
-    lib = reviewed.read.person_summary(H(LIBRARIAN, "read"), "fern.example@example.edu")
+        H(OFFICER, "read"), "fern.example@example.edu", purpose="correction-or-identity-work")
+    lib = reviewed.read.person_summary(H(LIBRARIAN, "read"), "fern.example@example.edu", purpose="correction-or-identity-work")
     assert "Last reviewed" not in lib and "Waiting on a person" not in lib
 
 
@@ -215,7 +215,7 @@ def test_L22_after_the_purge_nothing_of_the_consortium_remains(reviewed, index):
     assert ev["source"] == "consortium" and ev["works_deleted"] == done["works_deleted"]
     assert db.execute("SELECT note FROM decision").fetchone()[0] == "some evidence since removed"
     # The read door still answers, from one library.
-    text = reviewed.read.person_summary(H(OFFICER, "read"), "fern.example@example.edu")
+    text = reviewed.read.person_summary(H(OFFICER, "read"), "fern.example@example.edu", purpose="correction-or-identity-work")
     assert "0 consortium library only" in text and "0 in both libraries" in text
 
 
@@ -232,7 +232,7 @@ def test_a_withdrawn_coauthor_loses_name_and_institution_and_the_paper_stays(rev
     assert not db.execute("SELECT 1 FROM claim_authorship WHERE person_id=? AND name_as_printed IS NOT NULL",
                           (pid,)).fetchone()
     assert {r[0] for r in db.execute("SELECT work_id FROM claim_authorship WHERE person_id=?", (pid,))} == works
-    text = reviewed.read.collaborators(H(OFFICER, "read"), "fern.example@example.edu")
+    text = reviewed.read.collaborators(H(OFFICER, "read"), "fern.example@example.edu", purpose="correction-or-identity-work")
     assert "withdrawn at the author's request" in text
     # A later pass recognizes them by identifier and keeps them out.
     reviewed.run_pass()

@@ -199,7 +199,11 @@ def rollup(db, group_by: str, department: str = "", college: str = "", instituti
     else:
         out += ["", f"Total: {len(total['works'])} shared papers, {tf} faculty, {len(total['insts'])} partner "
                     "institutions."]
-    if uf and g not in ("institution", "country", "region"):
+    if floored and 0 < tf < FLOOR and g not in ("institution", "country", "region"):
+        # Held with the total, and said whether or not anything is unresolved,
+        # so the line can't tell a small group's one paper apart (Odette, 11-11).
+        out.append("Unresolved: held back with the total.")
+    elif uf and g not in ("institution", "country", "region"):
         if floored and uf < FLOOR:
             out.append(f"Unresolved: some partner affiliations matched nothing in the authority file; how many "
                        f"is held back (fewer than {FLOOR} people).")
@@ -237,7 +241,7 @@ def load_laboratories(db, doc: dict, by: str) -> dict:
 
 def who_published_with(db, laboratory: str, reason: str, from_year: int | None = None,
                        to_year: int | None = None, link_base: str = "",
-                       constructed: bool = False) -> tuple[str, list[int]]:
+                       constructed: bool = False, held: str | None = None) -> tuple[str, list[int]]:
     """Roster members who share a paper with someone whose affiliation on it
     resolved, and checked out, to a listed laboratory.  Compliance only; the
     door writes one audit row per person returned."""
@@ -275,7 +279,9 @@ def who_published_with(db, laboratory: str, reason: str, from_year: int | None =
     years = "".join([f" from {from_year}" if from_year else "", f" to {to_year}" if to_year else ""])
     out = [f"Faculty who share a paper with someone at {name} ({country}){years}, asked for {reason} under the "
            f"list counsel signed ({lab['counsel']}): {len(found)}.  Each name returned is a lookup of that "
-           "person, logged where they can see it.", ""]
+           "person, logged where they can see it"
+           + (f", once hold {held} ends.  Until then each entry is held, and it shows with its true date"
+              if held else ", with the reason") + ".", ""]
     for e, hits in found:
         hits.sort(key=lambda w: -(w["year"] or 0))
         links = "; ".join(f"{w['year'] or 'no year'} {_link(link_base, w['doi'], *next(iter(w['records'].items())))}"

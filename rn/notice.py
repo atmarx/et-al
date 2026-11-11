@@ -134,11 +134,17 @@ def oversight(db) -> dict:
     return {"active": len(rows), "oldest_days": days}
 
 
-def release_of(db, person_id: int, at: str) -> str | None:
+def release_of(db, person_id: int, at: str, cites: str | None = None) -> str | None:
     """When an entry made at `at` about this person becomes visible to them:
     None if no hold covers it, otherwise the hold's release time (which may
-    be in the past, for an entry already released)."""
+    be in the past, for an entry already released).  An entry that cites a
+    hold's handle (agency-inquiry, counsel-directed) is held until that hold
+    ends, whoever it is about (rn.purpose)."""
     out = None
+    if cites and cites.startswith("H-"):
+        h = db.execute("SELECT ends, lifted_at FROM lookup_hold WHERE handle=?", (cites,)).fetchone()
+        if h is not None and at < (h["lifted_at"] or h["ends"]):
+            out = h["lifted_at"] or h["ends"]
     for h in db.execute("SELECT starts, ends, lifted_at FROM lookup_hold WHERE person_id=?", (person_id,)):
         release = h["lifted_at"] or h["ends"]
         if h["starts"] <= at < release:

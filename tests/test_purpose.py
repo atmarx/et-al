@@ -1,0 +1,142 @@
+"""The purpose on a lookup, and the owner's door (counsel, section 5;
+docs/staff-portal.md, departures 16 and 17)."""
+
+import re
+
+import pytest
+
+from rn import db as D
+from rn import notice
+from rn.auth import Gate, Refused
+from rn.desk import Desk
+from rn.rollup import load_laboratories
+
+from test_faculty import FERN, LIBRARIAN, OFFICER, ROLES, TOKENS, Groups, H, fac  # noqa: F401  (fixture)
+from test_names import LAB, LIST
+
+OWNER = "owner@example.edu"
+REED = "reed.placeholder@example.edu"
+
+
+def test_a_lookup_states_a_purpose_from_the_list_and_nothing_else(fac):
+    said = fac.read.person_summary(H(OFFICER, "read"), FERN)
+    assert "states its purpose" in said and "person-asked" in said
+    assert "isn't a purpose on the list" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="hiring")
+    # Neither refusal looked at the record, and both are logged as declined.
+    assert not fac.conn.execute("SELECT 1 FROM audit_log WHERE tool='person_summary' AND outcome='answered'").fetchone()
+    assert fac.conn.execute("SELECT count(*) FROM audit_log WHERE tool='person_summary' AND outcome='declined'"
+                            ).fetchone()[0] == 2
+    assert "Fern Example" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-condition")
+    row = fac.conn.execute("SELECT purpose, cites FROM audit_log WHERE outcome='answered'").fetchone()
+    assert tuple(row) == ("award-condition", None)
+
+
+def test_who_may_cite_what(fac):
+    for p in ("disclosure-review", "award-condition", "agency-inquiry", "counsel-directed"):
+        assert "can be cited only by" in fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose=p), p
+    assert "Co-authors of" in fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="person-asked")
+    # disclosure-review belongs to the role the notice names, and only that one.
+    gate = Gate(TOKENS, ROLES, Groups(), lambda e: True)
+    other = Desk(fac.db_path, gate, "read", disclosure_role="library")
+    assert "the disclosure officer's role" in other.person_summary(H(OFFICER, "read"), FERN,
+                                                                    purpose="disclosure-review")
+
+
+def test_the_two_legal_purposes_need_a_hold_and_stay_held_until_it_ends(fac):
+    said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="counsel-directed")
+    assert "taken only with the handle of a hold" in said
+    h = notice.place(fac.conn, REED, "counsel", "admin", D.now()[:10], 30)
+    assert "someone else's record" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry",
+                                                              cites=h["handle"])
+    mine = notice.place(fac.conn, FERN, "counsel", "admin", D.now()[:10], 30)
+    assert "Fern Example" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry",
+                                                     cites=mine["handle"])
+    # Fern sees nothing of it, not even a marker, while the hold runs.
+    lookups = fac.faculty.my_lookups(H(FERN))
+    assert "agency" not in lookups and "withheld" not in lookups and "0 lookups" in lookups
+    notice.lift(fac.conn, mine["handle"], "counsel", "admin")
+    lookups = fac.faculty.my_lookups(H(FERN))
+    assert "looked at your record summary for an inquiry from a funding or government agency" in lookups
+    # A handle no longer in force can't be cited.
+    assert "isn't a hold that is in force" in fac.read.person_summary(
+        H(OFFICER, "read"), FERN, purpose="counsel-directed", cites=mine["handle"])
+
+
+def test_the_person_sees_the_purpose_and_the_flag_it_answers(fac):
+    fac.faculty.my_record(H(FERN))
+    fac.faculty.flag_error(H(FERN), "", "something-missing", "10.5555/missing.0001")
+    flag = fac.conn.execute("SELECT id FROM correction").fetchone()[0]
+    assert "isn't one of this person's flags" in fac.read.person_summary(H(OFFICER, "read"), FERN,
+                                                                         purpose="person-asked", cites="F999")
+    assert "cites nothing" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-condition",
+                                                      cites=f"F{flag}")
+    fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="person-asked", cites=f"f{flag}")
+    fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="correction-or-identity-work")
+    lookups = fac.faculty.my_lookups(H(FERN))
+    assert f"looked at your record summary because you asked (your flag F{flag})" in lookups
+    assert "looked at your co-authors to correct your record or confirm who you are" in lookups
+
+
+def test_the_names_question_takes_the_first_four_and_a_hold_holds_every_name(fac):
+    load_laboratories(fac.conn, {**LIST, "counsel": "Counsel, 2026-11-11"}, "test")
+    assert "person-asked" not in fac.read.who_published_with(H(OFFICER, "read"), LAB)      # the list: four
+    assert "takes only these reasons" in fac.read.who_published_with(H(OFFICER, "read"), LAB, "person-asked")
+    assert "taken only with the handle" in fac.read.who_published_with(H(OFFICER, "read"), LAB, "counsel-directed")
+    h = notice.place(fac.conn, REED, "counsel", "admin", D.now()[:10], 30)
+    said = fac.read.who_published_with(H(OFFICER, "read"), LAB, "counsel-directed", cites=h["handle"])
+    names = [x for x in said.splitlines() if x.startswith("- ")]
+    assert names and f"once hold {h['handle']} ends" in said
+    rows = fac.conn.execute("SELECT subject_person_id, purpose, cites FROM audit_log WHERE tool='who_published_with' "
+                            "AND subject_person_id IS NOT NULL").fetchall()
+    assert len(rows) == len(names) and {(r[1], r[2]) for r in rows} == {("counsel-directed", h["handle"])}
+    # Every person named sees nothing yet, whoever the hold was placed on.
+    for (pid,) in {(r[0],) for r in rows}:
+        email = fac.conn.execute("SELECT email FROM roster_entry WHERE person_id=?", (pid,)).fetchone()[0]
+        assert "listed laboratory" not in fac.faculty.my_lookups(H(email))
+
+
+def _owner(fac):
+    tokens = {**TOKENS, "owner": "tok-owner"}
+    roles = {**ROLES, "owner": {"group": "g-owner", "doors": ["owner"]}}
+
+    class G:
+        def members(self, gid):
+            return {"g-owner": {OWNER}, **{k: v for k, v in [("g-compliance", {OFFICER}),
+                                                              ("g-library", {LIBRARIAN})]}}.get(gid, set())
+    gate = Gate(tokens, roles, G(), lambda e: False)
+    return Desk(fac.db_path, gate, "owner"), Desk(fac.db_path, gate, "read"), tokens
+
+
+def test_the_owner_has_one_door_and_it_opens_only_the_log(fac):
+    owner, read, tokens = _owner(fac)
+
+    def OH(email):
+        return {"authorization": f"Bearer {tokens['owner']}", "x-user-email": email}
+    with pytest.raises(Refused, match="program owner"):
+        owner.lookup_log(OH(OFFICER), "2000-01-01", "2100-01-01")
+    with pytest.raises(Refused):
+        read.person_summary({"authorization": "Bearer tok-read", "x-user-email": OWNER}, FERN,
+                            purpose="award-condition")
+    text = owner.lookup_log(OH(OWNER), "2000-01-01", "2100-01-01")
+    assert f"Read through the owner's door by {OWNER}" in text
+    again = owner.lookup_log(OH(OWNER), "2000-01-01", "2100-01-01")
+    assert re.search(rf"^- .* · {re.escape(OWNER)} \(owner\)$", again, re.M)
+    row = fac.conn.execute("SELECT role, door, subject_person_id FROM audit_log WHERE tool='lookup_log' "
+                           "AND outcome='answered'").fetchone()
+    assert tuple(row) == ("owner", "owner", None)
+
+
+def test_the_report_counts_by_office_and_purpose_and_never_attributes_a_held_entry(fac):
+    from rn.oversight import lookup_log
+    fac.read.person_summary(H(OFFICER, "read"), REED, purpose="award-condition")
+    fac.read.person_summary(H(OFFICER, "read"), REED, purpose="award-condition")
+    fac.read.collaborators(H(LIBRARIAN, "read"), REED, purpose="person-asked")
+    h = notice.place(fac.conn, FERN, "counsel", "admin", D.now()[:10], 30)
+    fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="counsel-directed", cites=h["handle"])
+    text = lookup_log(fac.conn, "2000-01-01", "2100-01-01")
+    assert "- research compliance · award-condition: 2" in text
+    assert "- the library · person-asked: 1" in text
+    assert "- Held, not counted by office or purpose until the hold ends: 1" in text
+    assert "counsel-directed" not in text and h["handle"] not in text
+    assert "person-asked, naming no flag (1), to read first" in text
+    assert "Made by an operator's command" in text

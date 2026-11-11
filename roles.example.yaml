@@ -9,6 +9,9 @@
 # The library opens the review door to list identity candidates and propose
 # a match, and nothing else there: decisions, review marks and passes are
 # compliance's, checked per tool in rn/review.py.
+#
+# The program owner opens one door, the lookup log, and no other: a report
+# compliance hands over is a check run by the office being checked.
 roles:
   compliance:
     group: 00000000-0000-0000-0000-000000000001
@@ -16,3 +19,6 @@ roles:
   library:
     group: 00000000-0000-0000-0000-000000000002
     doors: [read, review]
+  owner:
+    group: 00000000-0000-0000-0000-000000000003
+    doors: [owner]

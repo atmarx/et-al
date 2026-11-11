@@ -58,3 +58,18 @@ def test_the_read_door_serves_it_and_logs_it(reviewed):
     text = reviewed.read.rollup(H(OFFICER, "read"), "region")
     assert text.startswith("Rollup by region.")
     assert reviewed.conn.execute("SELECT outcome FROM audit_log WHERE tool='rollup'").fetchone()[0] == "answered"
+
+
+def test_the_unresolved_line_is_held_with_a_held_total(passed):
+    """Odette's check: filtered to a small department, "N entries matched
+    nothing" points at a person.  When the total is held back the line is
+    held with it, and reads the same whether anything is unresolved or not."""
+    depts = [r[0] for r in passed.conn.execute("SELECT DISTINCT department FROM roster_entry")]
+    held = []
+    for d in depts:
+        text, _ = R.rollup(passed.conn, "year", department=d, role="library")
+        if "Total: held back" in text:
+            held.append(d)
+            assert "Unresolved: held back with the total." in text, text
+            assert "matched nothing" not in text and "some partner affiliations" not in text, text
+    assert held, "the seed has no department small enough to test the floor on"

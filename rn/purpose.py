@@ -1,0 +1,94 @@
+"""Why a staff member looked: the purpose on a lookup (counsel,
+docs/staff-portal-counsel.md section 5; docs/staff-portal.md, departure 17).
+
+Every staff lookup of a person states one purpose from a fixed list, and so
+does the question that returns names.  No free text, no "other", and no
+purpose for hiring, promotion, tenure or pay: an officer who looks for that
+reason has to state a false one, and the owner can act on that.
+
+Counsel's three conditions, as built:
+  * The person sees the purpose beside the lookup in `my_lookups`, in words.
+  * `agency-inquiry` and `counsel-directed` are taken only with the handle of
+    a hold counsel placed (rn.notice), and an entry citing a handle is held
+    until that hold ends, whoever it is about.  A lookup of one person may
+    cite only a hold on that person.  The names question may cite any open
+    hold, because its one call writes an entry for each person returned.
+  * Who may cite what: `disclosure-review` only the role the notice names as
+    the disclosure officer; the library only `correction-or-identity-work`
+    and `person-asked`; the names question only the first four.
+
+`person-asked` may name the person's flag it answers (F2), so the owner can
+read first the ones that name none.
+"""
+
+from . import db as D
+from .review import Declined
+
+PURPOSES = D.PURPOSES
+NAMES = PURPOSES[:4]
+UNDER_HOLD = ("agency-inquiry", "counsel-directed")
+LIBRARY = ("correction-or-identity-work", "person-asked")
+
+# What the person reads beside the lookup.  The two under a hold are shown
+# only once it ends, so they never read as "withheld".
+SHOWN = {"disclosure-review": "for a disclosure review",
+         "agency-inquiry": "for an inquiry from a funding or government agency",
+         "award-condition": "to check a condition of an award",
+         "counsel-directed": "at the direction of the institution's counsel",
+         "correction-or-identity-work": "to correct your record or confirm who you are",
+         "person-asked": "because you asked"}
+
+
+def allowed(role: str, disclosure_role: str = "compliance", names: bool = False) -> tuple[str, ...]:
+    pool = NAMES if names else PURPOSES
+    if role == "library":
+        pool = tuple(p for p in pool if p in LIBRARY)
+    if role != disclosure_role:
+        pool = tuple(p for p in pool if p != "disclosure-review")
+    return pool
+
+
+def _list(pool) -> str:
+    return ", ".join(pool)
+
+
+def check(db, role: str, purpose: str, cites: str = "", person_id: int | None = None,
+          disclosure_role: str = "compliance", names: bool = False) -> tuple[str, str | None]:
+    """(purpose, what it cites) or Declined.  `person_id` is the person looked
+    up; None for the names question."""
+    pool = allowed(role, disclosure_role, names)
+    p = (purpose or "").strip().lower()
+    c = (cites or "").strip()
+    if not p:
+        raise Declined("Every lookup of a person states its purpose, from this list: " + _list(pool) + ".  "
+                       "There is no other.  Ask again with one.")
+    if p not in PURPOSES:
+        raise Declined(f"{purpose!r} isn't a purpose on the list: " + _list(pool) + ".  There is no other, "
+                       "and no free text.")
+    if names and p not in NAMES:
+        raise Declined("The question that returns names takes only these reasons: " + _list(pool) + ".")
+    if p not in pool:
+        who = "the disclosure officer's role" if p == "disclosure-review" else "research compliance"
+        raise Declined(f"{p} can be cited only by {who}.  Purposes you can cite here: " + _list(pool) + ".")
+    if p in UNDER_HOLD:
+        if not c:
+            raise Declined(f"{p} is taken only with the handle of a hold counsel has placed (H-...).  "
+                           "Counsel issues it; without one, choose another purpose.")
+        h = db.execute("SELECT * FROM lookup_hold WHERE handle=?", (c,)).fetchone()
+        if h is None or h["lifted_at"] or h["ends"] <= D.now():
+            raise Declined(f"{c} isn't a hold that is in force, so {p} can't be cited with it.")
+        if person_id is not None and h["person_id"] != person_id:
+            raise Declined(f"{c} is a hold on someone else's record, so it can't cover this lookup.")
+        return p, c
+    if p == "person-asked" and c:
+        s = c.upper().lstrip("F")
+        f = (db.execute("SELECT id FROM correction WHERE id=? AND person_id=?", (int(s), person_id)).fetchone()
+             if s.isdigit() and person_id is not None else None)
+        if f is None:
+            raise Declined(f"{c} isn't one of this person's flags.  Name the flag the lookup answers (F2), "
+                           "or leave it empty.")
+        return p, f"F{f['id']}"
+    if c:
+        raise Declined(f"{p} cites nothing.  Only person-asked names a flag, and only "
+                       + " and ".join(UNDER_HOLD) + " name a hold.")
+    return p, None

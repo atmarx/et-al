@@ -37,6 +37,7 @@ services:
       RESEARCHNET_LINK_BASE: ${RESEARCHNET_LINK_BASE:-}
       RESEARCHNET_CONSTRUCTED: ${RESEARCHNET_CONSTRUCTED:-0}
       RESEARCHNET_CONTACT: ${RESEARCHNET_CONTACT:-}   # where a refused person goes next, e.g. the office's address
+      RESEARCHNET_DISCLOSURE_ROLE: ${RESEARCHNET_DISCLOSURE_ROLE:-compliance}   # the role the notice names for disclosure-review
       GROUPS_BASE_URL: ${GROUPS_BASE_URL:?}
       GROUPS_AUTH_URL: ${GROUPS_AUTH_URL:?}
       GROUPS_CLIENT_ID: ${GROUPS_CLIENT_ID:?}
@@ -83,6 +84,26 @@ services:
       RESEARCHNET_CONSTRUCTED: ${RESEARCHNET_CONSTRUCTED:-0}
       RESEARCHNET_CONTACT: ${RESEARCHNET_CONTACT:-}
       RESEARCHNET_INSTITUTION: ${RESEARCHNET_INSTITUTION:-}   # names whose counsel, in the delay sentence
+      GROUPS_BASE_URL: ${GROUPS_BASE_URL:?}
+      GROUPS_AUTH_URL: ${GROUPS_AUTH_URL:?}
+      GROUPS_CLIENT_ID: ${GROUPS_CLIENT_ID:?}
+      GROUPS_CLIENT_SECRET: ${GROUPS_CLIENT_SECRET:?}
+    volumes:
+      - researchnet-db:/data
+      - ./researchnet/roles.yaml:/config/roles.yaml:ro
+    restart: unless-stopped
+
+  # The owner's door: the lookup log, and nothing in the record (departure 16).
+  researchnet-owner:
+    profiles: ["researchnet"]
+    build: ./researchnet
+    command: ["python", "-m", "rn.desk"]
+    environment:
+      RESEARCHNET_DOOR: owner
+      RESEARCHNET_DB: /data/researchnet.sqlite
+      RESEARCHNET_ROLES: /config/roles.yaml
+      RESEARCHNET_TOKEN_OWNER: ${RESEARCHNET_TOKEN_OWNER:?}
+      RESEARCHNET_CONTACT: ${RESEARCHNET_CONTACT:-}
       GROUPS_BASE_URL: ${GROUPS_BASE_URL:?}
       GROUPS_AUTH_URL: ${GROUPS_AUTH_URL:?}
       GROUPS_CLIENT_ID: ${GROUPS_CLIENT_ID:?}
