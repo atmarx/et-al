@@ -186,7 +186,7 @@ If no such law applies, the sentence is dropped, not softened.  Counsel decides 
 
 ## What this page leaves open
 
-1. **Ratification.**  The program owner ratifies the purpose sentence.  It is not live until they do.
+1. **Ratification.**  Done: the program owner ratified the purpose sentence in its exact words on 2026-11-11 (section 5).
 2. **The records schedule.**  The 3 years and the 30 days are placeholders until the institution's schedule supplies numbers.
 3. **Foundry's terms.**  @xram has stated that the tenant keeps no prompts.  Someone who holds the agreement reads it before the first faculty member types a project description.
 4. **Outside-co-author jurisdiction.**  Real counsel's question, section 3, before real people.
