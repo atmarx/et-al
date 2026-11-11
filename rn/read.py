@@ -1,0 +1,270 @@
+"""The read door's answers: finished tables with the source on every line.
+
+A fact is computed here, at read time, by grouping the claims that say the
+same thing (researchnet-spec.md, "One assertion per source").  The chat
+model's job is to relay these tables, not to compose facts, so they are
+complete sentences and complete rows.
+
+Location is the institution's, always.  No line here says where a person
+is from; a country appears only next to an institution's name.
+
+Every answer ends with the constructed-data line when the deployment says
+its data is invented (RESEARCHNET_CONSTRUCTED), and names how old the
+record is unprompted.
+"""
+
+import json
+from datetime import datetime, timezone
+
+from . import regions
+
+SOURCE_NAME = {"campus": "campus library", "consortium": "consortium library",
+               "roster": "roster", "staff": "staff"}
+
+
+class NotFound(Exception):
+    pass
+
+
+def find_roster(db, who: str):
+    """A roster member by email, or by name when exactly one matches.  Two
+    people may share a name (L07), so a name that matches more than one is
+    an answer that lists them, never a guess."""
+    w = (who or "").strip()
+    if not w:
+        raise NotFound("Name a roster member, by email or by full name.")
+    r = db.execute("SELECT * FROM roster_entry WHERE email=?", (w.lower(),)).fetchone()
+    if r:
+        return r
+    rows = db.execute("SELECT * FROM roster_entry WHERE lower(name)=lower(?) ORDER BY email", (w,)).fetchall()
+    if len(rows) == 1:
+        return rows[0]
+    if rows:
+        raise NotFound(f"{len(rows)} roster members are named {w}: "
+                       + ", ".join(f"{x['email']} ({x['department']})" for x in rows)
+                       + ".  Ask again with the email.")
+    raise NotFound(f"No roster member is named {w}.  Researchnet holds records for roster "
+                   "members only; a co-author is found through the roster member they "
+                   "published with.")
+
+
+def _age(db) -> str:
+    r = db.execute("SELECT id, finished_at FROM pass WHERE status='done' ORDER BY id DESC LIMIT 1").fetchone()
+    if not r:
+        return "No pass has finished yet, so nothing here is fetched."
+    when = datetime.strptime(r["finished_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    days = (datetime.now(timezone.utc) - when).days
+    ago = "today" if days == 0 else f"{days} day{'s' * (days != 1)} ago"
+    return f"Fetched in pass {r['id']}, finished {r['finished_at'][:16].replace('T', ' ')} UTC ({ago})."
+
+
+def _person_pass(db, person_id: int) -> int | None:
+    """The last pass that finished this person's job."""
+    r = db.execute("SELECT max(pass_id) FROM job WHERE person_id=? AND status='done'", (person_id,)).fetchone()
+    return r[0]
+
+
+def _link(link_base: str, doi: str | None, src: str | None = None, rid: str | None = None) -> str:
+    if doi:
+        return f"{link_base.rstrip('/')}/{doi}" if link_base else f"doi:{doi}"
+    return f"{SOURCE_NAME.get(src, src)} record {rid}"
+
+
+def _works(db, person_id: int, current: int | None):
+    """-> {work_id: {"sources": {src: last_pass}, ...work row}}"""
+    out: dict[int, dict] = {}
+    for r in db.execute(
+            "SELECT a.work_id, a.source, a.source_record_id, a.last_pass, a.evidence_kind, "
+            "w.doi, w.title, w.year FROM claim_authorship a JOIN work w ON w.id=a.work_id "
+            "WHERE a.person_id=?", (person_id,)):
+        e = out.setdefault(r["work_id"], {"doi": r["doi"], "title": r["title"], "year": r["year"],
+                                          "sources": {}, "stale": {}, "records": {}})
+        e["sources"][r["source"]] = r["evidence_kind"]
+        e["records"][r["source"]] = r["source_record_id"]
+        if current is not None and r["last_pass"] < current:
+            e["stale"][r["source"]] = r["last_pass"]
+    q = {r["work_id"] for r in db.execute("SELECT DISTINCT work_id FROM quarantine WHERE status='open' "
+                                          "AND work_id IS NOT NULL")}
+    for wid, e in out.items():
+        e["quarantined"] = wid in q
+    return out
+
+
+def _vouched(e: dict) -> str:
+    """Which libraries list this person on this paper, as of their last pass."""
+    live = sorted(s for s in e["sources"] if s not in e["stale"])
+    parts = ["in both libraries" if len(live) == 2 else
+             f"{SOURCE_NAME[live[0]]} only" if live else "no library lists it now"]
+    for s, p in sorted(e["stale"].items()):
+        parts.append(f"the {SOURCE_NAME[s]} stopped listing it after pass {p}")
+    return "; ".join(parts)
+
+
+def _footer(constructed: bool) -> list[str]:
+    return (["", "Constructed data: every person, institution and paper on this portal is invented."]
+            if constructed else [])
+
+
+def person_summary(db, who: str, link_base: str = "", constructed: bool = False) -> tuple[str, int]:
+    e = find_roster(db, who)
+    pid = e["person_id"]
+    current = _person_pass(db, pid)
+    out = [f"{e['name']} ({e['email']}), {e['department'] or 'no department'}, "
+           f"{e['college'] or 'no college'}."]
+    if not e["active"]:
+        out.append("Not active on the roster: passes skip this person.  What is on file stays "
+                   "until the separation rule says otherwise.")
+
+    # Identity.
+    ids = db.execute("SELECT scheme, value, source, evidence_kind FROM claim_identifier "
+                     "WHERE person_id=? ORDER BY scheme, source", (pid,)).fetchall()
+    cands = db.execute("SELECT count(*) FROM identity_candidate WHERE person_id=? AND status='open'",
+                       (pid,)).fetchone()[0]
+    if e["orcid"] or any(i["scheme"] == "orcid" and i["source"] == "staff" for i in ids):
+        line = [f"Identity: ORCID {e['orcid'] or next(i['value'] for i in ids if i['source'] == 'staff')}"
+                f" ({'from the roster' if e['orcid'] else 'confirmed by staff'})."]
+        for i in ids:
+            if i["scheme"] == "campus":
+                line.append(f"Campus library profile {i['value']} (curated).")
+            elif i["scheme"] == "consortium-cluster":
+                line.append(f"Consortium author cluster {i['value']} "
+                            f"({'claimed by the author' if i['evidence_kind'] == 'self-reported' else 'algorithmic: the library matched it, nobody confirmed it'}).")
+        out.append("  ".join(line))
+    else:
+        out.append(f"Identity not settled: the roster gives a name and no identifier, so the pass "
+                   f"gathered {cands} candidate identit{'y' if cands == 1 else 'ies'} and stopped for "
+                   "a person.  Nothing is filed for this person until one is confirmed.")
+    if cands and e["orcid"]:
+        out.append(f"{cands} candidate identit{'y' if cands == 1 else 'ies'} in one library still wait on a person.")
+
+    # Affiliation history (self-reported spans).
+    spans = db.execute(
+        "SELECT s.start_year, s.end_year, s.source, s.evidence_kind, i.name, i.country "
+        "FROM claim_affiliation_span s JOIN institution i ON i.id=s.institution_id "
+        "WHERE s.person_id=? ORDER BY s.start_year", (pid,)).fetchall()
+    if spans:
+        out.append("Affiliations: " + "; ".join(
+            f"{s['name']} ({s['country']}), {s['start_year'] or '?'}–{s['end_year'] or 'present'} "
+            f"[{SOURCE_NAME[s['source']]}, {s['evidence_kind']}]" for s in spans) + ".")
+
+    works = _works(db, pid, current)
+    if not works:
+        if e["orcid"] and current is not None:
+            out.append(f"Nothing on file: neither library holds a paper by this person as of pass {current}.  "
+                       "That is an empty record, not an error.")
+        elif e["orcid"]:
+            out.append("No pass has reached this person yet.")
+    else:
+        both = sum(1 for w in works.values() if {"campus", "consortium"} <= set(w["sources"]))
+        conly = sum(1 for w in works.values() if set(w["sources"]) == {"campus"})
+        konly = sum(1 for w in works.values() if set(w["sources"]) == {"consortium"})
+        stale = sum(1 for w in works.values() if w["stale"])
+        co = db.execute(
+            "SELECT count(DISTINCT a.person_id) FROM claim_authorship a WHERE a.work_id IN "
+            f"({','.join('?' * len(works))}) AND a.person_id<>?", (*works, pid)).fetchone()[0]
+        out.append(f"Papers: {len(works)} ({both} in both libraries, {conly} campus library only, "
+                   f"{konly} consortium library only).  Co-author records: {co}."
+                   + (f"  {stale} paper{'s' * (stale != 1)} a library has stopped listing under this person."
+                      if stale else ""))
+
+    # Waiting on a person.
+    conf = db.execute("SELECT count(*) FROM conflict WHERE person_id=? AND status='open'", (pid,)).fetchone()[0]
+    q = sum(1 for w in works.values() if w["quarantined"])
+    chk = db.execute(
+        "SELECT count(*) FROM institution_check k JOIN claim_work_affiliation c ON c.id=k.claim_id "
+        "WHERE k.status='open' AND c.work_id IN (SELECT work_id FROM claim_authorship WHERE person_id=?)",
+        (pid,)).fetchone()[0]
+    if conf or q or chk:
+        out.append(f"Waiting on a person: {conf} conflict{'s' * (conf != 1)}, {q} quarantined "
+                   f"record{'s' * (q != 1)}, {chk} institution check{'s' * (chk != 1)} on this person's papers.")
+    out.append("Last reviewed: no review recorded (the review door isn't built yet).")
+    out.append(_age(db))
+    return "\n".join(out + _footer(constructed)), pid
+
+
+def collaborators(db, who: str, place: str = "", from_year: int | None = None,
+                  to_year: int | None = None, link_base: str = "",
+                  constructed: bool = False) -> tuple[str, int]:
+    e = find_roster(db, who)
+    pid = e["person_id"]
+    if place and len(place.strip()) != 2 and place.strip().casefold() not in {
+            n.casefold() for r in regions.M49.values() for n in r}:
+        return (f"'{place}' isn't a region I know.  Use a UN M49 region (Africa, Americas, Asia, "
+                "Europe, Oceania), a sub-region such as Western Europe, or a two-letter country code."), pid
+    current = _person_pass(db, pid)
+    works = _works(db, pid, current)
+    if not works:
+        return person_summary(db, who, link_base, constructed)[0], pid
+
+    rows: dict[int, dict] = {}
+    for wid, w in works.items():
+        if from_year and (w["year"] or 0) < from_year:
+            continue
+        if to_year and (w["year"] or 9999) > to_year:
+            continue
+        for a in db.execute(
+                "SELECT a.person_id, a.source, a.evidence_kind, p.display_name FROM claim_authorship a "
+                "JOIN person p ON p.id=a.person_id WHERE a.work_id=? AND a.person_id<>?", (wid, pid)):
+            affs = db.execute(
+                "SELECT c.source, c.evidence_kind, c.accepted, c.raw_string, i.name, i.country "
+                "FROM claim_work_affiliation c LEFT JOIN institution i ON i.id=c.institution_id "
+                "WHERE c.work_id=? AND c.person_id=?", (wid, a["person_id"])).fetchall()
+            insts = {}
+            for f in affs:
+                if f["accepted"]:
+                    key = f"{f['name']} ({f['country']}, {regions.region_of(f['country'])[0]})"
+                    if place and not regions.matches(f["country"], place):
+                        continue
+                else:
+                    if place:
+                        continue
+                    key = "an affiliation not matched to an institution (waiting on a person)"
+                insts.setdefault(key, set()).add(f"{SOURCE_NAME[f['source']]}, {f['evidence_kind']}")
+            if place and not insts:
+                continue
+            r = rows.setdefault(a["person_id"], {"name": a["display_name"], "insts": {}, "works": set(),
+                                                 "ident": set()})
+            for k, v in insts.items():
+                r["insts"].setdefault(k, set()).update(v)
+            r["works"].add(wid)
+            r["ident"].add(a["evidence_kind"])
+    if not rows:
+        where = f" at institutions in {place}" if place else ""
+        span = (f" between {from_year or 'the start'} and {to_year or 'now'}"
+                if from_year or to_year else "")
+        return (f"{e['name']} has no co-authors{where}{span} on file.  {_age(db)}"
+                + "\n".join(_footer(constructed))), pid
+
+    ids_by_person = {}
+    for r in db.execute(f"SELECT person_id, scheme, source FROM claim_identifier WHERE person_id IN "
+                        f"({','.join('?' * len(rows))})", tuple(rows)):
+        ids_by_person.setdefault(r["person_id"], set()).add((r["scheme"], r["source"]))
+
+    title = f"Co-authors of {e['name']}"
+    if place:
+        title += f" at institutions in {place}"
+    if from_year or to_year:
+        title += f", papers {from_year or '…'}–{to_year or '…'}"
+    out = [title + f": {len(rows)}.", "",
+           "| co-author | identity | institution on the shared papers (country, region) [source, evidence] | shared papers |",
+           "|---|---|---|---|"]
+    for cpid, r in sorted(rows.items(), key=lambda kv: (kv[1]["name"], kv[0])):
+        ids = ids_by_person.get(cpid, set())
+        if any(s == "orcid" for s, _ in ids):
+            ident = "ORCID on a paper"
+        elif any(s == "consortium-cluster" for s, _ in ids):
+            ident = "algorithmic (a library's author cluster), unconfirmed"
+        else:
+            ident = "name only, as deposited; not linked to any other record"
+        insts = "; ".join(f"{k} [{'; '.join(sorted(v))}]" for k, v in sorted(r["insts"].items())) or "none listed"
+        links = []
+        for wid in sorted(r["works"], key=lambda x: (works[x]["year"] or 0, x)):
+            w = works[wid]
+            src = next(iter(w["records"]))
+            link = _link(link_base, w["doi"], src, w["records"][src])
+            links.append(f"{link} (quarantined: shown by link only)" if w["quarantined"] else
+                         f"{link} ({w['year'] or 'no year'}; {_vouched(w)})")
+        shown = "; ".join(links[:3]) + (f"; and {len(links) - 3} more" if len(links) > 3 else "")
+        out.append(f"| {r['name']} | {ident} | {insts} | {len(links)}: {shown} |")
+    out += ["", _age(db)]
+    return "\n".join(out + _footer(constructed)), pid

@@ -1,0 +1,65 @@
+# Researchnet on a portal box.  NOT part of the core stack: nothing in the
+# justfile loads this file, so no deploy of the classroom runs any of it.
+# A portal box layers it from its own site/ (docs/staff-portal.md), and its
+# networks, env and egress are the plumbing lane's to settle.
+#
+#   docker compose -f compose.yml -f researchnet/compose.yml --profile researchnet up -d
+#
+# The libraries render from a seed at build time of the volume, not of the
+# image: `python -m libraries.generator <seed> /data/render` once, in the
+# campus library's container, with the seed mounted read-only.
+services:
+  campus-library:
+    profiles: ["researchnet"]
+    build: ./researchnet
+    command: ["uvicorn", "libraries.service:app", "--host", "0.0.0.0", "--port", "8080"]
+    environment: {LIBRARY: campus, RENDER: /data/render, STATE: /data/state}
+    volumes: ["researchnet-libraries:/data"]
+    restart: unless-stopped
+
+  consortium-library:
+    profiles: ["researchnet"]
+    build: ./researchnet
+    command: ["uvicorn", "libraries.service:app", "--host", "0.0.0.0", "--port", "8080"]
+    environment: {LIBRARY: consortium, RENDER: /data/render, STATE: /data/state}
+    volumes: ["researchnet-libraries:/data"]
+    restart: unless-stopped
+
+  researchnet-read:
+    profiles: ["researchnet"]
+    build: ./researchnet
+    command: ["python", "-m", "rn.desk"]
+    environment:
+      RESEARCHNET_DOOR: read
+      RESEARCHNET_DB: /data/researchnet.sqlite
+      RESEARCHNET_ROLES: /config/roles.yaml
+      RESEARCHNET_TOKEN_READ: ${RESEARCHNET_TOKEN_READ:?}
+      RESEARCHNET_LINK_BASE: ${RESEARCHNET_LINK_BASE:-}
+      RESEARCHNET_CONSTRUCTED: ${RESEARCHNET_CONSTRUCTED:-0}
+      GROUPS_BASE_URL: ${GROUPS_BASE_URL:?}
+      GROUPS_AUTH_URL: ${GROUPS_AUTH_URL:?}
+      GROUPS_CLIENT_ID: ${GROUPS_CLIENT_ID:?}
+      GROUPS_CLIENT_SECRET: ${GROUPS_CLIENT_SECRET:?}
+    volumes:
+      - researchnet-db:/data
+      - ./researchnet/roles.yaml:/config/roles.yaml:ro
+    restart: unless-stopped
+
+  # The worker runs passes from the operator's shell for now
+  # (`docker compose run --rm researchnet-worker pass`); scheduled passes are
+  # build step 8.
+  researchnet-worker:
+    profiles: ["researchnet"]
+    build: ./researchnet
+    entrypoint: ["python", "-m", "rn.cli"]
+    environment:
+      RESEARCHNET_DB: /data/researchnet.sqlite
+      CAMPUS_URL: http://campus-library:8080
+      CONSORTIUM_URL: http://consortium-library:8080
+    volumes:
+      - researchnet-db:/data
+      - ./researchnet/roster.yaml:/config/roster.yaml:ro
+
+volumes:
+  researchnet-libraries: {}
+  researchnet-db: {}

@@ -1,0 +1,14 @@
+# Who the desk lets in, by role.  Copy to roles.yaml (gitignored) and put the
+# deployment's own group IDs in it.  Adding an office is a row here, not a
+# code change (researchnet-spec.md, "Roles, not one staff list").
+#
+# `group` is a Groups API group ID (Globus at work, Fauxbus at home).  The
+# faculty door needs no row: every active roster member may open it, and it
+# only ever answers about the caller.
+roles:
+  compliance:
+    group: 00000000-0000-0000-0000-000000000001
+    doors: [read, review]
+  library:
+    group: 00000000-0000-0000-0000-000000000002
+    doors: [read]
