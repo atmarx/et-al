@@ -105,11 +105,15 @@ Some co-authors are not on the roster.  The record holds their name and the inst
 
 ## 4. Retention
 
-Ruled by @xram (11-11): nothing is kept unless the person chooses to keep it, so no transcript window exists to set.  The rest of this section is what remains.
+Ruled by @xram (11-11): nothing is kept unless the person chooses to keep it.  The chat engine's own documentation (read by @esmerelda, 11-11, not yet measured on the pinned version) says that cannot be said in those words: a temporary chat is stored on the server until its retention period ends, the shortest period is one hour, the default mode lets the person choose chat by chat, and no documented mode makes a chat temporary *unless the person keeps it*.  So there is a transcript window after all, and it is an hour.
+
+**Counsel's position on the mode: lock every chat to temporary.**  The instance is one instance, so the mode covers every room.  Three reasons.  A toggle the person has to remember fails the people who most need it: a faculty member who types a project description before noticing the switch has made a record.  The rooms that need to keep something already have a place that is not a chat (the draft service for an intake, a rendered file for a name-returning result).  And the one-hour window is short enough that counsel has nothing to set.  The cost is that nobody keeps a conversation, and for a compliance portal that is the right cost.  The mode is @xram's ruling, and this is the recommendation to put to him.
+
+The rest of this section is what remains.
 
 | Thing | Kept | Who may delete it |
 |---|---|---|
-| A chat | Not kept.  Saved only if the person saves it, then until they delete it | The person |
+| A chat | Deleted one hour after its last message, the shortest period the engine allows, and not listed or searchable in the meantime.  If the mode ruled is *person chooses*, a chat the person did not mark temporary is kept for the engine's default (thirty days) | The engine, by expiry.  The person, earlier |
 | A name-returning result | Never saved as a chat.  A staff member who needs it keeps a rendered file with its own expiry (placeholder: 30 days) | The staff member, or expiry |
 | An unsent intake draft | Seven days at most, then deleted.  Shorter is better; this is the conversation in another shape | The person, or expiry |
 | A submitted intake | As an institutional record, under {{COMPLIANCE_OFFICE}}'s records schedule | Not by the person through the chat.  The review page says so before the assert button |
@@ -131,7 +135,10 @@ The explainer opens by saying the conversation is not kept.  Each sentence it sa
 
 | Sentence | True only when | Verified by |
 |---|---|---|
-| "Nothing you type here is kept unless you save it." | The chat engine keeps nothing by default, an unsaved chat leaves its search index, and backups do not hold it | @geordi, on 0.8.8 |
+| Under a locked mode: "This conversation is deleted one hour after your last message.  Until then it isn't listed or searchable." | The mode is locked to temporary, the period is one hour, and a temporary chat is absent from history and search while it exists | @geordi, on 0.8.8, by trying it |
+| "Copies in the server's backups expire within {{BACKUP_DAYS}} days." | The backup holds conversations at all, and the number is the expiry | @geordi.  If backups hold the conversation database, "deleted" is not said until the number is |
+| "Nothing here is saved to a memory." | Memories are off.  A memory saved in a temporary chat outlives it, so this is the setting that makes the sentence true | @geordi |
+| "Nothing you type here is kept unless you save it." | **Never ships.**  Under the engine's documented modes it is false: either every chat expires or the person must opt in to expiry | Retired |
 | "Nobody at {{INSTITUTION}}, including {{COMPLIANCE_OFFICE}}, can read this conversation." | The admin view shows nothing of another person's chat | @geordi |
 | "The model provider does not keep what you type." | The agreement says so for this tenant | Whoever holds the agreement, in writing.  @xram has said the tenant keeps no prompts; nobody on this project has read the terms |
 | "Exploring a hypothetical creates no record at {{COMPLIANCE_OFFICE}}." | Only a submitted intake leaves the chat, and only fields the person confirmed | @marco |
@@ -180,7 +187,7 @@ If no such law applies, the sentence is dropped, not softened.  Counsel decides 
 - **The provider sentence.**  "May keep metadata about each request" is a softening and is out.  Two forms are allowed.  *Verified:* the plain sentence of what is kept and what is not ("The provider logs that a request happened and its size and time, not what you typed"), shipped when whoever holds the agreement confirms it in writing.  *Unverified:* "We haven't confirmed how long our model provider keeps what you type.  Until we do, write nothing here you wouldn't put in an email."  @xram has stated the tenant keeps no prompts; that goes in the board record as the statement it is, and the verified form waits on the agreement.
 - **A fifth office in the routing**, for publication or access restrictions in a sponsor's terms.  Counsel agrees with the faculty read.  It is a routing slot, so it's @esmerelda's to fill.
 
-**Raw replies and a removal.**  @marco asked whether removal reaches the source's raw reply, which still holds the name.  Yes.  A removal that leaves the name in a table no tool reads is still a copy, and the public page promises removal.  The raw reply is redacted in place for that person.  Raw replies themselves expire: keep the latest and the one before it per source (enough for the next pass to diff), delete older ones, and a source purge still deletes by source.  Placeholder until the schedule says otherwise.
+**Raw replies and a removal.**  @marco asked whether removal reaches the source's raw reply, which still holds the name.  Yes.  A removal that leaves the name in a table no tool reads is still a copy, and the public page promises removal.  The raw reply is redacted in place for that person.  Raw replies themselves expire: keep the latest and the one before it per request, meaning per source and address (enough for the next pass to diff), delete older ones, and a source purge still deletes by source.  Placeholder until the schedule says otherwise.
 
 **The suppression identifier.**  Built so later passes keep a removed person out, the identifier stays.  That is a list of people who asked not to be in the record, and it is legitimate, but the public page says so: "We keep the identifier you were listed under, and nothing else, so a later pass does not add you again."  Add it to section 3's *Asking us to remove or correct your entry*.
 
@@ -190,6 +197,7 @@ If no such law applies, the sentence is dropped, not softened.  Counsel decides 
 2. **The records schedule.**  The 3 years and the 30 days are placeholders until the institution's schedule supplies numbers.
 3. **Foundry's terms.**  @xram has stated that the tenant keeps no prompts.  Someone who holds the agreement reads it before the first faculty member types a project description.
 4. **Outside-co-author jurisdiction.**  Real counsel's question, section 3, before real people.
-5. **The removal mechanism** for an outside co-author: built (`rn.cli withdraw`, 11-11).  Raw replies and the suppression identifier are section 5.
-6. **The owner's two written instructions** (no use in hiring, promotion, tenure or pay; question first on a disclosure mismatch).  The notice waits on both.
-7. **Whether `my_lookups` names the office or the person who looked.**  Counsel agrees with Zoe's drawing: the office.  A name on a small staff list is a person with their own interests, and the log's purpose is met by the office.
+5. **The chat mode** (@xram): locked to temporary, or person chooses.  Counsel recommends locked.
+6. **The removal mechanism** for an outside co-author: built (`rn.cli withdraw`, 11-11).  Raw replies and the suppression identifier are section 5.
+7. **The owner's two written instructions** (no use in hiring, promotion, tenure or pay; question first on a disclosure mismatch).  The notice waits on both.
+8. **Whether `my_lookups` names the office or the person who looked.**  Counsel agrees with Zoe's drawing: the office.  A name on a small staff list is a person with their own interests, and the log's purpose is met by the office.
