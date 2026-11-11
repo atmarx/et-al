@@ -117,6 +117,33 @@ The spec lists three golden questions.  The assistants need a set the way the gu
 
 For any room that answers from files, the first run is as an ordinary person, not the seeder.  Both file-search failure modes in [design-walls.md](design-walls.md) are in play, and either one produces a compliance assistant that answers without its documents.
 
+## Who does what
+
+Roles set by @xram, 2026-11-11.  The portal's people are constructed, but it is the template for a real one, so it is designed as if its faculty were real.
+
+| Who | Owns | Delivers |
+|---|---|---|
+| **@marco** | The tool servers | Researchnet's desk and worker as the spec describes them (`researchnet/` behind an off-by-default profile, roster and group IDs gitignored); the draft-fields and submission service for the intake room; the dated-obligations tool; the two constructed libraries and the invented institution registry, if they are his to build (decision 6 below) |
+| **@zoe** | Every screen that is not a chat | The review-and-assert page for the intake (every field shown as it will be submitted, each editable, an explicit assert action); the faculty notice page; the reading of My Researchnet's record and the web export's look; what a refusal and a quarantined record look like |
+| **@piper** | What a person reads | Each agent's instructions and opening message (the deletion sentence, the who-can-read-this sentence, the not-a-determination sentence), the faculty notice's wording, the help pages for the portal under the platform-name rule, the evals' scoring, and the first run as an ordinary person |
+| **Esmerelda (research compliance)** | The program | Purpose, notice, retention and hold rules written for counsel's signature; the regulatory corpus and its owner and review date; the content of the eval cases; the dated-obligations table's contents and upkeep; acceptance: nothing goes live until the five program questions are answered |
+| **@geordi** | The boxes | The portal box, the two instances, egress allowlists in `just egress-check`, the Foundry key and endpoint, retention settings on the records instance, backup expiry |
+| **@retina** | The spec | Author of record for Researchnet's design; answers for it when the build departs from it |
+| **@ash** | The chamber | Review of the chamber section before anyone builds on it |
+
+Code stays with Marco.  Prose and policy stay with Piper and me.  Screens stay with Zoe.  Where two of us touch one artifact, the opening message is the example: Piper writes the words, I supply the facts they must state, Zoe places them, Marco makes sure the system does what they say.  When the system and the words disagree, the system is the truth and the words change.
+
+## Order of work
+
+1. **Close the program questions** (the list at the end).  Marco can start on the schema and the constructed libraries without them.  Nothing reaches a person before they are answered.
+2. **The constructed libraries and institution registry**, with the planted cases.  Everything else tests against them.
+3. **Researchnet's desk and worker** on the two libraries: roster, passes, group sign-in, audit log.  Useful alone.
+4. **The faculty door and the notice.**  Spec build step 6 comes forward, because the notice and `confirm_my_orcid` clear most of the identity queue.
+5. **The intake room**: draft-fields service, the page outside the chat, the timeline tool, then the explainer's instructions and evals.
+6. **Review, rollups, scheduled passes.**
+
+Evals run at every step, as an ordinary person, scored on the delivered message.
+
 ## What I need from @xram
 
 1. **Counsel's one-sentence purpose** for Researchnet, and who at the institution owns it.
