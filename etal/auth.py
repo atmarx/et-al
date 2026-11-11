@@ -88,7 +88,7 @@ class Gate:
     def __init__(self, tokens: dict[str, str], roles: dict, groups, on_roster: Callable[[str], bool],
                  contact: str = ""):
         self.tokens, self.roles, self.groups, self.on_roster = tokens, roles, groups, on_roster
-        # Where a refused person goes next (RESEARCHNET_CONTACT), so a refusal
+        # Where a refused person goes next (ETAL_CONTACT), so a refusal
         # is never a dead end.  Empty: the office is named without an address.
         self.office = f"research compliance ({contact})" if contact else "research compliance"
 
@@ -105,7 +105,7 @@ class Gate:
         if door == "faculty":
             if self.on_roster(email):
                 return email, "faculty"
-            raise Refused("My Researchnet shows a record to the person it describes, and the roster "
+            raise Refused("My Et Al shows a record to the person it describes, and the roster "
                           f"doesn't list you.  {self.office[0].upper() + self.office[1:]} can say why.")
         ordered = [r for r in ROLE_ORDER if r in self.roles] + sorted(set(self.roles) - set(ROLE_ORDER))
         for role in ordered:
@@ -121,6 +121,6 @@ class Gate:
         if door == "owner":
             raise Refused("This door opens the lookup log for the program owner, and your account isn't "
                           f"the owner's.  For anything else, contact {self.office}.")
-        raise Refused("Researchnet's staff tools answer research compliance and the library, and "
-                      "your account isn't in either group.  Your own record is in My Researchnet; "
+        raise Refused("Et Al's staff tools answer research compliance and the library, and "
+                      "your account isn't in either group.  Your own record is in My Et Al; "
                       f"for anything else, contact {self.office}.")

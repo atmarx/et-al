@@ -12,7 +12,7 @@ What it writes:
   authority.json                 the institution authority file
   campus/snapshot-<n>.json       the campus library, one file per snapshot
   consortium/snapshot-<n>.json   the consortium library, one file per snapshot
-  roster.yaml                    Researchnet's roster, as the institution
+  roster.yaml                    Et Al's roster, as the institution
                                  would hand it over (only what a roster holds)
   index.json                     planted case -> the identifiers it became,
                                  and person key -> identifiers.  For tests
@@ -31,7 +31,7 @@ from pathlib import Path
 
 import yaml
 
-from rn import authority
+from etal import authority
 
 CONSTRUCTED = ("CONSTRUCTED DATA: every person, institution and paper here "
                "is invented.")

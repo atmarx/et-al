@@ -5,8 +5,8 @@ import re
 
 import pytest
 
-from rn import rollup as R
-from rn.review import Declined
+from etal import rollup as R
+from etal.review import Declined
 
 from test_review import H, OFFICER, reviewed  # noqa: F401  (fixture)
 

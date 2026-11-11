@@ -60,7 +60,7 @@ institutions:
   - {id: I-0018, name: Example Institute of Science North, variants: [], country: NL, type: university, status: merged, see: I-0005}
 
 # The home roster.  `orcid` is whether the libraries know an ORCID for the
-# person; `roster_orcid` is whether the roster file hands one to Researchnet.
+# person; `roster_orcid` is whether the roster file hands one to Et Al.
 roster:
   - {key: r-fern,  name: Fern Example,     email: fern.example@example.edu,    department: Physics,           college: Science,     spans: [{inst: I-0001, start: 2011}]}
   - {key: r-reed,  name: Reed Placeholder, email: reed.placeholder@example.edu, department: Physics,          college: Science,     spans: [{inst: I-0001, start: 2013}]}

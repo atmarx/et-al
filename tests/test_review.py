@@ -11,13 +11,13 @@ import re
 
 import pytest
 
-from rn import db as D
-from rn.auth import Gate
-from rn.chamber import safe_name, sanitize
-from rn.desk import Desk
-from rn.fill import fill
-from rn.purge import purge
-from rn.review import WITHDRAWN_NAME, withdraw_person
+from etal import db as D
+from etal.auth import Gate
+from etal.chamber import safe_name, sanitize
+from etal.desk import Desk
+from etal.fill import fill
+from etal.purge import purge
+from etal.review import WITHDRAWN_NAME, withdraw_person
 
 TOKENS = {"read": "tok-read", "review": "tok-review", "faculty": "tok-faculty"}
 ROLES = {"compliance": {"group": "g-compliance", "doors": ["read", "review"]},
@@ -99,7 +99,7 @@ def test_the_library_sees_identity_candidates_only_and_cannot_decide(reviewed):
 
 
 def test_an_outsider_with_the_review_token_is_refused(reviewed):
-    from rn.auth import Refused
+    from etal.auth import Refused
     with pytest.raises(Refused):
         reviewed.review.review_queue(H("someone@example.edu"))
 
@@ -243,7 +243,7 @@ def test_a_withdrawn_coauthor_loses_name_and_institution_and_the_paper_stays(rev
 # ---- the read door's settlements -------------------------------------------------------------------
 
 def test_name_only_entries_are_counted_as_entries_not_people(passed):
-    text, _ = __import__("rn.read", fromlist=["x"]).collaborators(passed.conn, "fern.example@example.edu")
+    text, _ = __import__("etal.read", fromlist=["x"]).collaborators(passed.conn, "fern.example@example.edu")
     m = re.search(r"(\d+) entries, which may be fewer than \1 people", text)
     assert m, text.splitlines()[0]
 
@@ -253,7 +253,7 @@ def test_campus_profiles_are_library_curated_with_who_and_when(passed):
                                "WHERE source='campus'").fetchall()
     assert rows and all(r["evidence_kind"] == "library-curated" and r["asserted_by"] and r["asserted_on"]
                         for r in rows)
-    from rn.read import person_summary
+    from etal.read import person_summary
     text, _ = person_summary(passed.conn, "fern.example@example.edu")
     assert "library-curated: asserted by Library records on" in text and "not a verification" in text
 

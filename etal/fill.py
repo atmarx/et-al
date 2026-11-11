@@ -3,7 +3,7 @@
 docs/staff-portal-evals.md names people, institutions and queue items by
 planted case, so no name is written in the case file.  This fills them
 from whichever seed the box has: the generator's index.json for who is in
-each case, and Researchnet's own database for what a pass made of it (the
+each case, and Et Al's own database for what a pass made of it (the
 queue item a case produced only exists after a pass).
 
 Keys, for every case that has them:

@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 from conftest import SEED
-from rn import read, review
+from etal import read, review
 
 SEEDED = yaml.safe_load(SEED.read_text())
 EMAIL = {p["key"]: p["email"] for p in SEEDED["roster"]}
@@ -74,7 +74,7 @@ def test_L04_the_move_queues_both_claims_and_merges_nothing(passed, index):
     assert {(r["source"], r["institution_id"]) for r in claims} == {("campus", "I-0001"),
                                                                     ("consortium", "I-0003")}
     assert "move after publication" in (cs[0]["hint"] or "")
-    from rn.db import RESOLUTION_REASONS
+    from etal.db import RESOLUTION_REASONS
     assert "both-true-affiliation-changed-after-publication" in RESOLUTION_REASONS
 
 
@@ -291,7 +291,7 @@ def test_L14_one_paper_twice_without_an_identifier():
 
 
 def test_L21_fewer_than_five_outside_compliance_and_the_library(passed, index):
-    from rn.rollup import rollup
+    from etal.rollup import rollup
     dept = next(p["department"] for p in SEEDED["roster"] if p["key"] == "r-dell")
     country = next(i["country"] for i in SEEDED["institutions"]
                    if i["id"] == next(c for c in SEEDED["collaborators"] if c["key"] == "c-oak")["spans"][0]["inst"])

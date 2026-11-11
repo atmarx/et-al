@@ -8,7 +8,7 @@
 #
 # The library opens the review door to list identity candidates and propose
 # a match, and nothing else there: decisions, review marks and passes are
-# compliance's, checked per tool in rn/review.py.
+# compliance's, checked per tool in etal/review.py.
 #
 # The program owner opens one door, the lookup log, and no other: a report
 # compliance hands over is a check run by the office being checked.

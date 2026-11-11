@@ -1,29 +1,29 @@
 """The worker, from the operator's shell.  Nothing here is reachable from a chat.
 
-    python -m rn.cli authority              copy the authority file in from the campus library
-    python -m rn.cli roster <roster.yaml>   load the roster (matched by email)
-    python -m rn.cli pass [email ...]       start a pass over the roster, or over these people, and run it
-    python -m rn.cli resume <pass id>       run a paused pass from where it stopped
-    python -m rn.cli status                 the passes, and each one's jobs by status
-    python -m rn.cli work                   run passes the review door queued, polling (the service's command)
-    python -m rn.cli purge <source> [--yes] remove a source whose terms ended; a dry run unless --yes
-    python -m rn.cli withdraw <person id> <request ref>
+    python -m etal.cli authority              copy the authority file in from the campus library
+    python -m etal.cli roster <roster.yaml>   load the roster (matched by email)
+    python -m etal.cli pass [email ...]       start a pass over the roster, or over these people, and run it
+    python -m etal.cli resume <pass id>       run a paused pass from where it stopped
+    python -m etal.cli status                 the passes, and each one's jobs by status
+    python -m etal.cli work                   run passes the review door queued, polling (the service's command)
+    python -m etal.cli purge <source> [--yes] remove a source whose terms ended; a dry run unless --yes
+    python -m etal.cli withdraw <person id> <request ref>
                                             remove an outside co-author's name and institutions at their request
-    python -m rn.cli fill <index.json>      the eval runner's {{Lnn.key}} values, queue items included
-    python -m rn.cli notice add <version> <YYYY-MM-DD> [--url U]
+    python -m etal.cli fill <index.json>      the eval runner's {{Lnn.key}} values, queue items included
+    python -m etal.cli notice add <version> <YYYY-MM-DD> [--url U]
                                             record a notice version (the page itself lives elsewhere)
-    python -m rn.cli notice sent <version> [email ...]
+    python -m etal.cli notice sent <version> [email ...]
                                             record who was sent it; no emails means every active roster member
-    python -m rn.cli hold place <email> <YYYY-MM-DD> --counsel WHO [--days N]
-    python -m rn.cli hold renew|lift <handle> --counsel WHO [--days N]
-    python -m rn.cli hold count             the owner's two numbers: active holds, oldest in days
-    python -m rn.cli laboratories <list.yaml>
+    python -m etal.cli hold place <email> <YYYY-MM-DD> --counsel WHO [--days N]
+    python -m etal.cli hold renew|lift <handle> --counsel WHO [--days N]
+    python -m etal.cli hold count             the owner's two numbers: active holds, oldest in days
+    python -m etal.cli laboratories <list.yaml>
                                             load the laboratory list compliance keeps (replaces it)
-    python -m rn.cli lookups <from> <to>    the lookup log report, as an operator runs it (YYYY-MM-DD,
+    python -m etal.cli lookups <from> <to>    the lookup log report, as an operator runs it (YYYY-MM-DD,
                                             to is exclusive); the owner reads it through the owner
                                             door, and the report says which; each run is logged
 
-Environment: RESEARCHNET_DB, CAMPUS_URL, CONSORTIUM_URL (each source is on
+Environment: ETAL_DB, CAMPUS_URL, CONSORTIUM_URL (each source is on
 only when its URL is set; the consortium library is the optional,
 purgeable one).
 """
@@ -46,7 +46,7 @@ from .sources import CampusAdapter, ConsortiumAdapter, load_authority
 
 
 def worker() -> Worker:
-    conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
+    conn = D.connect(os.environ.get("ETAL_DB", "/data/et-al.sqlite"))
     sink = raw_sink(conn)
     campus = CampusAdapter(os.environ["CAMPUS_URL"], sink) if os.environ.get("CAMPUS_URL") else None
     cons = ConsortiumAdapter(os.environ["CONSORTIUM_URL"], sink) if os.environ.get("CONSORTIUM_URL") else None
@@ -54,7 +54,7 @@ def worker() -> Worker:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="rn.cli")
+    ap = argparse.ArgumentParser(prog="etal.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("authority")
     rp = sub.add_parser("roster")
@@ -94,12 +94,12 @@ def main(argv=None) -> int:
     by = os.environ.get("USER", "operator")
     if a.cmd == "fill":
         from .fill import fill
-        conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
+        conn = D.connect(os.environ.get("ETAL_DB", "/data/et-al.sqlite"))
         print(json.dumps(fill(conn, json.loads(Path(a.index).read_text())), indent=1, sort_keys=True))
         return 0
     if a.cmd == "laboratories":
         from .rollup import load_laboratories
-        conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
+        conn = D.connect(os.environ.get("ETAL_DB", "/data/et-al.sqlite"))
         try:
             print(json.dumps(load_laboratories(conn, yaml.safe_load(Path(a.path).read_text()) or {}, by)))
         except ValueError as e:
@@ -108,13 +108,13 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "lookups":
         from .oversight import lookup_log
-        conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
+        conn = D.connect(os.environ.get("ETAL_DB", "/data/et-al.sqlite"))
         from .desk import audit
         print(lookup_log(conn, a.start, a.end))
         audit(conn, by, "operator", "cli", "lookups", {"start": a.start, "end": a.end}, None, "answered")
         return 0
     if a.cmd in ("purge", "withdraw", "notice", "hold"):
-        conn = D.connect(os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite"))
+        conn = D.connect(os.environ.get("ETAL_DB", "/data/et-al.sqlite"))
         try:
             if a.cmd == "purge":
                 print(json.dumps(purge(conn, a.source, by, dry_run=not a.yes), sort_keys=True))

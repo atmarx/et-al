@@ -6,7 +6,7 @@
 One image, two services, two wire formats.  They are different on purpose
 (docs/constructed-libraries.md, "What a record carries"): the campus library
 answers like an institutional repository, the consortium library like an
-aggregator, and Researchnet needs one adapter for each.
+aggregator, and Et Al needs one adapter for each.
 
 Every JSON response says which library answered, which snapshot, and that
 the data is constructed.  Every HTML page says so at the top.

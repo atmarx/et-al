@@ -6,7 +6,7 @@
 # `counsel` field for the whole list.  While `counsel` is empty the question
 # is answered for no laboratory (docs/staff-portal.md, departure 8).
 #
-# Load it:  python -m rn.cli laboratories libraries/laboratory-list.example.yaml
+# Load it:  python -m etal.cli laboratories libraries/laboratory-list.example.yaml
 
 schema_version: 1
 kept_by: research compliance

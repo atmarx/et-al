@@ -1,4 +1,4 @@
-"""The faculty door (My Researchnet), the notice record, the hold on the
+"""The faculty door (My Et Al), the notice record, the hold on the
 lookup log, and what removal does to the sources' stored replies."""
 
 import inspect
@@ -8,13 +8,13 @@ import time
 
 import pytest
 
-from rn import db as D
-from rn import notice
-from rn.auth import Gate, Refused
-from rn.desk import Desk
-from rn.faculty import CANNOT_SHOW, delay_sentence
-from rn.retention import REDACTED
-from rn.review import withdraw_person
+from etal import db as D
+from etal import notice
+from etal.auth import Gate, Refused
+from etal.desk import Desk
+from etal.faculty import CANNOT_SHOW, delay_sentence
+from etal.retention import REDACTED
+from etal.review import withdraw_person
 
 TOKENS = {"read": "tok-read", "review": "tok-review", "faculty": "tok-faculty"}
 ROLES = {"compliance": {"group": "g-compliance", "doors": ["read", "review"]},

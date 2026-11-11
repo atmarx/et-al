@@ -9,7 +9,7 @@ Location is the institution's, always.  No line here says where a person
 is from; a country appears only next to an institution's name.
 
 Every answer ends with the constructed-data line when the deployment says
-its data is invented (RESEARCHNET_CONSTRUCTED), and names how old the
+its data is invented (ETAL_CONSTRUCTED), and names how old the
 record is unprompted.
 """
 
@@ -47,7 +47,7 @@ def find_roster(db, who: str):
         raise NotFound(f"{len(rows)} roster members are named {w}: "
                        + ", ".join(f"{x['email']} ({x['department']})" for x in rows)
                        + ".  Ask again with the email.")
-    raise NotFound(f"No roster member is named {w}.  Researchnet holds records for roster "
+    raise NotFound(f"No roster member is named {w}.  Et Al holds records for roster "
                    "members only; a co-author is found through the roster member they "
                    "published with.")
 

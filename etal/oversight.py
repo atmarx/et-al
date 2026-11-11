@@ -15,9 +15,9 @@ stated it, since a reason refused and then swapped for another is what the
 owner looks for (counsel, section 5).  Nothing was opened by one, and a hold
 on the person named covers it like any entry.
 
-The owner opens this through a door of their own (rn.desk, the owner door),
+The owner opens this through a door of their own (etal.desk, the owner door),
 and each reading is logged under their name.  An operator can still run it
-(`python -m rn.cli lookups`), and the report then says so, and that run is
+(`python -m etal.cli lookups`), and the report then says so, and that run is
 logged too.
 
 `report` returns the rows and `lookup_log` writes them as text, so the
@@ -128,7 +128,7 @@ def lookup_log(db, start: str, end: str, now: str | None = None, reader: str | N
     `reader` is the owner reading through their door; None is an operator."""
     r = report(db, start, end, now, reader)
     made = (f"Read through the owner's door by {reader}.  This reading is logged." if reader else
-            "Made by an operator's command (rn.cli lookups), not read through the owner's door.  "
+            "Made by an operator's command (etal.cli lookups), not read through the owner's door.  "
             "The run is logged.")
     n = r["total"]
     head = [f"The lookup log from {start} to {end}: {n} entr{'y' if n == 1 else 'ies'}, {r['held']} of them held.",

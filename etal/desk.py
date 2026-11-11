@@ -1,15 +1,15 @@
-"""The desk: Researchnet's MCP server, one door per process.
+"""The desk: Et Al's MCP server, one door per process.
 
-    RESEARCHNET_DOOR=read python -m rn.desk
+    ETAL_DOOR=read python -m etal.desk
 
 Four doors:
   * read (compliance and the library): `person_summary`, `collaborators`,
     `rollup`, `who_published_with`.  A lookup of a person states its
-    purpose from a fixed list (rn.purpose), and the person sees it.
+    purpose from a fixed list (etal.purpose), and the person sees it.
   * review: `review_queue`, `decide`, `withdraw_decision`, `propose_match`,
     `withdraw_proposal`, `mark_reviewed`, `start_pass`, `refresh_person`.  The library may list
     identity candidates and propose a match; everything else there is
-    compliance's, and `rn.review` says no to anyone else.
+    compliance's, and `etal.review` says no to anyone else.
   * faculty (every active roster member, about themselves only):
     `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`,
     `withdraw_flag`.
@@ -22,7 +22,7 @@ the audit log, a row for every tool call, refusals included; staff
 decisions, each one more claim with source = staff; and a faculty member's
 own flags and offered ORCID, which change nothing until staff or the worker
 act on them.  Identity is never a tool argument; it comes from the headers
-LibreChat stamps on the call, and `rn.auth.Gate` decides what that identity
+LibreChat stamps on the call, and `etal.auth.Gate` decides what that identity
 may open.
 """
 
@@ -73,7 +73,7 @@ class Desk:
             try:
                 text, subject, *why = fn(conn, email, role)
             except review.Declined as e:
-                # A refused purpose keeps who it named and what was stated (rn.purpose).
+                # A refused purpose keeps who it named and what was stated (etal.purpose).
                 audit(conn, email, role, self.door, tool, args, getattr(e, "subject", None), "declined",
                       getattr(e, "purpose", None), getattr(e, "cites", None), getattr(e, "refused_for", None),
                       getattr(e, "refused_purpose", None))
@@ -231,7 +231,7 @@ def build_mcp(desk: Desk):
     from fastmcp.exceptions import ToolError
     from fastmcp.server.dependencies import get_http_headers
 
-    mcp = FastMCP(f"researchnet-{desk.door}", mask_error_details=True)
+    mcp = FastMCP(f"et-al-{desk.door}", mask_error_details=True)
 
     def headers() -> dict:
         # include= because get_http_headers strips authorization by default.
@@ -464,9 +464,9 @@ def build_mcp(desk: Desk):
 
 
 def from_env() -> Desk:
-    door = os.environ.get("RESEARCHNET_DOOR", "read")
-    db_path = os.environ.get("RESEARCHNET_DB", "/data/researchnet.sqlite")
-    roles = yaml.safe_load(Path(os.environ.get("RESEARCHNET_ROLES", "/config/roles.yaml")).read_text()) or {}
+    door = os.environ.get("ETAL_DOOR", "read")
+    db_path = os.environ.get("ETAL_DB", "/data/et-al.sqlite")
+    roles = yaml.safe_load(Path(os.environ.get("ETAL_ROLES", "/config/roles.yaml")).read_text()) or {}
     groups = Groups(os.environ["GROUPS_BASE_URL"], os.environ["GROUPS_AUTH_URL"],
                     os.environ["GROUPS_CLIENT_ID"], os.environ["GROUPS_CLIENT_SECRET"])
 
@@ -474,13 +474,13 @@ def from_env() -> Desk:
         with closing(D.connect(db_path)) as c:
             return c.execute("SELECT 1 FROM roster_entry WHERE email=? AND active=1", (email,)).fetchone() is not None
 
-    tokens = {d: os.environ.get(f"RESEARCHNET_TOKEN_{d.upper()}", "") for d in DOORS}
+    tokens = {d: os.environ.get(f"ETAL_TOKEN_{d.upper()}", "") for d in DOORS}
     gate = Gate(tokens, roles.get("roles") or {}, groups, on_roster,
-                contact=os.environ.get("RESEARCHNET_CONTACT", ""))
-    return Desk(db_path, gate, door, os.environ.get("RESEARCHNET_LINK_BASE", ""),
-                os.environ.get("RESEARCHNET_CONSTRUCTED", "") == "1",
-                os.environ.get("RESEARCHNET_INSTITUTION", ""),
-                os.environ.get("RESEARCHNET_DISCLOSURE_ROLE", "compliance"))
+                contact=os.environ.get("ETAL_CONTACT", ""))
+    return Desk(db_path, gate, door, os.environ.get("ETAL_LINK_BASE", ""),
+                os.environ.get("ETAL_CONSTRUCTED", "") == "1",
+                os.environ.get("ETAL_INSTITUTION", ""),
+                os.environ.get("ETAL_DISCLOSURE_ROLE", "compliance"))
 
 
 if __name__ == "__main__":

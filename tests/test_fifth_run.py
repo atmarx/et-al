@@ -4,9 +4,9 @@ filter, an institution given as a co-author's name says so, the purposes
 come with what they mean, and a refused legal purpose doesn't suggest
 another."""
 
-from rn.fill import fill
-from rn import db as D
-from rn import rollup as R
+from etal.fill import fill
+from etal import db as D
+from etal import rollup as R
 
 from test_faculty import FERN, LIBRARIAN, OFFICER, H, fac  # noqa: F401  (fixture)
 
@@ -56,7 +56,7 @@ def test_a_call_with_no_purpose_offers_none(fac):
 
 def test_a_grouping_by_people_is_explained(fac):
     import pytest
-    from rn.review import Declined
+    from etal.review import Declined
     with pytest.raises(Declined, match="no grouping returns people"):
         R.rollup(fac.conn, "people")
 
@@ -69,7 +69,7 @@ def test_a_case_planted_as_several_papers_fills_under_its_base_id(fac, index):
 
 
 def test_a_refused_purpose_keeps_the_person_and_the_reason_and_the_owner_sees_it(fac, clock):
-    from rn.oversight import lookup_log
+    from etal.oversight import lookup_log
     assert "isn't a purpose on the list" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="promotion")
     # The swap, minutes later: the door kept the refusal (counsel, 737cf0f).
     assert "refused at" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry")
@@ -84,7 +84,7 @@ def test_a_refused_purpose_keeps_the_person_and_the_reason_and_the_owner_sees_it
 
 
 def test_a_name_returned_sees_which_laboratory_and_why(fac):
-    from rn.rollup import load_laboratories
+    from etal.rollup import load_laboratories
     from test_names import LAB, LIST
     load_laboratories(fac.conn, {**LIST, "counsel": "Counsel, 2026-11-11"}, "test")
     said = fac.read.who_published_with(H(OFFICER, "read"), "I-0007", "award-condition")

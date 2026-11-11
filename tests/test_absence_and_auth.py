@@ -11,9 +11,9 @@ import sqlite3
 
 import pytest
 
-from rn import db as D
-from rn.auth import Gate, GroupsUnavailable, Refused
-from rn.desk import Desk
+from etal import db as D
+from etal.auth import Gate, GroupsUnavailable, Refused
+from etal.desk import Desk
 
 TOKENS = {"read": "tok-read", "review": "tok-review", "faculty": "tok-faculty"}
 ROLES = {"compliance": {"group": "g-compliance", "doors": ["read", "review"]},
@@ -113,7 +113,7 @@ def test_groups_down_with_a_cold_cache_refuses(passed):
 
 def test_the_real_groups_client_caches_five_minutes_then_refuses_cold():
     import httpx
-    from rn.auth import Groups
+    from etal.auth import Groups
     state = {"up": True, "gets": 0}
 
     def handler(request: httpx.Request):

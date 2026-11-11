@@ -1,4 +1,4 @@
-"""Researchnet's one SQLite file.
+"""Et Al's one SQLite file.
 
 One claim per source, never merged (researchnet-spec.md, "One assertion per
 source").  A fact is computed at read time by grouping claims that say the
@@ -65,7 +65,7 @@ PROPOSAL_REASONS = DECISIONS["identity"]["confirm"]
 # answer carries a reason (counsel, staff-portal-counsel.md section 5).
 WITHDRAW_REASONS = ("entered-in-error", "new-evidence", "person-requested", "second-review")
 
-# Why a staff member looked at a person (rn/purpose.py).  Approved by counsel
+# Why a staff member looked at a person (etal/purpose.py).  Approved by counsel
 # and the program owner on 11-11: no free text, no "other", and nothing for
 # hiring, promotion, tenure or pay.  The question that returns names takes
 # the first four.
@@ -431,7 +431,7 @@ CREATE TABLE IF NOT EXISTS correction (
   status TEXT NOT NULL DEFAULT 'open'       -- open | accepted | refused | withdrawn
 );
 
--- What an accepted correction takes out of a person's record (rn/exclusions.py).
+-- What an accepted correction takes out of a person's record (etal/exclusions.py).
 -- A staff row; the sources' claims are untouched, and withdrawing the
 -- decision removes it.
 CREATE TABLE IF NOT EXISTS exclusion (
@@ -468,7 +468,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
   purpose TEXT,                     -- one of PURPOSES; on a declined row, as stated
   cites TEXT,                       -- the hold handle or the person's flag it names
   refused_for TEXT,                 -- on a refusal of a stated purpose: P<person id> or L<laboratory>
-  refused_purpose TEXT              -- that purpose, spelled right (rn.purpose: the door keeps a refusal)
+  refused_purpose TEXT              -- that purpose, spelled right (etal.purpose: the door keeps a refusal)
 );
 
 CREATE TRIGGER IF NOT EXISTS audit_log_no_update BEFORE UPDATE ON audit_log

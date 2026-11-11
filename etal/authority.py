@@ -1,7 +1,7 @@
-"""The institution authority file, as Researchnet reads it.
+"""The institution authority file, as Et Al reads it.
 
 The library keeps the file and its rules (docs/constructed-libraries.md, "The
-institution authority file").  Researchnet copies it in and checks only what
+institution authority file").  Et Al copies it in and checks only what
 it needs to be safe to read: every pointer lands on an entry the file has,
 and every status is one of three.  The list of types is open, so a type is
 never checked.

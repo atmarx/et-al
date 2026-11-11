@@ -9,7 +9,7 @@ reason has to state a false one, and the owner can act on that.
 Counsel's three conditions, as built:
   * The person sees the purpose beside the lookup in `my_lookups`, in words.
   * `agency-inquiry` and `counsel-directed` are taken only with the handle of
-    a hold counsel placed (rn.notice), and an entry citing a handle is held
+    a hold counsel placed (etal.notice), and an entry citing a handle is held
     until that hold ends, whoever it is about.  A lookup of one person may
     cite only a hold on that person.  The names question may cite any open
     hold, because its one call writes an entry for each person returned.

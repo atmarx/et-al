@@ -139,7 +139,7 @@ def release_of(db, person_id: int, at: str, cites: str | None = None) -> str | N
     None if no hold covers it, otherwise the hold's release time (which may
     be in the past, for an entry already released).  An entry that cites a
     hold's handle (agency-inquiry, counsel-directed) is held until that hold
-    ends, whoever it is about (rn.purpose)."""
+    ends, whoever it is about (etal.purpose)."""
     out = None
     if cites and cites.startswith("H-"):
         h = db.execute("SELECT ends, lifted_at FROM lookup_hold WHERE handle=?", (cites,)).fetchone()

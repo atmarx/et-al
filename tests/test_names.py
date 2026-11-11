@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from rn.rollup import load_laboratories
+from etal.rollup import load_laboratories
 
 from test_review import H, LIBRARIAN, OFFICER, reviewed  # noqa: F401  (fixture)
 

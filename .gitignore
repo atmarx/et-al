@@ -1,0 +1,10 @@
+# One deployment's files: the roster (named faculty), the group IDs, and
+# anything rendered or run locally.  The examples are tracked.
+roster.yaml
+roles.yaml
+render/
+state/
+*.sqlite*
+__pycache__/
+.pytest_cache/
+.venv/

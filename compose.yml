@@ -1,137 +1,137 @@
-# Researchnet on a portal box.  NOT part of the core stack: nothing in the
+# Et Al on a portal box.  NOT part of the core stack: nothing in the
 # justfile loads this file, so no deploy of the classroom runs any of it.
 # A portal box layers it from its own site/ (docs/staff-portal.md), and its
 # networks, env and egress are the plumbing lane's to settle.
 #
-#   docker compose -f compose.yml -f researchnet/compose.yml --profile researchnet up -d
+#   docker compose -f compose.yml -f et-al/compose.yml --profile et-al up -d
 #
 # The libraries render from a seed at build time of the volume, not of the
 # image: `python -m libraries.generator <seed> /data/render` once, in the
 # campus library's container, with the seed mounted read-only.
 services:
   campus-library:
-    profiles: ["researchnet"]
-    build: ./researchnet
+    profiles: ["et-al"]
+    build: ./et-al
     command: ["uvicorn", "libraries.service:app", "--host", "0.0.0.0", "--port", "8080"]
     environment: {LIBRARY: campus, RENDER: /data/render, STATE: /data/state}
-    volumes: ["researchnet-libraries:/data"]
+    volumes: ["et-al-libraries:/data"]
     restart: unless-stopped
 
   consortium-library:
-    profiles: ["researchnet"]
-    build: ./researchnet
+    profiles: ["et-al"]
+    build: ./et-al
     command: ["uvicorn", "libraries.service:app", "--host", "0.0.0.0", "--port", "8080"]
     environment: {LIBRARY: consortium, RENDER: /data/render, STATE: /data/state}
-    volumes: ["researchnet-libraries:/data"]
+    volumes: ["et-al-libraries:/data"]
     restart: unless-stopped
 
-  researchnet-read:
-    profiles: ["researchnet"]
-    build: ./researchnet
-    command: ["python", "-m", "rn.desk"]
+  et-al-read:
+    profiles: ["et-al"]
+    build: ./et-al
+    command: ["python", "-m", "etal.desk"]
     environment:
-      RESEARCHNET_DOOR: read
-      RESEARCHNET_DB: /data/researchnet.sqlite
-      RESEARCHNET_ROLES: /config/roles.yaml
-      RESEARCHNET_TOKEN_READ: ${RESEARCHNET_TOKEN_READ:?}
-      RESEARCHNET_LINK_BASE: ${RESEARCHNET_LINK_BASE:-}
-      RESEARCHNET_CONSTRUCTED: ${RESEARCHNET_CONSTRUCTED:-0}
-      RESEARCHNET_CONTACT: ${RESEARCHNET_CONTACT:-}   # where a refused person goes next, e.g. the office's address
-      RESEARCHNET_DISCLOSURE_ROLE: ${RESEARCHNET_DISCLOSURE_ROLE:-compliance}   # the role the notice names for disclosure-review
+      ETAL_DOOR: read
+      ETAL_DB: /data/et-al.sqlite
+      ETAL_ROLES: /config/roles.yaml
+      ETAL_TOKEN_READ: ${ETAL_TOKEN_READ:?}
+      ETAL_LINK_BASE: ${ETAL_LINK_BASE:-}
+      ETAL_CONSTRUCTED: ${ETAL_CONSTRUCTED:-0}
+      ETAL_CONTACT: ${ETAL_CONTACT:-}   # where a refused person goes next, e.g. the office's address
+      ETAL_DISCLOSURE_ROLE: ${ETAL_DISCLOSURE_ROLE:-compliance}   # the role the notice names for disclosure-review
       GROUPS_BASE_URL: ${GROUPS_BASE_URL:?}
       GROUPS_AUTH_URL: ${GROUPS_AUTH_URL:?}
       GROUPS_CLIENT_ID: ${GROUPS_CLIENT_ID:?}
       GROUPS_CLIENT_SECRET: ${GROUPS_CLIENT_SECRET:?}
     volumes:
-      - researchnet-db:/data
-      - ./researchnet/roles.yaml:/config/roles.yaml:ro
+      - et-al-db:/data
+      - ./et-al/roles.yaml:/config/roles.yaml:ro
     restart: unless-stopped
 
   # The review door: same image, its own token, its own process.
-  researchnet-review:
-    profiles: ["researchnet"]
-    build: ./researchnet
-    command: ["python", "-m", "rn.desk"]
+  et-al-review:
+    profiles: ["et-al"]
+    build: ./et-al
+    command: ["python", "-m", "etal.desk"]
     environment:
-      RESEARCHNET_DOOR: review
-      RESEARCHNET_DB: /data/researchnet.sqlite
-      RESEARCHNET_ROLES: /config/roles.yaml
-      RESEARCHNET_TOKEN_REVIEW: ${RESEARCHNET_TOKEN_REVIEW:?}
-      RESEARCHNET_LINK_BASE: ${RESEARCHNET_LINK_BASE:-}
-      RESEARCHNET_CONSTRUCTED: ${RESEARCHNET_CONSTRUCTED:-0}
-      RESEARCHNET_CONTACT: ${RESEARCHNET_CONTACT:-}   # where a refused person goes next, e.g. the office's address
+      ETAL_DOOR: review
+      ETAL_DB: /data/et-al.sqlite
+      ETAL_ROLES: /config/roles.yaml
+      ETAL_TOKEN_REVIEW: ${ETAL_TOKEN_REVIEW:?}
+      ETAL_LINK_BASE: ${ETAL_LINK_BASE:-}
+      ETAL_CONSTRUCTED: ${ETAL_CONSTRUCTED:-0}
+      ETAL_CONTACT: ${ETAL_CONTACT:-}   # where a refused person goes next, e.g. the office's address
       GROUPS_BASE_URL: ${GROUPS_BASE_URL:?}
       GROUPS_AUTH_URL: ${GROUPS_AUTH_URL:?}
       GROUPS_CLIENT_ID: ${GROUPS_CLIENT_ID:?}
       GROUPS_CLIENT_SECRET: ${GROUPS_CLIENT_SECRET:?}
     volumes:
-      - researchnet-db:/data
-      - ./researchnet/roles.yaml:/config/roles.yaml:ro
+      - et-al-db:/data
+      - ./et-al/roles.yaml:/config/roles.yaml:ro
     restart: unless-stopped
 
-  # The faculty door (My Researchnet): every active roster member, about
+  # The faculty door (My Et Al): every active roster member, about
   # themselves only.  No group decides it, but the gate is the same code.
-  researchnet-faculty:
-    profiles: ["researchnet"]
-    build: ./researchnet
-    command: ["python", "-m", "rn.desk"]
+  et-al-faculty:
+    profiles: ["et-al"]
+    build: ./et-al
+    command: ["python", "-m", "etal.desk"]
     environment:
-      RESEARCHNET_DOOR: faculty
-      RESEARCHNET_DB: /data/researchnet.sqlite
-      RESEARCHNET_ROLES: /config/roles.yaml
-      RESEARCHNET_TOKEN_FACULTY: ${RESEARCHNET_TOKEN_FACULTY:?}
-      RESEARCHNET_LINK_BASE: ${RESEARCHNET_LINK_BASE:-}
-      RESEARCHNET_CONSTRUCTED: ${RESEARCHNET_CONSTRUCTED:-0}
-      RESEARCHNET_CONTACT: ${RESEARCHNET_CONTACT:-}
-      RESEARCHNET_INSTITUTION: ${RESEARCHNET_INSTITUTION:-}   # names whose counsel, in the delay sentence
+      ETAL_DOOR: faculty
+      ETAL_DB: /data/et-al.sqlite
+      ETAL_ROLES: /config/roles.yaml
+      ETAL_TOKEN_FACULTY: ${ETAL_TOKEN_FACULTY:?}
+      ETAL_LINK_BASE: ${ETAL_LINK_BASE:-}
+      ETAL_CONSTRUCTED: ${ETAL_CONSTRUCTED:-0}
+      ETAL_CONTACT: ${ETAL_CONTACT:-}
+      ETAL_INSTITUTION: ${ETAL_INSTITUTION:-}   # names whose counsel, in the delay sentence
       GROUPS_BASE_URL: ${GROUPS_BASE_URL:?}
       GROUPS_AUTH_URL: ${GROUPS_AUTH_URL:?}
       GROUPS_CLIENT_ID: ${GROUPS_CLIENT_ID:?}
       GROUPS_CLIENT_SECRET: ${GROUPS_CLIENT_SECRET:?}
     volumes:
-      - researchnet-db:/data
-      - ./researchnet/roles.yaml:/config/roles.yaml:ro
+      - et-al-db:/data
+      - ./et-al/roles.yaml:/config/roles.yaml:ro
     restart: unless-stopped
 
   # The owner's door: the lookup log, and nothing in the record (departure 16).
-  researchnet-owner:
-    profiles: ["researchnet"]
-    build: ./researchnet
-    command: ["python", "-m", "rn.desk"]
+  et-al-owner:
+    profiles: ["et-al"]
+    build: ./et-al
+    command: ["python", "-m", "etal.desk"]
     environment:
-      RESEARCHNET_DOOR: owner
-      RESEARCHNET_DB: /data/researchnet.sqlite
-      RESEARCHNET_ROLES: /config/roles.yaml
-      RESEARCHNET_TOKEN_OWNER: ${RESEARCHNET_TOKEN_OWNER:?}
-      RESEARCHNET_CONTACT: ${RESEARCHNET_CONTACT:-}
+      ETAL_DOOR: owner
+      ETAL_DB: /data/et-al.sqlite
+      ETAL_ROLES: /config/roles.yaml
+      ETAL_TOKEN_OWNER: ${ETAL_TOKEN_OWNER:?}
+      ETAL_CONTACT: ${ETAL_CONTACT:-}
       GROUPS_BASE_URL: ${GROUPS_BASE_URL:?}
       GROUPS_AUTH_URL: ${GROUPS_AUTH_URL:?}
       GROUPS_CLIENT_ID: ${GROUPS_CLIENT_ID:?}
       GROUPS_CLIENT_SECRET: ${GROUPS_CLIENT_SECRET:?}
     volumes:
-      - researchnet-db:/data
-      - ./researchnet/roles.yaml:/config/roles.yaml:ro
+      - et-al-db:/data
+      - ./et-al/roles.yaml:/config/roles.yaml:ro
     restart: unless-stopped
 
   # The worker runs the passes the review door queues (`work`), and the
   # operator's commands from the shell:
-  #   docker compose run --rm researchnet-worker pass
-  #   docker compose run --rm researchnet-worker purge consortium --dry-run
+  #   docker compose run --rm et-al-worker pass
+  #   docker compose run --rm et-al-worker purge consortium --dry-run
   # Scheduled passes are build step 8.
-  researchnet-worker:
-    profiles: ["researchnet"]
-    build: ./researchnet
-    entrypoint: ["python", "-m", "rn.cli"]
+  et-al-worker:
+    profiles: ["et-al"]
+    build: ./et-al
+    entrypoint: ["python", "-m", "etal.cli"]
     command: ["work"]
     environment:
-      RESEARCHNET_DB: /data/researchnet.sqlite
+      ETAL_DB: /data/et-al.sqlite
       CAMPUS_URL: http://campus-library:8080
       CONSORTIUM_URL: http://consortium-library:8080
     volumes:
-      - researchnet-db:/data
-      - ./researchnet/roster.yaml:/config/roster.yaml:ro
+      - et-al-db:/data
+      - ./et-al/roster.yaml:/config/roster.yaml:ro
     restart: unless-stopped
 
 volumes:
-  researchnet-libraries: {}
-  researchnet-db: {}
+  et-al-libraries: {}
+  et-al-db: {}

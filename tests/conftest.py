@@ -1,5 +1,5 @@
 """Fixtures: the example seed rendered once, both libraries served in-process,
-and a fresh Researchnet database with one pass already run."""
+and a fresh Et Al database with one pass already run."""
 
 import json
 import sys
@@ -17,10 +17,10 @@ from starlette.testclient import TestClient  # noqa: E402
 
 from libraries.generator import render  # noqa: E402
 from libraries.service import make_app  # noqa: E402
-from rn import db as D  # noqa: E402
-from rn import notice  # noqa: E402
-from rn.passes import Worker, raw_sink  # noqa: E402
-from rn.sources import CampusAdapter, ConsortiumAdapter  # noqa: E402
+from etal import db as D  # noqa: E402
+from etal import notice  # noqa: E402
+from etal.passes import Worker, raw_sink  # noqa: E402
+from etal.sources import CampusAdapter, ConsortiumAdapter  # noqa: E402
 
 SEED = ROOT / "libraries" / "example-seed.yaml"
 
@@ -41,7 +41,7 @@ class Rig:
         self.campus_app = TestClient(make_app("campus", rendered, self.state), base_url="http://campus")
         self.consortium_app = TestClient(make_app("consortium", rendered, self.state),
                                          base_url="http://consortium")
-        self.db_path = tmp / "rn.sqlite"
+        self.db_path = tmp / "etal.sqlite"
         self.conn = D.connect(self.db_path)
         sink = raw_sink(self.conn)
         self.worker = Worker(self.conn, CampusAdapter("http://campus", sink, self.campus_app),
@@ -78,7 +78,7 @@ def passed(rendered, tmp_path_factory) -> Rig:
 
 class Clock:
     """Moves the door's clock, so a test can step past a kept refusal
-    (rn.purpose.BLOCK) instead of waiting a day."""
+    (etal.purpose.BLOCK) instead of waiting a day."""
 
     def __init__(self, monkeypatch):
         import datetime as dt

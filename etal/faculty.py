@@ -1,7 +1,7 @@
 """The faculty door: a roster member's own record, and nothing else.
 
 There is no "which person" argument anywhere here.  The caller is the
-email LibreChat stamped on the call, matched to the roster by `rn.auth`,
+email LibreChat stamped on the call, matched to the roster by `etal.auth`,
 so there is no way to ask about someone else (researchnet-spec.md, "Faculty
 see their own record").
 

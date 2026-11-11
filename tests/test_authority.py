@@ -3,8 +3,8 @@ of the seed, and its ruling on L24, 11-11)."""
 
 import pytest
 
-from rn import authority
-from rn.chamber import norm_institution
+from etal import authority
+from etal.chamber import norm_institution
 
 LISTED = "Universidade Tecnológica Exemplo Zeta"
 DECOMPOSED = "Universidade Tecnológica Exemplo Zeta"

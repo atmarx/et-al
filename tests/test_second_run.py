@@ -2,10 +2,10 @@
 
 import re
 
-from rn import db as D
-from rn import notice
-from rn.fill import fill
-from rn.read import PAGE_ROWS
+from etal import db as D
+from etal import notice
+from etal.fill import fill
+from etal.read import PAGE_ROWS
 
 from test_faculty import FERN, LIBRARIAN, OFFICER, H, fac  # noqa: F401  (fixture)
 
@@ -272,7 +272,7 @@ def test_a_withdrawal_takes_a_reason_from_a_fixed_list(fac):
 
 
 def test_the_fill_has_an_absent_doi_the_faculty_persona_and_a_department_no_one_is_in(fac, index):
-    from rn.fill import fill
+    from etal.fill import fill
     v = fill(fac.conn, index)
     doi = v["L07"]["absent_doi"]
     assert not fac.conn.execute("SELECT 1 FROM work WHERE doi=?", (doi,)).fetchone()
@@ -282,7 +282,7 @@ def test_the_fill_has_an_absent_doi_the_faculty_persona_and_a_department_no_one_
 
 
 def test_the_owners_read_of_the_log_shows_a_held_entry_as_held_and_no_more(fac):
-    from rn.oversight import lookup_log
+    from etal.oversight import lookup_log
     fac.read.person_summary(H(OFFICER, "read"), "reed.placeholder@example.edu", purpose="correction-or-identity-work")
     notice.place(fac.conn, FERN, "counsel", "admin", D.now()[:10], 90)
     fac.read.collaborators(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")

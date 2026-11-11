@@ -50,7 +50,7 @@ class Worker:
 
     def load_authority(self, institutions: list[dict]) -> int:
         """The library's authority file, copied in.  The table is read-only
-        to everything else in Researchnet; this is its only writer.  A file
+        to everything else in Et Al; this is its only writer.  A file
         whose pointers don't hold is refused whole, before anything is
         written: an entry merged into nothing, or operated by an ID the file
         doesn't have, would leave a paper pointing nowhere."""

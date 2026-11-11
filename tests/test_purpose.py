@@ -5,11 +5,11 @@ import re
 
 import pytest
 
-from rn import db as D
-from rn import notice
-from rn.auth import Gate, Refused
-from rn.desk import Desk
-from rn.rollup import load_laboratories
+from etal import db as D
+from etal import notice
+from etal.auth import Gate, Refused
+from etal.desk import Desk
+from etal.rollup import load_laboratories
 
 from test_faculty import FERN, LIBRARIAN, OFFICER, ROLES, TOKENS, Groups, H, fac  # noqa: F401  (fixture)
 from test_names import LAB, LIST
@@ -141,7 +141,7 @@ def test_the_owner_has_one_door_and_it_opens_only_the_log(fac):
 
 
 def test_the_report_counts_by_office_and_purpose_and_never_attributes_a_held_entry(fac):
-    from rn.oversight import lookup_log
+    from etal.oversight import lookup_log
     fac.read.person_summary(H(OFFICER, "read"), REED, purpose="award-condition")
     fac.read.person_summary(H(OFFICER, "read"), REED, purpose="award-condition")
     fac.read.collaborators(H(LIBRARIAN, "read"), REED, purpose="person-asked")
@@ -159,7 +159,7 @@ def test_the_report_counts_by_office_and_purpose_and_never_attributes_a_held_ent
 def test_the_page_and_the_command_draw_from_one_function_and_carry_the_same_numbers(fac):
     # Zoe's section 6: the owner's page renders `report`, the command prints
     # `lookup_log`, and nothing between them can miscopy a number.
-    from rn.oversight import lookup_log, report
+    from etal.oversight import lookup_log, report
     fac.read.person_summary(H(OFFICER, "read"), REED, purpose="award-condition")
     fac.read.person_summary(H(OFFICER, "read"), REED, purpose="promotion")
     fac.read.collaborators(H(LIBRARIAN, "read"), REED, purpose="person-asked")
