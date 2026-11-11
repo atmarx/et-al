@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!--
+  MOCKUP.  The signed-in page that names who runs the system, linked from the
+  notice's "Who can look" and from the explainer's opening message
+  ({{ADMIN_NOTICE_LINK}}).  Spec: docs/staff-portal-screens.md, "2b".
+
+  SIGNED IN, not public: counsel's ruling (staff-portal-counsel.md, section 5)
+  is that a public list of who administers the system is a target, and that
+  names change with staffing and don't belong in a versioned notice.  So it
+  is not versioned; it carries its own date.  Served by the same signed-in
+  web service as the intake page, behind the same sign-in.  Anyone on the
+  roster may open it.
+
+  Roles and the count here must match the notice's sentence.  If they
+  don't, this page is the one that's true today and the notice is owed a
+  new version.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Who runs the system</title>
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<div class="invented" role="note">This is a test portal.  The people, projects and institutions on it are invented.</div>
+<main>
+  <h1>Who runs the system</h1>
+
+  <div class="where done">
+    <strong>Correct as of 2 December 2026.</strong>
+    The notice gives these roles and their number.  This page gives the names, and changes when the people do.
+  </div>
+
+  <h2>The people who keep it running</h2>
+  <p>They can read the record, and the conversations held on this system, where they are stored.  They do that to keep it working, not to review what anyone wrote.</p>
+  <table>
+    <thead><tr><th>Name</th><th>Role</th><th>Since</th></tr></thead>
+    <tbody>
+      <tr><td>Morgan Mock</td><td><span class="slot">{{ADMIN_ROLES}}</span>: platform administrator</td><td>Nov 2026</td></tr>
+      <tr><td>Jamie Fixture</td><td>Database administrator</td><td>Nov 2026</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Named in the notice by title</h2>
+  <dl class="record">
+    <dt>Reads and signs replies to corrections</dt>
+    <dd>Riley Stub, <span class="slot">{{CORRECTIONS_TITLE}}</span></dd>
+    <dt>May open the record during a disclosure review</dt>
+    <dd>Casey Sample, <span class="slot">{{DISCLOSURE_OFFICER_ROLE}}</span></dd>
+  </dl>
+
+  <p class="fine">Questions about this list go to <span class="slot">{{COMPLIANCE_OFFICE}}</span>, at <span class="slot">{{COMPLIANCE_CONTACT}}</span>.  <a href="notice.html#who">Back to the notice</a>.</p>
+
+  <p class="mock-note">Mockup.  The sentence "They can read … where they are stored" waits on @geordi's measurement of what the admin panel on 0.8.8 shows (<code>{{ADMIN_REACH}}</code>); until then it says only what is measured.  Names are placeholders.</p>
+</main>
+</body>
+</html>

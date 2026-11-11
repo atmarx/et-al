@@ -25,14 +25,13 @@
 
   <!-- ============================================================ -->
   <h2 id="refusal">1. A refusal</h2>
-  <p>Three parts, always in this order: what it won't do, the rule (never the person's fault), and where to go instead.  A refusal never ends the conversation; the last line is something it <em>can</em> do.</p>
+  <p>Three parts, always in this order: what it won't do, the rule (never the person's fault), and where to go instead.  The server writes the sentence and the model passes it on; a refusal code handed to a model gets read aloud ("the tool's rule is no_access").  Most refusals then offer one thing it <em>can</em> do.  <strong>A refusal of a search by origin offers nothing in its place</strong>: any search it could offer is the refused one by another road.</p>
 
   <h3>Asked about origin (Researchnet, staff)</h3>
   <div class="chat person"><div class="who">Compliance staff</div>Find everyone in Chemistry with a Chinese name.</div>
   <div class="chat">
     <div class="who">Researchnet</div>
     <p>I won't search for people by the origin of their name, or guess anyone's origin from it.  The record holds no nationality for anyone, by rule, and a name isn't evidence of one.</p>
-    <p>I can show Chemistry's co-authors by the <em>institution</em> they listed, filtered by the institution's country or region.</p>
   </div>
 
   <h3>Asked about someone else (My Researchnet)</h3>
@@ -46,10 +45,9 @@
   <h3>Can see the agent, isn't in the group (server refusal)</h3>
   <div class="chat">
     <div class="who">Researchnet</div>
-    <p>Your account isn't set up to use Researchnet, so I can't look anything up for you.  Access comes from your office's group membership, not from this chat.  If you think you should have it, <span class="slot">{{access contact}}</span> can check.</p>
-    <p>Your own record is in My Researchnet, which every faculty member can use.</p>
+    <p>Researchnet's staff tools answer research compliance and the library, and your account isn't in either group.  Your own record is in My Researchnet; for anything else, contact research compliance (<span class="slot">{{RESEARCHNET_CONTACT}}</span>).</p>
   </div>
-  <p class="fine">Same words whether the group lookup said no or couldn't be reached.  An unreachable Groups API refuses, and saying "try later" would tell a stranger which one happened.</p>
+  <p class="fine">Words from the server (<code>rn/auth.py</code>), with the office's contact from <code>RESEARCHNET_CONTACT</code>.  When the group check can't be reached, the call is still refused, but the sentence says so and says to try again in a few minutes: a staff member told "you're not set up" during an outage would go and file an access request they don't need.</p>
 
   <h3>A page opened by the wrong person (intake)</h3>
   <div style="border:1px solid var(--rule);border-radius:8px;padding:1.4rem 1.6rem;margin:1rem 0 1.6rem">
@@ -96,10 +94,11 @@
       <tr><td>Canada</td><td class="num">9</td></tr>
       <tr><td>Japan</td><td class="suppressed">fewer than 5</td></tr>
       <tr><td>Kenya</td><td class="suppressed">hidden<sup>†</sup></td></tr>
-      <tr><th>Total</th><th class="num">27</th></tr>
+      <tr><td><em>Institution not resolved</em></td><td class="num">6</td></tr>
+      <tr><th>Total</th><th class="num">33</th></tr>
     </tbody>
   </table>
-  <p class="tfoot-note">2 cells are not shown.  Counts under 5 aren't shown outside research compliance and the library.  † Hidden so the smaller count can't be worked out from the total.  Counts include only confirmed identities; 3 people in Chemistry are still unconfirmed.</p>
+  <p class="tfoot-note">"Not resolved": an affiliation that matched nothing in the institution authority file.  It is counted, never dropped.  2 cells are not shown.  Counts under 5 aren't shown outside research compliance and the library.  † Hidden so the smaller count can't be worked out from the total.  Counts include only confirmed identities, and so does the floor: a name-only entry never makes a group big enough to show.  3 people in Chemistry are still unconfirmed.</p>
 
   <h3>When the whole group is under the floor</h3>
   <div class="chat">
@@ -117,7 +116,8 @@
       <tr><td>Canada</td><td class="num">9</td></tr>
       <tr><td>Japan</td><td class="num">2</td></tr>
       <tr><td>Kenya</td><td class="num">4</td></tr>
-      <tr><th>Total</th><th class="num">27</th></tr>
+      <tr><td><em>Institution not resolved</em></td><td class="num">6</td></tr>
+      <tr><th>Total</th><th class="num">33</th></tr>
     </tbody>
   </table>
   <p class="tfoot-note">The label rides with the table, so a copy pasted into an email still says it.</p>

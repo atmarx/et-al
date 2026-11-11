@@ -3,72 +3,77 @@
   MOCKUP.  The faculty notice, as a page.  Spec: docs/staff-portal-screens.md,
   "2. The faculty notice".
 
-  PUBLIC: no sign-in.  The notice is mailed as a link before the first pass,
-  and someone who isn't signed in has to be able to read what they were sent.
-  Each version has its own permanent address (/notice/v2/), and /notice/ is
-  the current one.  A superseded version stays readable forever and says at
-  the top that it is superseded, and by what.
+  The words are docs/staff-portal-notice.md (Piper's draft, counsel's six
+  passages kept word for word), placed, not rewritten.  When that page
+  changes, this one follows it; where they differ, the notice draft wins.
 
-  Order is fixed and matches counsel's list, so a person comparing two
-  versions finds the same thing in the same place.  The words are Nora's
-  content in Piper's voice; what's here holds the places.
+  PUBLIC: no sign-in.  It is mailed as a link before the first pass.  Each
+  version has its own permanent address (/notice/v2/), /notice/ is the
+  current one, and a superseded version stays readable and says by what.
+
+  Counsel's conditional passages render only when their condition is met
+  (the table after the notice in staff-portal-notice.md).  This mockup shows
+  them all, each marked.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The co-authorship record: what it holds about you · notice, version 2</title>
+<title>The record of published collaborations · notice, version 2</title>
 <link rel="stylesheet" href="portal.css">
+<style>
+  .cond { border-left: 2px dotted var(--muted); padding-left: 0.8rem; }
+  .cond::before { content: "conditional: " attr(data-when); display: block; font: 0.75rem/1.4 ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
+</style>
 </head>
 <body>
-<div class="invented" role="note">This is a test portal.  The people, projects and institutions on it are invented.</div>
+<div class="invented" role="note"><span class="slot">{{CONSTRUCTED_NOTICE}}</span>  This is a test portal.  The people, projects and institutions on it are invented.</div>
 <main>
-  <p class="fine" style="margin:0 0 0.4rem">Notice to faculty · <strong>Version 2</strong> · in effect from 2 December 2026 · <a href="#versions">all versions</a></p>
-  <h1>The co-authorship record: what the institution holds about you</h1>
+  <p class="fine" style="margin:0 0 0.4rem">Notice · <strong>Version 2</strong> · 2 December 2026 · <a href="#versions">all versions</a></p>
+  <h1>The record of published collaborations at <span class="slot">{{INSTITUTION}}</span></h1>
 
   <div class="where">
     <strong>What changed from version 1</strong>
-    The record now uses a second library as a source (see "Where it comes from").  Nothing else changed.  Version 1 covered 14 November to 1 December 2026.
+    <span class="slot">{{WHAT_CHANGED}}</span>  Version 1 covered 14 November to 1 December 2026.
   </div>
 
   <h2 id="what">What the record is</h2>
-  <p class="slot">{{counsel's purpose sentence, verbatim:}}</p>
-  <p><em>"Research compliance and the library keep a sourced record of the publications our faculty share with co-authors, and the institutions those co-authors list, so the institution can answer disclosure and research-security questions from public sources.  It is used for nothing else, and it makes no determination about any person."</em></p>
+  <p><span class="slot">{{COMPLIANCE_OFFICE}}</span> and <span class="slot">{{LIBRARY}}</span> keep a sourced record of the publications our faculty share with co-authors, and the institutions those co-authors list, so <span class="slot">{{INSTITUTION}}</span> can answer disclosure and research-security questions from public sources.  It is used for nothing else, and it makes no determination about any person.</p>
+  <p class="cond" data-when="no job joins the record to disclosure data; the owner's question-first rule is in writing">Nothing compares this record to anyone's grant disclosures or conflict-of-interest forms automatically.  When a disclosure is under review, a named officer may open the record, and that lookup is logged like any other.  If the two do not match, the first step is a question to you.  The record alone is never a finding.</p>
 
-  <h2 id="not">What the record is not</h2>
-  <p>A co-authorship is not evidence that anything is restricted or wrong.  The record holds no nationality, citizenship or birthplace for anyone, and nothing is ever inferred from a name.  Places belong to institutions, not to people.  Nobody's record is scored or ranked.</p>
+  <h2 id="not">What it is not</h2>
+  <p>A co-authorship is not evidence of a restriction, a risk or a wrongdoing.  Most collaborations are what fundamental research looks like.  The record lists them and says where they came from.  It does not rate them, and the people who read it are told so.</p>
+  <p class="cond" data-when="the owner can bind the offices that look">The offices that can look at it may not use it in hiring, promotion, tenure or pay.</p>
 
   <h2 id="holds">What it holds about you</h2>
-  <ul>
-    <li>The papers you co-wrote, and who else is on each one.</li>
-    <li>The institution each author listed on each paper.</li>
-    <li>Your ORCID, if you or a library record supplied one.</li>
-    <li>The institutions you have listed over time, with years.</li>
-  </ul>
+  <p>Your name.  Your researcher identifiers, if you have confirmed them.  The papers you share with other authors.  Your co-authors' names, and the institution each of them listed on each paper.</p>
+  <p>That is all of it.  The record holds no location for any person and no nationality.  Where a country appears, it is the country of an institution.</p>
+  <p>Titles and author lists only.  No abstract and no full text.</p>
 
   <h2 id="from">Where it comes from</h2>
-  <p>Two library catalogues: <span class="slot">{{campus library}}</span> and <span class="slot">{{consortium library}}</span>.  Nothing comes from a web search, social media or anything you didn't publish.  Each line in your record says which source it came from.</p>
+  <p>Two sources: <span class="slot">{{SOURCE_1_NAME}}</span>, last read on <span class="slot">{{SOURCE_1_DATE}}</span>, and <span class="slot">{{SOURCE_2_NAME}}</span>, last read on <span class="slot">{{SOURCE_2_DATE}}</span>.  Both are public records of published work.</p>
+  <p>You can check what each one holds for you before anyone here looks.  If a source has you wrong, the record here will too, until you tell us.</p>
 
-  <h2 id="who">Who can look at it</h2>
-  <dl class="record">
-    <dt>Research compliance</dt><dd>Your whole record, to answer disclosure and research-security questions.</dd>
-    <dt>The library</dt><dd>Your record and counts across departments, for partnership reports.  Not compliance's notes or decisions.</dd>
-    <dt>Department heads</dt><dd>Counts only, never names, and never a count under five.</dd>
-    <dt>You</dt><dd>Your own record, any time, in <span class="slot">{{PLATFORM}}</span> under "My Researchnet".</dd>
-    <dt>Administrators of the system</dt><dd><span class="slot">{{named people and roles}}</span>.  They can reach the database to keep it running.  They don't read records as part of that work.</dd>
-  </dl>
+  <h2 id="who">Who can look</h2>
+  <p>Two offices.  <span class="slot">{{COMPLIANCE_OFFICE}}</span> can ask questions of the record and reviews it.  <span class="slot">{{LIBRARY}}</span> can ask questions and see counts.</p>
+  <p>A department head can be shown counts for a group, never names, and a count below five is not shown.  A question that returns names can be asked by <span class="slot">{{COMPLIANCE_OFFICE}}</span> alone.  The named officer who may open the record during a disclosure review is <span class="slot">{{DISCLOSURE_OFFICER_ROLE}}</span>.</p>
+  <p id="admins"><span class="slot">{{ADMIN_COUNT}}</span> people keep the system itself running, as <span class="slot">{{ADMIN_ROLES}}</span>, and can read the record where it is stored.  Their names are on a page you can open once you are signed in: <a href="admins.html">who runs the system</a>.</p>
+  <p class="cond" data-when="a public-records law applies to the institution; left out entirely where none does">No other office can look up a person in this system.  Whether a public-records request could reach the record is for <span class="slot">{{INSTITUTION}}</span>'s counsel to decide, and the notice will say so if that changes.</p>
 
   <h2 id="log">You can see who looked</h2>
-  <p>Every time someone looks at your record, it is logged, and you can read that log in My Researchnet.  In rare cases counsel can delay when an entry appears to you, for a fixed period.  The entry is still written at the time of the lookup, and it appears with its real date when the period ends.</p>
+  <p>Every lookup of your record is written down when it happens: which office, and when.  Ask My Researchnet and it will show you the list.</p>
+  <p>Entries can appear later than the lookup they describe.  When <span class="slot">{{INSTITUTION}}</span>'s counsel directs it, an entry is held back for a fixed period, then shown with its true date.  Nothing is ever removed.</p>
 
   <h2 id="correct">How to correct it</h2>
-  <p>In My Researchnet, point at any line and say what's wrong: not your paper, not your institution, wrong years, or something missing.  Staff answer every request, accepted or refused, with a reason, and you can see the answer there.  Adding your ORCID is the single most useful thing you can do: it stops the record confusing you with someone who shares your name.</p>
+  <p>Sign in to <span class="slot">{{PLATFORM}}</span>, open My Researchnet, and mark the line that is wrong, or write to <span class="slot">{{CORRECTIONS_ADDRESS}}</span>.  <span class="slot">{{CORRECTIONS_TITLE}}</span> reads what arrives there, and every reply is signed by a person.  Every request gets an answer, accepted or refused, with a reason you can read.</p>
+  <p>If the sources confuse you with someone who shares your name, adding your own researcher identifier in My Researchnet is the quickest fix.</p>
 
   <h2 id="keep">How long it is kept</h2>
-  <p>While you're on the roster.  If you leave the institution, for <span class="slot">{{3 years}}</span>, then it is deleted.  Deletion on request is decided by <span class="slot">{{program owner}}</span> on counsel's advice, and a refusal is logged with its reason.</p>
+  <p>While you are on the roster, and for <span class="slot">{{SEPARATION_RETENTION}}</span> after you leave.  Then it is deleted.</p>
 
   <h2 id="contact">Who to ask</h2>
-  <p><span class="slot">{{office, address, email}}</span></p>
+  <p><span class="slot">{{COMPLIANCE_OFFICE}}</span>, at <span class="slot">{{COMPLIANCE_CONTACT}}</span>.</p>
+  <p>The program belongs to <span class="slot">{{PROGRAM_OWNER}}</span>, which approved the purpose above on <span class="slot">{{PURPOSE_RATIFIED_DATE}}</span>.</p>
 
   <hr>
 
@@ -76,13 +81,13 @@
   <table>
     <thead><tr><th>Version</th><th>In effect</th><th>What changed</th></tr></thead>
     <tbody>
-      <tr><td><strong>2</strong> (this page)</td><td>2 December 2026 to now</td><td>A second library added as a source</td></tr>
+      <tr><td><strong>2</strong> (this page)</td><td>2 December 2026 to now</td><td><span class="slot">{{WHAT_CHANGED}}</span></td></tr>
       <tr><td><a href="/notice/v1/">1</a></td><td>14 November to 1 December 2026</td><td>First version</td></tr>
     </tbody>
   </table>
-  <p class="fine">Which version was sent to you, and when, is in your own record in My Researchnet.  If the purpose of the record ever changes, you will be sent the new version.</p>
+  <p class="fine">If the purpose ever changes, everyone on the roster is sent the new version before it takes effect, and this table shows which version covered which period.  Which version was sent to you, and when, is in your own record in My Researchnet.</p>
 
-  <p class="mock-note">Mockup.  Slots in <span class="slot">{{braces}}</span> are filled per deployment or by counsel.  The v1 page has the same layout with a "superseded by version 2" line where this page has "what changed".</p>
+  <p class="mock-note">Mockup.  Text placed from <code>docs/staff-portal-notice.md</code>; dotted passages are counsel's conditional ones and render only when their condition holds.  The v1 page has the same layout with "superseded by version 2" where this page has "what changed".</p>
 </main>
 </body>
 </html>
