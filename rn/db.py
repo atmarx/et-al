@@ -309,7 +309,8 @@ CREATE TABLE IF NOT EXISTS identity_proposal (
   role TEXT NOT NULL,
   reason TEXT NOT NULL,
   at TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'open'   -- open | confirmed | rejected | withdrawn | superseded
+  status TEXT NOT NULL DEFAULT 'open',  -- open | confirmed | rejected | withdrawn | superseded
+  cites TEXT                            -- as decision.cites
 );
 
 -- Every staff decision.  A decision is one more claim (source = staff); it
@@ -326,7 +327,8 @@ CREATE TABLE IF NOT EXISTS decision (
   note TEXT,                        -- "some evidence since removed" after a purge
   withdrawn_at TEXT,
   withdrawn_by TEXT,
-  withdrawn_reason TEXT             -- one of WITHDRAW_REASONS
+  withdrawn_reason TEXT,            -- one of WITHDRAW_REASONS
+  cites TEXT                        -- for confirmed-with-the-person, the person's own act: F<n> or orcid
 );
 
 CREATE TABLE IF NOT EXISTS review (
@@ -484,8 +486,11 @@ def connect(path: str | Path) -> sqlite3.Connection:
     db.execute("PRAGMA journal_mode = WAL")
     db.execute("PRAGMA foreign_keys = ON")
     db.executescript(SCHEMA)
-    have = {r[1] for r in db.execute("PRAGMA table_info(audit_log)")}
-    for col in ("purpose", "cites"):          # a file made before 11-11 gains the columns, empty
-        if col not in have:
-            db.execute(f"ALTER TABLE audit_log ADD COLUMN {col} TEXT")
+    # A file made before a column existed gains it, empty.
+    for table, cols in (("audit_log", ("purpose", "cites")), ("decision", ("cites",)),
+                        ("identity_proposal", ("cites",))):
+        have = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
+        for col in cols:
+            if col not in have:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
     return db

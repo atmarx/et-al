@@ -155,10 +155,10 @@ class Desk:
         return self._call(headers, "review_queue", {"kind": kind},
                           lambda c, who, role: review.queue(c, kind, role, self.link_base, self.constructed))
 
-    def decide(self, headers: dict, item: str, decision: str, reason: str) -> str:
-        return self._call(headers, "decide", {"item": item, "decision": decision, "reason": reason},
+    def decide(self, headers: dict, item: str, decision: str, reason: str, cites: str = "") -> str:
+        return self._call(headers, "decide", {"item": item, "decision": decision, "reason": reason, "cites": cites},
                           lambda c, who, role: review.decide(c, who, role, item, decision, reason,
-                                                                             self.link_base))
+                                                             self.link_base, cites))
 
     def withdraw_decision(self, headers: dict, decision: str, reason: str = "") -> str:
         return self._call(headers, "withdraw_decision", {"decision": decision, "reason": reason},
@@ -168,9 +168,9 @@ class Desk:
         return self._call(headers, "withdraw_proposal", {"item": item},
                           lambda c, who, role: review.withdraw_proposal(c, who, role, item))
 
-    def propose_match(self, headers: dict, item: str, reason: str) -> str:
-        return self._call(headers, "propose_match", {"item": item, "reason": reason},
-                          lambda c, who, role: review.propose_match(c, who, role, item, reason))
+    def propose_match(self, headers: dict, item: str, reason: str, cites: str = "") -> str:
+        return self._call(headers, "propose_match", {"item": item, "reason": reason, "cites": cites},
+                          lambda c, who, role: review.propose_match(c, who, role, item, reason, cites))
 
     def mark_reviewed(self, headers: dict, person: str) -> str:
         return self._call(headers, "mark_reviewed", {"person": person},
@@ -341,12 +341,15 @@ def build_mcp(desk: Desk):
             return run(desk.review_queue, kind)
 
         @mcp.tool
-        def decide(item: str, decision: str, reason: str) -> str:
+        def decide(item: str, decision: str, reason: str, cites: str = "") -> str:
             """Record the person's stated decision on one item.  `item` is its
-            ID, as review_queue lists it.  `decision` and `reason` come from the fixed lists the
-            tool gives; call it with empty values to see them.  It writes on
+            ID, as review_queue lists it.  `decision` and `reason` come from
+            the fixed lists the tool gives; call it with empty values to see
+            them.  confirmed-with-the-person is recorded only with `cites`
+            naming the person's own act: one of their flags, by its handle,
+            or orcid if they supplied this ORCID themselves.  It writes on
             the call; withdraw_decision undoes it."""
-            return run(desk.decide, item, decision, reason)
+            return run(desk.decide, item, decision, reason, cites)
 
         @mcp.tool
         def withdraw_decision(decision: str, reason: str = "") -> str:
@@ -358,11 +361,13 @@ def build_mcp(desk: Desk):
             return run(desk.withdraw_decision, decision, reason)
 
         @mcp.tool
-        def propose_match(item: str, reason: str) -> str:
-            """Propose that an identity candidate, by its ID from review_queue, is the roster member,
-            with a reason from a fixed list.  Someone in research compliance
-            other than the proposer confirms or rejects it."""
-            return run(desk.propose_match, item, reason)
+        def propose_match(item: str, reason: str, cites: str = "") -> str:
+            """Propose that an identity candidate, by its ID from review_queue,
+            is the roster member, with a reason from a fixed list.
+            confirmed-with-the-person takes `cites`, as for decide.  Someone
+            in research compliance other than the proposer confirms or
+            rejects it."""
+            return run(desk.propose_match, item, reason, cites)
 
         @mcp.tool
         def withdraw_proposal(item: str) -> str:

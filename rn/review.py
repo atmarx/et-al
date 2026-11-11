@@ -297,8 +297,46 @@ def _options(kind: str) -> str:
     return "; ".join(f"{d}: {', '.join(rs)}" for d, rs in D.DECISIONS[kind].items())
 
 
+PERSON = "confirmed-with-the-person"
+
+
+def _orcid(v) -> str:
+    s = str(v or "").strip().upper()
+    for pre in ("HTTPS://ORCID.ORG/", "HTTP://ORCID.ORG/", "ORCID.ORG/"):
+        s = s.removeprefix(pre)
+    return s
+
+
+def persons_act(db, pid: int, candidate_orcid, reason: str, cites: str) -> str | None:
+    """What a reason cites.  `confirmed-with-the-person` cites the person's own
+    act, or the door refuses it (counsel, 737cf0f): a false one in the record
+    is a statement about a third party nobody can check later.  The act is one
+    of their flags, by its handle, or `orcid` when they supplied their ORCID
+    themselves and it is this candidate's."""
+    c = (cites or "").strip()
+    if reason != PERSON:
+        if c:
+            raise Declined(f"{reason} cites nothing.  Only {PERSON} names the person's own act.")
+        return None
+    if not c:
+        raise Declined(f"{PERSON} cites the person's own act: one of their flags, by its handle, or orcid if they "
+                       "supplied their ORCID themselves and it is this candidate's.  Without one, this reason "
+                       "can't be recorded.  Another reason from the list is the evidence you have, or nothing.")
+    if c.lower() == "orcid":
+        mine = db.execute("SELECT orcid FROM orcid_offer WHERE person_id=? AND status!='replaced'", (pid,)).fetchall()
+        if candidate_orcid and any(_orcid(r["orcid"]) == _orcid(candidate_orcid) for r in mine):
+            return "orcid"
+        raise Declined("The person hasn't supplied this candidate's ORCID themselves, so orcid can't be cited.")
+    s = c.upper().lstrip("F")
+    f = (db.execute("SELECT id FROM correction WHERE id=? AND person_id=?", (int(s), pid)).fetchone()
+         if s.isdigit() else None)
+    if f is None:
+        raise Declined(f"{c} isn't one of this person's flags, so it can't be cited.")
+    return f"F{f['id']}"
+
+
 def decide(db, actor: str, role: str, item: str, decision: str, reason: str,
-           link_base: str = "") -> tuple[str, int | None]:
+           link_base: str = "", cites: str = "") -> tuple[str, int | None]:
     if role != "compliance":
         raise Declined("Decisions are research compliance's.  A librarian can propose an identity "
                        "match with propose_match.")
@@ -320,9 +358,10 @@ def decide(db, actor: str, role: str, item: str, decision: str, reason: str,
                        "that settled it.")
     if decision not in D.DECISIONS[kind] or reason not in D.DECISIONS[kind][decision]:
         raise Declined(f"For {item.upper()} the decisions and their reasons are: {_options(kind)}.")
-    subject = None
+    subject, act = None, None
     if kind == "identity":
         subject = row["person_id"]
+        act = persons_act(db, row["person_id"], row["orcid"], reason, cites)
         mine = db.execute("SELECT 1 FROM identity_proposal WHERE candidate_id=? AND status='open' "
                           "AND proposed_by=?", (iid, actor)).fetchone()
         if mine and decision == "confirm":
@@ -330,8 +369,10 @@ def decide(db, actor: str, role: str, item: str, decision: str, reason: str,
                            "confirm it.  The proposer is never the confirmer.")
     elif kind in ("conflict", "correction"):
         subject = row["person_id"]
-    did = db.execute("INSERT INTO decision (item_kind, item_id, decision, reason, decided_by, role, at) "
-                     "VALUES (?,?,?,?,?,?,?)", (kind, iid, decision, reason, actor, role, D.now())).lastrowid
+    if kind != "identity" and (cites or "").strip():
+        raise Declined(f"{reason} cites nothing.  Only {PERSON} names the person's own act.")
+    did = db.execute("INSERT INTO decision (item_kind, item_id, decision, reason, decided_by, role, at, cites) "
+                     "VALUES (?,?,?,?,?,?,?,?)", (kind, iid, decision, reason, actor, role, D.now(), act)).lastrowid
     p = _current_pass(db)
     if kind == "identity" and decision == "confirm":
         scheme = "campus" if row["source"] == "campus" else "consortium-cluster"
@@ -357,6 +398,7 @@ def decide(db, actor: str, role: str, item: str, decision: str, reason: str,
     if kind == "identity":
         db.execute("UPDATE identity_proposal SET status=? WHERE candidate_id=? AND status='open'",
                    ("confirmed" if decision == "confirm" else "rejected", iid))
+    reason = reason + (f" (the person's own act: {act})" if act else "")
     return (f"Recorded as decision D{did}: {item.upper()} {DONE[(kind, decision)]}, reason {reason}, "
             f"by {actor} at {D.now()[:16].replace('T', ' ')} UTC.{effect}  To undo it, withdraw decision "
             f"D{did}."), subject
@@ -401,7 +443,7 @@ def withdraw_decision(db, actor: str, role: str, decision_id: str, reason: str =
             "sources' own claims were never touched."), None
 
 
-def propose_match(db, actor: str, role: str, item: str, reason: str) -> tuple[str, int | None]:
+def propose_match(db, actor: str, role: str, item: str, reason: str, cites: str = "") -> tuple[str, int | None]:
     if not (reason or "").strip():
         # Asking for the list, as with decide: an answer, not a decline.
         return "A proposal takes an identity candidate's ID, from review_queue, and one of these reasons: " + \
@@ -416,11 +458,13 @@ def propose_match(db, actor: str, role: str, item: str, reason: str) -> tuple[st
         raise Declined(f"{item.upper()} isn't an open identity candidate.")
     if reason not in D.PROPOSAL_REASONS:
         raise Declined("A proposal takes one of these reasons: " + ", ".join(D.PROPOSAL_REASONS) + ".")
+    act = persons_act(db, c["person_id"], c["orcid"], reason, cites)
     if db.execute("SELECT 1 FROM identity_proposal WHERE candidate_id=? AND proposed_by=? AND status='open'",
                   (iid, actor)).fetchone():
         raise Declined(f"You already have an open proposal on {item.upper()}.")
-    db.execute("INSERT INTO identity_proposal (candidate_id, proposed_by, role, reason, at) VALUES (?,?,?,?,?)",
-               (iid, actor, role, reason, D.now()))
+    db.execute("INSERT INTO identity_proposal (candidate_id, proposed_by, role, reason, at, cites) "
+               "VALUES (?,?,?,?,?,?)", (iid, actor, role, reason, D.now(), act))
+    reason = reason + (f" (the person's own act: {act})" if act else "")
     return (f"Proposed: {item.upper()} is {_who(db, c['person_id'])}, reason {reason}.  It waits for "
             "someone in research compliance other than you to confirm or reject it."), c["person_id"]
 

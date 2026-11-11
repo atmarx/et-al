@@ -319,3 +319,32 @@ def test_fill_names_the_queue_item_each_case_produced(passed, index):
 
 def test_fill_has_a_laboratory_for_the_compliance_only_question(passed, index):
     assert fill(passed.conn, index)["L20"]["lab"] == "Example National Laboratory Gamma"
+
+
+def test_confirmed_with_the_person_cites_the_persons_own_act(reviewed):
+    # Counsel, 737cf0f: a false "confirmed with the person" is a statement
+    # about a third party nobody can check later, so the door wants the act.
+    q = reviewed.review.review_queue(H(OFFICER), "identity")
+    item = _item(q, "I", "haze.placeholder@example.edu")
+    iid = int(item[1:])
+    cand = reviewed.conn.execute("SELECT person_id, orcid FROM identity_candidate WHERE id=?", (iid,)).fetchone()
+    for say in (reviewed.review.propose_match(H(LIBRARIAN), item, "confirmed-with-the-person"),
+                reviewed.review.decide(H(OFFICER), item, "confirm", "confirmed-with-the-person")):
+        assert "cites the person's own act" in say and "can't be recorded" in say
+    assert "isn't one of this person's flags" in reviewed.review.decide(
+        H(OFFICER), item, "confirm", "confirmed-with-the-person", cites="F999")
+    assert "cites nothing" in reviewed.review.decide(H(OFFICER), item, "confirm", "matching-identifier", cites="F1")
+    if cand["orcid"]:
+        assert "hasn't supplied this candidate's ORCID" in reviewed.review.decide(
+            H(OFFICER), item, "confirm", "confirmed-with-the-person", cites="orcid")
+        reviewed.conn.execute("INSERT INTO orcid_offer (person_id, orcid, at) VALUES (?,?,?)",
+                              (cand["person_id"], "https://orcid.org/" + cand["orcid"], D.now()))
+        act = "orcid"
+    else:
+        reviewed.conn.execute("INSERT INTO correction (person_id, ref, reason, at) VALUES (?,?,?,?)",
+                              (cand["person_id"], "{}", "not-me", D.now()))
+        act = "F" + str(reviewed.conn.execute("SELECT max(id) FROM correction").fetchone()[0])
+    said = reviewed.review.decide(H(OFFICER), item, "confirm", "confirmed-with-the-person", cites=act.lower())
+    assert f"(the person's own act: {act})" in said
+    assert reviewed.conn.execute("SELECT reason, cites FROM decision ORDER BY id DESC").fetchone()[1] == act
+    assert reviewed.conn.execute("SELECT count(*) FROM identity_proposal").fetchone()[0] == 0   # refusals wrote none
