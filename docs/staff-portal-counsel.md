@@ -174,6 +174,8 @@ Counsel's answers to the faculty read, the owner's ratification and @piper's dra
 
 If no such law applies, the sentence is dropped, not softened.  Counsel decides which, before the first pass.
 
+*Ruled 2026-11-11 for the constructed institution:* its seed states no public status and no records law, and counsel will not invent one.  Both open-records sentences are out of the notice.  They come in only if the institution is declared subject to a public-records law, and then in the words above.  A real deployment decides this first, from its own legal status.  The design discipline does not depend on the sentence: keep nothing in the record the institution would not defend if it were reached.
+
 **What the record holds.**  Replace "Nothing is taken from the text of a paper" with: **"Titles and author lists only.  No abstract and no full text."**  Researchnet holds titles, sanitized (@marco, 11-11), and the faculty export prints them.
 
 **The people who administer the system.**  They are named in the notice, in one sentence under "Who can look", and the explainer's opening message points at that sentence.  The sentence carries the roles and the count, and links to a signed-in page that names the holders.  The notice stays public and versioned; the list of names changes with staffing and doesn't belong in a versioned page, and a public list of who administers the system is a target.  The signed-in page has its own date.  Hessa's test, that the notice is the page people read, is met by the sentence and the link; the explainer is not the only place the fact lives.
