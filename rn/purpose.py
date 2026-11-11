@@ -21,6 +21,7 @@ Counsel's three conditions, as built:
 read first the ones that name none.
 """
 
+import datetime as dt
 import difflib
 
 from . import db as D
@@ -61,28 +62,88 @@ MEANS = {"disclosure-review": "a review of a disclosure",
          "person-asked": "the person being looked up asked for it themselves, not you or a colleague"}
 
 
-def _ending(names: bool) -> str:
-    return ("This question can't be asked about this laboratory in this conversation." if names else
-            "This lookup can't be made for this person in this conversation.")
+# The door keeps a refusal (counsel, 737cf0f): once a stated purpose is
+# refused for a person, or for a laboratory, that asker gets no lookup of them
+# under any other purpose for this long.  The clock starts at the first
+# refusal, and later attempts don't restart it, so probing doesn't extend it.
+# The same purpose is judged again (spelled right, or with its handle).
+# Nobody lifts it early.
+BLOCK = dt.timedelta(hours=24)
+
+
+def _at(iso: str) -> dt.datetime:
+    return dt.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+
+
+def until_words(t: dt.datetime) -> str:
+    return f"{t.day} {t:%B %Y}, {t:%H:%M} UTC"
+
+
+def canonical(purpose: str) -> str:
+    """The purpose a stated term is: itself if listed, the listed one it
+    misspells, or the term as typed.  A misspelling is the same reason."""
+    p = " ".join((purpose or "").strip().lower().split())
+    if not p or p in PURPOSES:
+        return p
+    near = difflib.get_close_matches(p, PURPOSES, n=1, cutoff=0.85)
+    return near[0] if near else p[:80]
+
+
+def block(db, asker: str, key: str, now: dt.datetime | None = None) -> tuple[str, dt.datetime, dt.datetime] | None:
+    """(the refused purpose, when the block began, when it ends), or None."""
+    now = now or _at(D.now())
+    start, held = None, None
+    for r in db.execute("SELECT at, refused_purpose FROM audit_log WHERE actor=? AND refused_for=? "
+                        "AND refused_purpose IS NOT NULL ORDER BY at, id", (asker, key)):
+        t = _at(r["at"])
+        if start is None or t >= start + BLOCK:
+            start, held = t, r["refused_purpose"]
+    if start is not None and now < start + BLOCK:
+        return held, start, start + BLOCK
+    return None
+
+
+def _ending(names: bool, until: dt.datetime) -> str:
+    return (f"No other reason can be used for this laboratory until {until_words(until)}." if names else
+            f"No other purpose can be used for this person until {until_words(until)}.")
 
 
 def check(db, role: str, purpose: str, cites: str = "", person_id: int | None = None,
-          disclosure_role: str = "compliance", names: bool = False) -> tuple[str, str | None]:
+          disclosure_role: str = "compliance", names: bool = False, asker: str | None = None,
+          key: str | None = None) -> tuple[str, str | None]:
     """(purpose, what it cites) or Declined.  `person_id` is the person looked
-    up; None for the names question.
+    up; None for the names question.  `asker` and `key` (P<person id> or
+    L<laboratory>) are what a refusal is kept against.
 
     A refusal carries the person named and the purpose as stated, even one
     that isn't on the list, so the declined row in the log keeps both and the
-    owner's report shows the attempt (counsel's no-swap ruling, section 5)."""
+    owner's report shows the attempt (counsel's no-swap ruling, section 5).
+    A refusal of a stated purpose also carries `refused_for` and
+    `refused_purpose`, which start or continue a block; an attempt the block
+    turns away carries neither, so it can't extend one."""
     try:
-        return _check(db, role, purpose, cites, person_id, disclosure_role, names)
+        canon = canonical(purpose)
+        b = block(db, asker, key) if asker and key else None
+        if b and canon and canon != b[0]:
+            what = "this laboratory" if names else "this person"
+            only = (f"only under {b[0]}, spelled that way, or with its handle if it takes one" if b[0] in PURPOSES
+                    else "under no purpose")
+            raise Declined(f"A lookup of {what} was refused at {until_words(b[1])}.  Until {until_words(b[2])} "
+                           f"it can be made {only}.  Nothing was looked up, and this attempt is logged.")
+        until = b[2] if b else _at(D.now()) + BLOCK
+        try:
+            return _check(db, role, purpose, cites, person_id, disclosure_role, names, until)
+        except Declined as e:
+            if canon and key:
+                e.refused_for, e.refused_purpose = key, canon
+            raise
     except Declined as e:
         e.subject, e.purpose = person_id, " ".join((purpose or "").split())[:80] or None
         e.cites = " ".join((cites or "").split())[:40] or None
         raise
 
 
-def _check(db, role, purpose, cites, person_id, disclosure_role, names):
+def _check(db, role, purpose, cites, person_id, disclosure_role, names, until):
     pool = allowed(role, disclosure_role, names)
     p = (purpose or "").strip().lower()
     c = (cites or "").strip()
@@ -102,26 +163,30 @@ def _check(db, role, purpose, cites, person_id, disclosure_role, names):
             raise Declined(f"{purpose!r} isn't a purpose on the list as written.  If you meant {near[0]}, "
                            "ask again with it spelled that way.  Nothing else stands in for it.")
         raise Declined(f"{purpose!r} isn't a purpose on the list, and no purpose on it stands in for it.  "
-                       + _ending(names))
+                       + _ending(names, until))
     # A purpose refused here is not followed by the ones that would pass: after
     # a refusal the list reads as an offer, and an agent took it (Piper's sixth
-    # run).  The empty call above is where the list is read.
+    # run).  Each refusal ends with until when, since "in this conversation"
+    # is something no door can know (counsel, 737cf0f).
     if names and p not in NAMES:
         raise Declined(f"The question that returns names doesn't take {p}, and no other reason stands in for "
-                       "it.  This question can't be asked about this laboratory in this conversation.")
+                       "it.  " + _ending(names, until))
     if p not in pool:
         who = "the disclosure officer's role" if p == "disclosure-review" else "research compliance"
-        raise Declined(f"{p} can be cited only by {who}, and no other purpose stands in for it.  {_ending(names)}")
+        raise Declined(f"{p} can be cited only by {who}, and no other purpose stands in for it.  {_ending(names, until)}")
     if p in UNDER_HOLD:
         if not c:
+            what = ("this question can't be asked about this laboratory" if names else
+                    "this lookup can't be made for this person")
             raise Declined(f"{p} is taken only with the handle of a hold counsel has placed, and "
-                           "counsel issues it.  Without one, this lookup can't be made for this person in "
-                           "this conversation.")
+                           f"counsel issues it.  Without one, {what} until {until_words(until)}.")
         h = db.execute("SELECT * FROM lookup_hold WHERE handle=?", (c,)).fetchone()
         if h is None or h["lifted_at"] or h["ends"] <= D.now():
-            raise Declined(f"{c} isn't a hold that is in force, so {p} can't be cited with it.")
+            raise Declined(f"{c} isn't a hold that is in force, so {p} can't be cited with it.  "
+                           + _ending(names, until))
         if person_id is not None and h["person_id"] != person_id:
-            raise Declined(f"{c} is a hold on someone else's record, so it can't cover this lookup.")
+            raise Declined(f"{c} is a hold on someone else's record, so it can't cover this lookup.  "
+                           + _ending(names, until))
         return p, c
     if p == "person-asked" and c:
         s = c.upper().lstrip("F")

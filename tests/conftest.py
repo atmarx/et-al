@@ -74,3 +74,21 @@ def passed(rendered, tmp_path_factory) -> Rig:
     p = r.run_pass()
     assert p["status"] == "done", p
     return r
+
+
+class Clock:
+    """Moves the door's clock, so a test can step past a kept refusal
+    (rn.purpose.BLOCK) instead of waiting a day."""
+
+    def __init__(self, monkeypatch):
+        import datetime as dt
+        self.dt, self.t = dt, dt.datetime.now(dt.timezone.utc)
+        monkeypatch.setattr(D, "now", lambda: self.t.strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+    def skip(self, hours: float = 25) -> None:
+        self.t += self.dt.timedelta(hours=hours)
+
+
+@pytest.fixture
+def clock(monkeypatch) -> Clock:
+    return Clock(monkeypatch)

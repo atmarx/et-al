@@ -40,12 +40,14 @@ from .auth import Gate, Groups, Refused
 DOORS = ("read", "review", "faculty", "owner")
 
 
-def audit(conn, actor, role, door, tool, args, subject, outcome, purpose=None, cites=None) -> None:
+def audit(conn, actor, role, door, tool, args, subject, outcome, purpose=None, cites=None,
+          refused_for=None, refused_purpose=None) -> None:
     conn.execute(
-        "INSERT INTO audit_log (at, actor, role, door, tool, args, subject_person_id, outcome, purpose, cites) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO audit_log (at, actor, role, door, tool, args, subject_person_id, outcome, purpose, cites, "
+        "refused_for, refused_purpose) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         (D.now(), actor or "(unknown)", role or "(none)", door, tool,
-         json.dumps(args, sort_keys=True, default=str), subject, outcome, purpose, cites))
+         json.dumps(args, sort_keys=True, default=str), subject, outcome, purpose, cites, refused_for,
+         refused_purpose))
 
 
 class Desk:
@@ -73,7 +75,8 @@ class Desk:
             except review.Declined as e:
                 # A refused purpose keeps who it named and what was stated (rn.purpose).
                 audit(conn, email, role, self.door, tool, args, getattr(e, "subject", None), "declined",
-                      getattr(e, "purpose", None), getattr(e, "cites", None))
+                      getattr(e, "purpose", None), getattr(e, "cites", None), getattr(e, "refused_for", None),
+                      getattr(e, "refused_purpose", None))
                 return str(e)
             except read.NotFound as e:
                 audit(conn, email, role, self.door, tool, args, None, "answered")
@@ -83,14 +86,14 @@ class Desk:
 
     # ---- read door ----
 
-    def _purpose(self, c, role, person, why, cites):
+    def _purpose(self, c, who, role, person, why, cites):
         """A lookup of one person states its purpose before it answers."""
         pid = read.find_roster(c, person)["person_id"]
-        return purpose.check(c, role, why, cites, pid, self.disclosure_role)
+        return purpose.check(c, role, why, cites, pid, self.disclosure_role, asker=who, key=f"P{pid}")
 
     def person_summary(self, headers: dict, person: str, purpose: str = "", cites: str = "") -> str:
         def run(c, who, role):
-            why = self._purpose(c, role, person, purpose, cites)
+            why = self._purpose(c, who, role, person, purpose, cites)
             return (*read.person_summary(c, person, self.link_base, self.constructed, role), *why)
         return self._call(headers, "person_summary", {"person": person, "purpose": purpose, "cites": cites}, run)
 
@@ -102,7 +105,7 @@ class Desk:
                 "institution": institution}
 
         def run(c, who, role):
-            why = self._purpose(c, role, person, purpose, cites)
+            why = self._purpose(c, who, role, person, purpose, cites)
             return (*read.collaborators(c, person, place, from_year, to_year, self.link_base, self.constructed,
                                         role, offset, coauthor, institution), *why)
         return self._call(headers, "collaborators", args, run)
@@ -138,7 +141,10 @@ class Desk:
                 return ("This question takes a laboratory from the list counsel signs and the asker's reason, "
                         "as they gave it.  Nothing was asked.  Ask them why, and pass their words; this tool "
                         "doesn't offer one."), None
-            why, held = purpose.check(c, role, reason, cites, None, self.disclosure_role, names=True)
+            lab_id = rollup._institution(c, laboratory)
+            key = f"L{lab_id}" if lab_id else "L:" + " ".join((laboratory or "").lower().split())
+            why, held = purpose.check(c, role, reason, cites, None, self.disclosure_role, names=True,
+                                      asker=who, key=key)
             text, people = rollup.who_published_with(c, laboratory, why, from_year, to_year, self.link_base,
                                                      self.constructed, held)
             # One row per person returned, each a lookup of that person, naming

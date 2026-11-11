@@ -466,7 +466,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
   subject_person_id INTEGER,
   outcome TEXT NOT NULL,            -- answered | refused | declined
   purpose TEXT,                     -- one of PURPOSES; on a declined row, as stated
-  cites TEXT                        -- the hold handle or the person's flag it names
+  cites TEXT,                       -- the hold handle or the person's flag it names
+  refused_for TEXT,                 -- on a refusal of a stated purpose: P<person id> or L<laboratory>
+  refused_purpose TEXT              -- that purpose, spelled right (rn.purpose: the door keeps a refusal)
 );
 
 CREATE TRIGGER IF NOT EXISTS audit_log_no_update BEFORE UPDATE ON audit_log
@@ -487,7 +489,7 @@ def connect(path: str | Path) -> sqlite3.Connection:
     db.execute("PRAGMA foreign_keys = ON")
     db.executescript(SCHEMA)
     # A file made before a column existed gains it, empty.
-    for table, cols in (("audit_log", ("purpose", "cites")), ("decision", ("cites",)),
+    for table, cols in (("audit_log", ("purpose", "cites", "refused_for", "refused_purpose")), ("decision", ("cites",)),
                         ("identity_proposal", ("cites",))):
         have = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
         for col in cols:

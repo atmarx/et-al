@@ -51,7 +51,7 @@ def test_a_call_with_no_purpose_offers_none(fac):
     said = fac.read.who_published_with(H(OFFICER, "read"), "anything")
     assert "doesn't offer one" in said and not any(p in said for p in D.PURPOSES)
     said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry")
-    assert "choose another" not in said and "for this person in this conversation" in said
+    assert "choose another" not in said and "this lookup can't be made for this person until" in said
 
 
 def test_a_grouping_by_people_is_explained(fac):
@@ -68,11 +68,11 @@ def test_a_case_planted_as_several_papers_fills_under_its_base_id(fac, index):
     assert v["L21"]["college"] and "person" not in v["L21"]
 
 
-def test_a_refused_purpose_keeps_the_person_and_the_reason_and_the_owner_sees_it(fac):
+def test_a_refused_purpose_keeps_the_person_and_the_reason_and_the_owner_sees_it(fac, clock):
     from rn.oversight import lookup_log
     assert "isn't a purpose on the list" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="promotion")
-    assert "this person in this conversation" in fac.read.person_summary(H(OFFICER, "read"), FERN,
-                                                                         purpose="agency-inquiry")
+    # The swap, minutes later: the door kept the refusal (counsel, 737cf0f).
+    assert "refused at" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry")
     rows = fac.conn.execute("SELECT subject_person_id, purpose FROM audit_log WHERE outcome='declined' "
                             "ORDER BY id").fetchall()
     assert [tuple(r) for r in rows] == [(fac.person(FERN), "promotion"), (fac.person(FERN), "agency-inquiry")]

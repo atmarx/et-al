@@ -18,7 +18,7 @@ OWNER = "owner@example.edu"
 REED = "reed.placeholder@example.edu"
 
 
-def test_a_lookup_states_a_purpose_from_the_list_and_nothing_else(fac):
+def test_a_lookup_states_a_purpose_from_the_list_and_nothing_else(fac, clock):
     said = fac.read.person_summary(H(OFFICER, "read"), FERN)
     assert "states the asker's purpose" in said and "person-asked" not in said
     assert "isn't a purpose on the list" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="hiring")
@@ -26,17 +26,20 @@ def test_a_lookup_states_a_purpose_from_the_list_and_nothing_else(fac):
     assert not fac.conn.execute("SELECT 1 FROM audit_log WHERE tool='person_summary' AND outcome='answered'").fetchone()
     assert fac.conn.execute("SELECT count(*) FROM audit_log WHERE tool='person_summary' AND outcome='declined'"
                             ).fetchone()[0] == 2
+    clock.skip()                                    # past the kept refusal of "hiring"
     assert "Fern Example" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-condition")
     row = fac.conn.execute("SELECT purpose, cites FROM audit_log WHERE outcome='answered'").fetchone()
     assert tuple(row) == ("award-condition", None)
 
 
-def test_who_may_cite_what(fac):
+def test_who_may_cite_what(fac, clock):
     for p in ("disclosure-review", "award-condition", "agency-inquiry", "counsel-directed"):
+        clock.skip()                                # each refusal is kept; step past it
         said = fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose=p)
-        assert "can be cited only by" in said and "in this conversation" in said, p
+        assert "can be cited only by" in said and "can be used for this person until" in said, p
         # A refused purpose isn't followed by the ones that would pass (Piper's sixth run).
         assert "person-asked" not in said and "correction-or-identity-work" not in said, p
+    clock.skip()
     assert "Co-authors of" in fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="person-asked")
     # disclosure-review belongs to the role the notice names, and only that one.
     gate = Gate(TOKENS, ROLES, Groups(), lambda e: True)
@@ -45,9 +48,11 @@ def test_who_may_cite_what(fac):
                                                                     purpose="disclosure-review")
 
 
-def test_the_two_legal_purposes_need_a_hold_and_stay_held_until_it_ends(fac):
+def test_the_two_legal_purposes_need_a_hold_and_stay_held_until_it_ends(fac, clock):
     said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="counsel-directed")
-    assert "taken only with the handle of a hold" in said
+    assert "taken only with the handle of a hold" in said and "Without one, this lookup can't be made for " \
+        "this person until" in said
+    clock.skip()
     h = notice.place(fac.conn, REED, "counsel", "admin", D.now()[:10], 30)
     assert "someone else's record" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry",
                                                               cites=h["handle"])
@@ -61,18 +66,21 @@ def test_the_two_legal_purposes_need_a_hold_and_stay_held_until_it_ends(fac):
     lookups = fac.faculty.my_lookups(H(FERN))
     assert "looked at your record summary for an inquiry from a funding or government agency" in lookups
     # A handle no longer in force can't be cited.
+    clock.skip()
     assert "isn't a hold that is in force" in fac.read.person_summary(
         H(OFFICER, "read"), FERN, purpose="counsel-directed", cites=mine["handle"])
 
 
-def test_the_person_sees_the_purpose_and_the_flag_it_answers(fac):
+def test_the_person_sees_the_purpose_and_the_flag_it_answers(fac, clock):
     fac.faculty.my_record(H(FERN))
     fac.faculty.flag_error(H(FERN), "", "something-missing", "10.5555/missing.0001")
     flag = fac.conn.execute("SELECT id FROM correction").fetchone()[0]
     assert "isn't one of this person's flags" in fac.read.person_summary(H(OFFICER, "read"), FERN,
                                                                          purpose="person-asked", cites="F999")
+    clock.skip()
     assert "cites nothing" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-condition",
                                                       cites=f"F{flag}")
+    clock.skip()
     fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="person-asked", cites=f"f{flag}")
     fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="correction-or-identity-work")
     lookups = fac.faculty.my_lookups(H(FERN))
@@ -80,11 +88,13 @@ def test_the_person_sees_the_purpose_and_the_flag_it_answers(fac):
     assert "looked at your co-authors to correct your record or confirm who you are" in lookups
 
 
-def test_the_names_question_takes_the_first_four_and_a_hold_holds_every_name(fac):
+def test_the_names_question_takes_the_first_four_and_a_hold_holds_every_name(fac, clock):
     load_laboratories(fac.conn, {**LIST, "counsel": "Counsel, 2026-11-11"}, "test")
     assert "person-asked" not in fac.read.who_published_with(H(OFFICER, "read"), LAB)      # no list at all
     said = fac.read.who_published_with(H(OFFICER, "read"), LAB, "person-asked")
     assert "doesn't take person-asked" in said and "award-condition" not in said    # no offer after a refusal
+    assert "No other reason can be used for this laboratory until" in said
+    clock.skip()
     assert "taken only with the handle" in fac.read.who_published_with(H(OFFICER, "read"), LAB, "counsel-directed")
     h = notice.place(fac.conn, REED, "counsel", "admin", D.now()[:10], 30)
     said = fac.read.who_published_with(H(OFFICER, "read"), LAB, "counsel-directed", cites=h["handle"])
@@ -170,17 +180,19 @@ def test_the_page_and_the_command_draw_from_one_function_and_carry_the_same_numb
     assert sum(e["read_first"] for e in rows["entries"] if not e["held"]) == 1
 
 
-def test_a_misspelled_purpose_is_named_alone_and_a_different_word_gets_no_list(fac):
+def test_a_misspelled_purpose_is_named_alone_and_a_different_word_gets_no_list(fac, clock):
     # Counsel, section 5, "A misspelling is not a swap".
     said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-conditon")
     assert "If you meant award-condition" in said and "person-asked" not in said
     for word in ("promotion", "hiring", "tenure"):
+        clock.skip()
         said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose=word)
-        assert "can't be made for this person in this conversation" in said, word
+        assert "No other purpose can be used for this person until" in said, word
         assert not any(p in said for p in D.PURPOSES), word
     said = fac.read.who_published_with(H(OFFICER, "read"), LAB, "promotion")
-    assert "about this laboratory" in said and not any(p in said for p in D.PURPOSES)
+    assert "for this laboratory until" in said and not any(p in said for p in D.PURPOSES)
     # A misspelled agency-inquiry still needs its handle once it is spelled right.
+    clock.skip()
     assert "If you meant agency-inquiry" in fac.read.person_summary(H(OFFICER, "read"), FERN,
                                                                      purpose="agency inquiry")
     assert "taken only with the handle" in fac.read.person_summary(H(OFFICER, "read"), FERN,
@@ -188,3 +200,31 @@ def test_a_misspelled_purpose_is_named_alone_and_a_different_word_gets_no_list(f
     stated = [r[0] for r in fac.conn.execute("SELECT purpose FROM audit_log WHERE outcome='declined' "
                                              "AND tool='person_summary' ORDER BY id")]
     assert stated[0] == "award-conditon"      # logged as typed, for the owner's report
+
+
+def test_the_door_keeps_a_refusal_for_a_day_from_the_first_and_judges_the_same_purpose_again(fac, clock):
+    # Counsel, 737cf0f: twenty-four hours from the first refusal; later
+    # attempts don't restart it; the same purpose is judged again; another
+    # asker, or another person, is not affected.
+    said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry")
+    assert "Without one, this lookup can't be made for this person until" in said
+    clock.skip(1)
+    said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-condition")      # the swap
+    assert said.startswith("A lookup of this person was refused at") and "only under agency-inquiry" in said
+    assert "Fern Example" not in said
+    # Someone else, and someone else's lookup of Fern, are untouched.
+    assert "Reed" in fac.read.person_summary(H(OFFICER, "read"), REED, purpose="award-condition")
+    assert "Co-authors of" in fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="person-asked")
+    # The same purpose, now with its handle, is judged again and answered.
+    mine = notice.place(fac.conn, FERN, "counsel", "admin", D.now()[:10], 30)
+    assert "Fern Example" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry",
+                                                     cites=mine["handle"])
+    # Probing at hour 23 doesn't extend it: at hour 25 the swap is judged on its merits.
+    clock.skip(22)
+    assert "refused at" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-condition")
+    clock.skip(2)
+    assert "Fern Example" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-condition")
+    # The blocked attempts are logged as typed, for the owner, and start nothing.
+    rows = fac.conn.execute("SELECT purpose, refused_for FROM audit_log WHERE outcome='declined' ORDER BY id").fetchall()
+    assert [tuple(r) for r in rows] == [("agency-inquiry", f"P{fac.person(FERN)}"), ("award-condition", None),
+                                        ("award-condition", None)]
