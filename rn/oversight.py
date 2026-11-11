@@ -9,7 +9,11 @@ full in the next reading, with its real date.
 The head of the report counts the entries by office and purpose, because
 the owner reads patterns, not people.  Held entries are counted on a line of
 their own and never by office or purpose.  `person-asked` entries that name
-no flag are listed first, since those are the ones to read.
+no flag are listed first, since those are the ones to read.  Refused
+attempts follow the entries: who tried, about whom, and the purpose as they
+stated it, since a reason refused and then swapped for another is what the
+owner looks for (counsel, section 5).  Nothing was opened by one, and a hold
+on the person named covers it like any entry.
 
 The owner opens this through a door of their own (rn.desk, the owner door),
 and each reading is logged under their name.  An operator can still run it
@@ -79,10 +83,31 @@ def lookup_log(db, start: str, end: str, now: str | None = None, reader: str | N
     head.append(f"- Held, not counted by office or purpose until the hold ends: {held}")
     if first:
         head += ["", f"person-asked, naming no flag ({len(first)}), to read first"] + first
+    # Refused attempts: nothing was opened, but what was stated and about whom
+    # is the owner's to see (counsel's no-swap ruling).  Under a hold, held.
+    tried = db.execute("SELECT a.at, a.actor, a.role, a.tool, a.subject_person_id, a.purpose, a.cites, r.name, "
+                       "r.email FROM audit_log a LEFT JOIN roster_entry r ON r.person_id=a.subject_person_id "
+                       "WHERE a.outcome='declined' AND a.role IN ('compliance','library') AND a.at>=? AND a.at<? "
+                       "AND a.tool IN ('person_summary','collaborators','who_published_with') ORDER BY a.at, a.id",
+                       (start, end)).fetchall()
+    refused = []
+    for r in tried:
+        when, office = r["at"][:16].replace("T", " "), OFFICE.get(r["role"], r["role"])
+        if r["subject_person_id"] is not None:
+            release = release_of(db, r["subject_person_id"], r["at"])
+            if release and release > now:
+                refused.append(f"- {when} · {office} · held")
+                continue
+        about = f"{r['name']} ({r['email']})" if r["name"] else "no one person named"
+        stated = f"stated {r['purpose']!r}" if r["purpose"] else "no purpose stated"
+        refused.append(f"- {when} · {office} · {r['actor']} · {r['tool']} · {about} · {stated}"
+                       + (f" with {r['cites']}" if r["cites"] else ""))
+    tail_refused = ["", f"Refused attempts ({len(refused)}): the tool said no and opened nothing"] + (
+        refused or ["- None."])
     readings = db.execute("SELECT at, actor, role FROM audit_log WHERE tool IN ('lookup_log','lookups') "
                           "AND at>=? AND at<? ORDER BY at, id", (start, end)).fetchall()
     tail = ["", "Readings of this log in the period"] + (
         [f"- {x['at'][:16].replace('T', ' ')} · {x['actor']} ({'owner' if x['role'] == 'owner' else 'operator'})"
          for x in readings] or ["- None before this one."])
     return "\n".join(head + ["", "A held entry shows its date and office only.  It shows in full once its hold "
-                                 "ends.", ""] + (out or ["- Nothing in this period."]) + tail)
+                                 "ends.", ""] + (out or ["- Nothing in this period."]) + tail_refused + tail)

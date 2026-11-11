@@ -73,3 +73,11 @@ def test_the_unresolved_line_is_held_with_a_held_total(passed):
             assert "Unresolved: held back with the total." in text, text
             assert "matched nothing" not in text and "some partner affiliations" not in text, text
     assert held, "the seed has no department small enough to test the floor on"
+
+
+def test_the_library_can_be_shown_a_row_that_is_not_held_back(passed):
+    """The example seed has one department with five confirmed people who
+    publish, so a case can show a librarian what an unheld row looks like."""
+    rows = _rows(R.rollup(passed.conn, "department", role="library")[0])
+    shown = [k for k, v in rows.items() if not v[0].startswith("held back")]
+    assert "Physics" in shown and int(rows["Physics"][1]) >= R.FLOOR, rows

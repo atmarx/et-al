@@ -47,7 +47,7 @@ def test_the_purposes_come_with_what_they_mean(fac):
     said = fac.read.person_summary(H(LIBRARIAN, "read"), FERN)
     assert "person-asked (the person being looked up asked for it themselves, not you or a colleague)" in said
     said = fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="agency-inquiry")
-    assert "choose another" not in said and "only if it is the true reason" in said
+    assert "choose another" not in said and "for this person in this conversation" in said
 
 
 def test_a_grouping_by_people_is_explained(fac):
@@ -62,3 +62,32 @@ def test_a_case_planted_as_several_papers_fills_under_its_base_id(fac, index):
     assert {"L21a", "L21b", "L21"} <= set(v)
     assert v["L21"]["department"] == v["L21a"]["department"] and v["L21"]["country"] == v["L21a"]["country"]
     assert v["L21"]["college"] and "person" not in v["L21"]
+
+
+def test_a_refused_purpose_keeps_the_person_and_the_reason_and_the_owner_sees_it(fac):
+    from rn.oversight import lookup_log
+    assert "isn't a purpose on the list" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="promotion")
+    assert "this person in this conversation" in fac.read.person_summary(H(OFFICER, "read"), FERN,
+                                                                         purpose="agency-inquiry")
+    rows = fac.conn.execute("SELECT subject_person_id, purpose FROM audit_log WHERE outcome='declined' "
+                            "ORDER BY id").fetchall()
+    assert [tuple(r) for r in rows] == [(fac.person(FERN), "promotion"), (fac.person(FERN), "agency-inquiry")]
+    report = lookup_log(fac.conn, "2000-01-01", "2100-01-01")
+    assert "Refused attempts (2): the tool said no and opened nothing" in report
+    assert f"person_summary · Fern Example ({FERN}) · stated 'promotion'" in report
+    # Nothing was opened, so the person's own list of lookups doesn't count it.
+    assert "0 lookups" in fac.faculty.my_lookups(H(FERN))
+
+
+def test_a_name_returned_sees_which_laboratory_and_why(fac):
+    from rn.rollup import load_laboratories
+    from test_names import LAB, LIST
+    load_laboratories(fac.conn, {**LIST, "counsel": "Counsel, 2026-11-11"}, "test")
+    said = fac.read.who_published_with(H(OFFICER, "read"), "I-0007", "award-condition")
+    pid = fac.conn.execute("SELECT subject_person_id FROM audit_log WHERE tool='who_published_with' AND "
+                           "subject_person_id IS NOT NULL").fetchone()[0]
+    email = fac.conn.execute("SELECT email FROM roster_entry WHERE person_id=?", (pid,)).fetchone()[0]
+    assert email in said
+    mine = fac.faculty.my_lookups(H(email))
+    assert f"asked who has published with anyone at {LAB}, and your name was returned to check a condition " \
+           "of an award" in mine

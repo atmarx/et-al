@@ -93,10 +93,17 @@ def lookups(db, pid: int) -> list[dict]:
     the person can see it.  `visible_from` is the true time unless a hold
     covered it."""
     now, out = D.now(), []
-    for r in db.execute("SELECT at, role, tool, purpose, cites FROM audit_log WHERE subject_person_id=? "
+    for r in db.execute("SELECT at, role, tool, args, purpose, cites FROM audit_log WHERE subject_person_id=? "
                         "AND outcome='answered' AND role IN ('compliance','library') ORDER BY at, id", (pid,)):
         release = notice.release_of(db, pid, r["at"], r["cites"])
         did = DID.get(r["tool"], "looked at your record")
+        if r["tool"] == "who_published_with":
+            # The laboratory is a fact about their own record; the list isn't
+            # published (counsel, section 5).
+            lid = json.loads(r["args"]).get("laboratory_id")
+            lab = db.execute("SELECT name FROM institution WHERE id=?", (lid,)).fetchone() if lid else None
+            if lab:
+                did = f"asked who has published with anyone at {lab[0]}, and your name was returned"
         if r["purpose"]:
             did += " " + SHOWN.get(r["purpose"], r["purpose"])
             if r["cites"] and r["cites"].startswith("F"):

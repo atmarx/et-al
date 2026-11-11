@@ -37,7 +37,7 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m pytest -q                       # 141 pass; L14 skips by name
+.venv/bin/python -m pytest -q                       # 144 pass; L14 skips by name
 .venv/bin/python -m libraries.generator libraries/example-seed.yaml render/
 LIBRARY=campus RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8701
 LIBRARY=consortium RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8702
@@ -115,8 +115,9 @@ For @esmerelda to settle or take to @xram, and for @retina as the spec's author.
 13. **Nothing joins the record to disclosure data.**  Researchnet reads the roster, the authority file and the two libraries, and nothing else: no table, adapter or job holds or reads a grant disclosure or a conflict-of-interest form.  Counsel's disclosure sentence waits on this being true, and it is.
 14. **Lookups the faculty door counts** are staff calls that answered with the person as their subject, on the read and review doors.  A declined call (a wrong reason, say) showed nothing and isn't counted.  The purpose is asked of a lookup on the read door and of the names question.  A call on the review door is a decision with its own fixed reason, and the owner's report counts it as review work.
 15. **The floor of five reaches the library** (counsel and research compliance, 11-11, reversing departure 7's first wording).  Below five the library reads "fewer than 5", with complementary cells held back; compliance keeps exact counts, since for compliance a count is a logged lookup.  When a total is held back, the unresolved line under it is held with it, and reads the same whether anything is unresolved or not.
-16. **A hold's handle covers a lookup of its own person only**, except on the names question.  Counsel places a hold on one person's record.  A lookup of someone else can't cite it, or any handle would hide any lookup.  The names question writes an entry for each person it returns, so a handle cited there holds every one of those entries until it ends.  A hold lifted in the same second as the lookup leaves no "shown later" note on the entry.
-17. **The owner's door is a fourth process**, `researchnet-owner` in `compose.yml` with its own token, and the `owner` row in `roles.example.yaml`.  It answers `lookup_log` and nothing else.
+16. **A refused purpose is logged with the person it named and the purpose as stated**, even one that isn't on the list, and the owner's report lists refused attempts after the entries.  Counsel's no-swap rule is the agent's within one conversation; across conversations, the report is where a refused reason followed by another one shows.  A refused attempt opened nothing, so it isn't among the person's lookups.  An entry from the names question names the laboratory, by its authority ID; the list itself is never shown to faculty.
+17. **A hold's handle covers a lookup of its own person only**, except on the names question.  Counsel places a hold on one person's record.  A lookup of someone else can't cite it, or any handle would hide any lookup.  The names question writes an entry for each person it returns, so a handle cited there holds every one of those entries until it ends.  A hold lifted in the same second as the lookup leaves no "shown later" note on the entry.
+18. **The owner's door is a fourth process**, `researchnet-owner` in `compose.yml` with its own token, and the `owner` row in `roles.example.yaml`.  It answers `lookup_log` and nothing else.
 
 ## Planted cases
 

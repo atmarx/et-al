@@ -82,6 +82,11 @@ roster:
   # A short entry that duplicates a full one by surname alone (the roster
   # norm constructed-libraries.md says to keep).
   - {key: r-fern2, name: F. Example,       email: f.example@example.edu,       department: Physics,           college: Science,     orcid: false, works: false, consortium: false, campus: false, spans: [{inst: I-0001, start: 2024}]}
+  # Three more physicists, so one department has five confirmed people who
+  # publish: a library rollup then has a row that isn't held back to show.
+  - {key: r-flint, name: Flint Standin,    email: flint.standin@example.edu,   department: Physics,           college: Science,     spans: [{inst: I-0001, start: 2012}]}
+  - {key: r-gorse, name: Gorse Mockup,     email: gorse.mockup@example.edu,    department: Physics,           college: Science,     spans: [{inst: I-0001, start: 2013}]}
+  - {key: r-ember, name: Ember Testcase,   email: ember.testcase@example.edu,  department: Physics,           college: Science,     spans: [{inst: I-0001, start: 2014}]}
 
 # Named outside co-authors the planted cases need.  The generator adds more
 # up to meta.collaborators.

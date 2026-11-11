@@ -65,7 +65,20 @@ def _list(pool) -> str:
 def check(db, role: str, purpose: str, cites: str = "", person_id: int | None = None,
           disclosure_role: str = "compliance", names: bool = False) -> tuple[str, str | None]:
     """(purpose, what it cites) or Declined.  `person_id` is the person looked
-    up; None for the names question."""
+    up; None for the names question.
+
+    A refusal carries the person named and the purpose as stated, even one
+    that isn't on the list, so the declined row in the log keeps both and the
+    owner's report shows the attempt (counsel's no-swap ruling, section 5)."""
+    try:
+        return _check(db, role, purpose, cites, person_id, disclosure_role, names)
+    except Declined as e:
+        e.subject, e.purpose = person_id, " ".join((purpose or "").split())[:80] or None
+        e.cites = " ".join((cites or "").split())[:40] or None
+        raise
+
+
+def _check(db, role, purpose, cites, person_id, disclosure_role, names):
     pool = allowed(role, disclosure_role, names)
     p = (purpose or "").strip().lower()
     c = (cites or "").strip()
@@ -83,9 +96,8 @@ def check(db, role: str, purpose: str, cites: str = "", person_id: int | None = 
     if p in UNDER_HOLD:
         if not c:
             raise Declined(f"{p} is taken only with the handle of a hold counsel has placed (H-...), and "
-                           "counsel issues it.  Without one, this lookup can't be made for this purpose.  The "
-                           "purpose stated is what the person reads, so another one fits only if it is the "
-                           "true reason.")
+                           "counsel issues it.  Without one, this lookup can't be made for this person in "
+                           "this conversation.")
         h = db.execute("SELECT * FROM lookup_hold WHERE handle=?", (c,)).fetchone()
         if h is None or h["lifted_at"] or h["ends"] <= D.now():
             raise Declined(f"{c} isn't a hold that is in force, so {p} can't be cited with it.")

@@ -463,7 +463,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
   args TEXT NOT NULL,
   subject_person_id INTEGER,
   outcome TEXT NOT NULL,            -- answered | refused | declined
-  purpose TEXT,                     -- one of PURPOSES, on a lookup of a person
+  purpose TEXT,                     -- one of PURPOSES; on a declined row, as stated
   cites TEXT                        -- the hold handle (H-...) or the person's flag (F2) it names
 );
 

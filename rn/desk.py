@@ -71,7 +71,9 @@ class Desk:
             try:
                 text, subject, *why = fn(conn, email, role)
             except review.Declined as e:
-                audit(conn, email, role, self.door, tool, args, None, "declined")
+                # A refused purpose keeps who it named and what was stated (rn.purpose).
+                audit(conn, email, role, self.door, tool, args, getattr(e, "subject", None), "declined",
+                      getattr(e, "purpose", None), getattr(e, "cites", None))
                 return str(e)
             except read.NotFound as e:
                 audit(conn, email, role, self.door, tool, args, None, "answered")
@@ -129,8 +131,11 @@ class Desk:
             why, held = purpose.check(c, role, reason, cites, None, self.disclosure_role, names=True)
             text, people = rollup.who_published_with(c, laboratory, why, from_year, to_year, self.link_base,
                                                      self.constructed, held)
-            for pid in people:        # one row per person returned, each a lookup of that person
-                audit(c, who, role, self.door, "who_published_with", args, pid, "answered", why, held)
+            # One row per person returned, each a lookup of that person, naming
+            # the laboratory by its authority ID so their entry can say which.
+            lab = {**args, "laboratory_id": rollup._institution(c, laboratory)}
+            for pid in people:
+                audit(c, who, role, self.door, "who_published_with", lab, pid, "answered", why, held)
             return text, None
         return self._call(headers, "who_published_with", args, run)
 
