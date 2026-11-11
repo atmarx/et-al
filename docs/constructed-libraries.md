@@ -144,12 +144,12 @@ Each case has an ID, lives in the seed under that ID, and has one expected outco
 | L18 | Between snapshots, a record is withdrawn | "What did a source stop saying" reports it |
 | L19 | A paper with two hundred authors | One hop holds; counts and exports stay sane |
 | L20 | Two roster members in different departments on one paper | The cross-department rollup counts it once |
-| L21 | A department where only two people publish with a given country | A count shown outside compliance and the library reads "fewer than five" |
+| L21 | A department where only two people publish with a given country | A count shown outside compliance reads "fewer than five," to the library too |
 | L22 | The consortium license ends | After the purge, nothing of its origin remains; L01 survives on one source; L03 is gone |
 | L23 | A library that is slow, rate-limited or down mid-pass | The pass resumes where it stopped and reports why it paused |
 | L24 | An affiliation in the institution's own language, with a diacritic; the same string with the accented letter stored as a letter plus a combining mark; and the same string with the diacritic stripped | The listed form resolves to its institution.  So does the differently composed one, or a matcher that fails on composition would pass this case for the wrong reason.  The stripped form matches nothing and goes to the queue, labeled as differing only by diacritics |
 
-L21 depends on the library's position on minimum group size, which @xram has not yet ruled on.
+L21 depends on the floor of five.  The library set it for everyone outside compliance and the library.  On 11-11 counsel extended it to the library, and research compliance agreed; the library has not yet answered, and @xram has not ruled on the floor at all.
 
 ## Where the data lives
 
@@ -193,4 +193,4 @@ On a real box the same adapters point at real sources and the allowlist names th
 2. **The authority file's change log.**  The library's conditions (who, when and why on every change; a country change reviewed; an identifier never reused) need an editor that logs.  It is not built, and no authority entry is edited on a box until it is.
 3. **A sixth evidence kind for what the campus library curates.**  Settled in [staff-portal.md](staff-portal.md) as `library-curated`; the library is asked to confirm the name.
 
-Settled on 11-11: the seed lives in the institution's own repository, institutions sit in real countries, and research compliance writes the names.  The two libraries speak two wire formats.  The identifier ranges are chosen and checked, as above.  All 24 planted cases are in the neutral example seed, L24 as three papers, one per spelling.  22 pass, and two are named skips that wait on the judging model and the rollups.  The seed's authority file carries the library's schema: a merged entry with its `see` pointer, a laboratory with its operator, and a fifth type.
+Settled on 11-11: the seed lives in the institution's own repository, institutions sit in real countries, and research compliance writes the names.  The two libraries speak two wire formats.  The identifier ranges are chosen and checked, as above.  All 24 planted cases are in the neutral example seed, L24 as three papers, one per spelling.  23 pass, and one is a named skip that waits on the judging model.  The seed's authority file carries the library's schema: a merged entry with its `see` pointer, a laboratory with its operator, and a fifth type.
