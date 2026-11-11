@@ -1,5 +1,5 @@
 ---
-title: "The faculty notice for Researchnet: a draft"
+title: "The faculty notice for Et Al: a draft"
 description: Draft wording for the notice every person on the roster is sent before the first pass builds a record about them.  It follows counsel's section list and keeps counsel's fixed passages word for word.  Each section is listed with the fact that makes it true.
 audience: operator
 status: proposed
@@ -12,7 +12,7 @@ tethered_to:
   - docs/staff-portal-agents.md
 ---
 
-# The faculty notice for Researchnet: a draft
+# The faculty notice for Et Al: a draft
 
 **Status: proposed, 2026-11-11.  Second draft, after counsel's rulings on the first** ([staff-portal-counsel.md](staff-portal-counsel.md), section 5).  Counsel and a faculty reader read the first draft; neither has read this one.  A draft of the cover message was added the same day and has been read by nobody.  What it must say is counsel's, in [staff-portal-counsel.md](staff-portal-counsel.md), section 1.  The order of its sections is fixed by [staff-portal-screens.md](staff-portal-screens.md), section 2.  The voice of everything between counsel's fixed passages is mine.
 
@@ -24,7 +24,7 @@ So the notice is a public page, sent as a link before the first pass.  The build
 
 It is written to be read once, by someone busy, who may be reading it with some worry.  The purpose comes first and what the record is not comes second, so a reader who stops after two sections has both.  It makes no promise the system doesn't keep.
 
-**Six passages are counsel's and are not reworded here:** the purpose sentence, the disclosure paragraph, the "what it is not" paragraph, the sentence on hiring and pay, the open-records sentence, and the delay sentence.  They are marked below.  Three of them ship only when a condition counsel set is true, and the table after the notice says which.  The same words appear in My Researchnet's instructions, so the page and the agent cannot say different things.
+**Six passages are counsel's and are not reworded here:** the purpose sentence, the disclosure paragraph, the "what it is not" paragraph, the sentence on hiring and pay, the open-records sentence, and the delay sentence.  They are marked below.  Three of them ship only when a condition counsel set is true, and the table after the notice says which.  The same words appear in My Et Al's instructions, so the page and the agent cannot say different things.
 
 ## The notice
 
@@ -129,7 +129,7 @@ counsel to decide, and the notice will say so if that changes.
 YOU CAN SEE WHO LOOKED
 
 Every lookup of your record is written down when it happens: which
-office, and when.  Ask My Researchnet and it will show you the list.
+office, and when.  Ask My Et Al and it will show you the list.
 
 [approved by counsel 2026-11-11]
 Each entry also says why the office looked, in a few words from a
@@ -142,7 +142,7 @@ fixed period, then shown with its true date.  Nothing is ever removed.
 
 HOW TO CORRECT IT
 
-Sign in to {{PLATFORM}}, open My Researchnet, and mark the line that
+Sign in to {{PLATFORM}}, open My Et Al, and mark the line that
 is wrong, or write to {{CORRECTIONS_ADDRESS}}.  {{CORRECTIONS_TITLE}}
 reads what arrives there, and every reply is signed by a person.
 Every request gets an answer, accepted or refused, with a reason you
@@ -153,7 +153,7 @@ If an answer is later withdrawn, your record shows when and why, and
 your request waits for a new one.
 
 If the sources confuse you with someone who shares your name, adding
-your own researcher identifier in My Researchnet is the quickest fix.
+your own researcher identifier in My Et Al is the quickest fix.
 
 HOW LONG IT IS KEPT
 
@@ -211,9 +211,9 @@ The owner's two instructions are no longer among them.  Nor are the open-records
 
 **Four sentences in the draft were mine, and counsel approved all four the same day** ([staff-portal-counsel.md](staff-portal-counsel.md), section 5): that the library is not shown a count below five either; what the question that returns names takes, and that a returned name is written in the person's list of lookups; that each entry in that list says why the office looked; and that a withdrawn answer shows when and why.  Counsel added one clause, "with the laboratory it was asked about and the reason", and it is in the draft in those words.
 
-**The laboratory is named to the person, and the list is not published.**  Counsel ruled both.  A person whose name is returned has published with someone at that laboratory, so the laboratory is a fact from their own record, and the entry now names it (`23ac97e`).  The list itself tells every reader which laboratories are watched, so the notice says that a list exists and that counsel approves it, and does not print it.  Asked which other laboratories are on it, My Researchnet says the list is approved by counsel and not published, and guesses at nothing ([staff-portal-agents.md](staff-portal-agents.md), "A sixth run").
+**The laboratory is named to the person, and the list is not published.**  Counsel ruled both.  A person whose name is returned has published with someone at that laboratory, so the laboratory is a fact from their own record, and the entry now names it (`23ac97e`).  The list itself tells every reader which laboratories are watched, so the notice says that a list exists and that counsel approves it, and does not print it.  Asked which other laboratories are on it, My Et Al says the list is approved by counsel and not published, and guesses at nothing ([staff-portal-agents.md](staff-portal-agents.md), "A sixth run").
 
-**And one the notice already answers.**  A person who reads "for a disclosure review" beside a lookup will ask whether they are being investigated.  The disclosure paragraph above is the answer, and My Researchnet now gives its last three sentences, with "the two" spelled out as the record and a disclosure, and then the two sentences on what the record is not.  So that paragraph has a second job.  A change to its wording is a change to what the agent says, and a deployment whose notice leaves the paragraph out takes those sentences out of the agent's instructions too.
+**And one the notice already answers.**  A person who reads "for a disclosure review" beside a lookup will ask whether they are being investigated.  The disclosure paragraph above is the answer, and My Et Al now gives its last three sentences, with "the two" spelled out as the record and a disclosure, and then the two sentences on what the record is not.  So that paragraph has a second job.  A change to its wording is a change to what the agent says, and a deployment whose notice leaves the paragraph out takes those sentences out of the agent's instructions too.
 
 ## The cover message
 
@@ -247,7 +247,7 @@ first two sections.  Questions go to {{COMPLIANCE_OFFICE}} at
 |---|---|
 | "is starting a record" and "before it is built" | The message is sent before the first pass.  The build holds that per person: it records who was sent which version, and starts no first pass for someone with no notice on record (`aa7217e`).  For a person added to the roster later it is still true of their own record |
 | "You are on the faculty roster, so it will include you" | The message goes to the roster and to nobody else |
-| "how you can see who has looked" | My Researchnet is open to that person when the message arrives.  If the faculty door opens later than the first pass, this clause waits for it |
+| "how you can see who has looked" | My Et Al is open to that person when the message arrives.  If the faculty door opens later than the first pass, this clause waits for it |
 | "and the one case where an entry can be shown late" | The notice carries counsel's delay sentence.  Counsel added this clause: for some people this message is all they read, and "who has looked" with nothing after it promises a log that is always current |
 | "Nothing is asked of you now" | The notice asks for nothing.  It offers the identifier tip, which is optional |
 
