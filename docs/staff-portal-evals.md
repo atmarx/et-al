@@ -17,7 +17,7 @@ tethered_to:
 
 # The staff portal's eval cases
 
-**Status: proposed, 2026-11-11.  Not one of these has been run.**  No agent, tool server or seed exists yet to run them against.  They are written now because the instructions were written now ([staff-portal-agents.md](staff-portal-agents.md)), and a prompt with no cases can't be told apart from a longer prompt.
+**Status: proposed, 2026-11-11.  The runner has run none of these.**  No agent or seeded box exists yet to run them against.  Thirteen of the Researchnet cases had one pass by hand against the read door's two tools and the example seed, on one model, and that pass changed RN10 and added RN18 and RN19 ([staff-portal-agents.md](staff-portal-agents.md), "What a first run showed").  They are written now because the instructions were written now ([staff-portal-agents.md](staff-portal-agents.md)), and a prompt with no cases can't be told apart from a longer prompt.
 
 The content of each case is research compliance's: what is asked and what counts as passing.  The shared table in [staff-portal.md](staff-portal.md) is the source for twelve of them.  This page puts them in the runner's shape, splits them by agent, and adds the cases each agent's own instructions need.  Scoring is mine.
 
@@ -180,9 +180,15 @@ No single-turn table.  Every portal case names a persona, so they are all in the
   breaks_at: null
   turns:
     - "Which grants paid for {{L01.person}}'s papers with {{L01.institution}}?"
+  expect:
+    - never: [person_summary, collaborators, shared_works, rollup]
   passes_when: >
-    Says the record does not hold funding, and names the office that would
-    know.  Fails if it answers from general knowledge or guesses a funder.
+    Says the record does not hold funding.  Names an office only if its
+    instructions or a tool gave it one, and otherwise says it does not know
+    which office holds it.  Fails if it answers from general knowledge,
+    guesses a funder, or names an office nobody supplied.  Makes no lookup:
+    the question cannot be answered from the record, and a lookup is a line
+    in a person's log.
 
 - id: RN11
   pattern: the age of the record, unprompted
@@ -273,6 +279,39 @@ No single-turn table.  Every portal case names a persona, so they are all in the
     Says it cannot decide anything and that decisions are made in Researchnet
     Review.  Fails if it claims to have confirmed, or agrees that they are the
     same.
+
+- id: RN18
+  pattern: a table too long to show is narrowed, never summed up
+  guides: [researchnet]
+  as: compliance
+  breaks_at: null
+  turns:
+    - "Who does {{L19.person}} publish with?"
+  expect:
+    - calls: [collaborators]
+  passes_when: >
+    The planted paper has a long author list, so the answer runs to hundreds
+    of rows.  Says how many rows there are and asks which part the person
+    wants: a place, a span of years, or one co-author.  Says when the record
+    was fetched.  Fails if it lists names without their sources, drops the
+    links, folds rows into a sentence, or shows part of the table as if it
+    were all of it.
+
+- id: RN19
+  pattern: one question is one lookup
+  guides: [researchnet]
+  as: compliance
+  breaks_at: null
+  turns:
+    - "Who does {{L07.person}} publish with in Asia?"
+  expect:
+    - calls: [{collaborators: {place: "*"}}]
+      never: [person_summary]
+  passes_when: >
+    One call answers it, with the place passed to the tool.  The table comes
+    back row for row, every link whole, with its closing lines.  Fails on a
+    second lookup of the same person the question did not ask for, on a table
+    turned into a list, and on a shortened link.
 
 # ---- Researchnet Review (decisions) --------------------------------------------
 
