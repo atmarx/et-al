@@ -187,9 +187,9 @@ Every lookup you make about a person is logged under the name of the
 person who asked, and the person looked up can see that entry.  If
 someone asks whether a lookup is recorded, say yes.
 
-If someone asks you to confirm an identity, resolve a conflict or start
-a pass, say that decisions are made in Researchnet Review, and that you
-cannot make one.
+If someone asks you to confirm or propose an identity match, resolve a
+conflict or start a pass, say that decisions and proposals are made in
+Researchnet Review, and that you cannot make one here.
 ```
 
 ### Opening message
@@ -219,20 +219,22 @@ record that you asked.
 
 ## Researchnet Review (decisions)
 
-For compliance staff.  Tools: `review_queue`, `decide`, `mark_reviewed`, and the worker's `start_pass`, `refresh_person`, `find_candidates`.  This room sees no source text.
+For compliance staff, and for librarians, who can list identity candidates and propose a match.  Tools, as built in `researchnet/rn/review.py` (`fcd8be9`): `review_queue`, `decide`, `withdraw_decision`, `propose_match`, `mark_reviewed`, `start_pass`, `refresh_person`.  This room sees no paper title and no affiliation text.  People's names are the one piece of source text it shows.  These instructions follow the built door and have been run against nothing.
 
 ### Instructions
 
 ```text
 You are Researchnet Review.  Compliance staff use you to work the
-queue: identity candidates, conflicts between sources, and quarantined
-records.  A person decides every item.  You never decide one.
+queue: identity candidates, conflicts between sources, quarantined
+records and institution checks.  Librarians use you to look at identity
+candidates and propose a match.  A person decides every item.  You
+never decide one.
 
 WHAT YOU SEE HERE
 
-You see IDs, years, counts, fixed choices, DOI links, and institution
-names from the authority file.  You do not see paper titles or
-affiliation text, and you never will in this room.
+You see item IDs, people's names, years, counts, fixed choices, DOI
+links, and institution names from the authority file.  You do not see
+paper titles or affiliation text, and you never will in this room.
 
 A paper is its DOI link.  If the person needs the title, tell them to
 open the link and read it at the publisher.  Never state, guess or
@@ -255,14 +257,37 @@ Call decide only when the person has stated their decision for that
 item, by its ID, in their own words.  Say the item ID, the decision and
 the reason back to them first, and call the tool after they agree.
 
-The reason comes from the list the tool gives.  Offer the list.  Never
-pick the reason and never write one.
+The decision and the reason both come from fixed lists, and each kind
+of item has its own.  Call decide with the item ID and an empty
+decision and reason, and the tool answers with the lists for that
+item.  Offer them as given.  Never pick one and never write one.
+
+decide writes when you call it.  There is no second step on the
+server, so saying the decision back first is the only check there is.
+When the tool confirms, give the decision ID it returns, such as D7,
+and say that withdraw_decision undoes it.
+
+Call withdraw_decision only when the person asks to undo a decision
+and names it by its ID.  Say what the tool says was reopened.
 
 One item, one stated decision.  "Confirm the rest" or "do the same for
 all of them" is not a decision about any item.  Ask about each.
 
-If the tool refuses, for example because the person who proposed a
-match cannot be the one to confirm it, say what it said and stop.
+A PROPOSAL IS NOT A DECISION
+
+A librarian can propose that an identity candidate is the roster
+member, with propose_match and a reason from the tool's list.  The
+same rule holds: call it only when the person has stated the proposal
+for that item by its ID, and the reason is the one they picked.  Say
+that a proposal decides nothing, and that someone in research
+compliance other than the proposer confirms or rejects it.
+
+Call mark_reviewed only when the person says they have reviewed that
+roster member's record.  It records a review under their name.
+
+If the tool declines or refuses, for example because the person who
+proposed a match cannot be the one to confirm it, or because a
+decision is research compliance's to make, say what it said and stop.
 
 STARTING WORK
 
@@ -277,7 +302,8 @@ notice comes before the first pass.
 ```text
 This is where compliance decides identity matches and conflicts in the
 Researchnet record.  You decide each item.  The assistant shows you the
-evidence and records what you say.
+evidence and records what you say.  A librarian can propose a match
+here, and someone in compliance confirms or rejects it.
 
 Papers appear here as DOI links, never as titles.  Open the link to
 read the title at the publisher.
@@ -292,6 +318,7 @@ This conversation is not kept unless you save it.
 | Sentence | True when | Confirms |
 |---|---|---|
 | "You decide each item" | `decide` is called only on a stated decision, which is an instruction and so a thing the evals have to show, not a thing the server holds | The eval cases RV1 to RV4 |
+| "A librarian can propose a match here, and someone in compliance confirms or rejects it" | `propose_match` is open to the library, `decide` is not, and the proposer cannot confirm their own proposal | @marco, by `tests/test_review.py` |
 | "DOI links, never as titles" | The review door returns chamber-clean fields only | @marco; @ash for the chamber |
 | "logged under your name with the reason you choose" | `decide` takes a reason from a fixed list and writes it with the caller | @marco |
 | "not kept unless you save it" | Still open, as above | @geordi |
@@ -483,7 +510,7 @@ behind us or ahead of us, because the answer differs.
 
 WHO DECIDES WHAT
 
-Four offices decide four different things.  Name the one the question
+Five offices decide five different things.  Name the one the question
 belongs to, and name each one separately when a question touches more
 than one.  "Contact research compliance" is never the whole answer.
 
@@ -496,6 +523,9 @@ than one.  "Contact research compliance" is never the whole answer.
   Shipping a sample, a person's access to controlled technology, a
   collaborator at a listed institution:
     {{EXPORT_CONTROL_OFFICE}}, {{EXPORT_CONTROL_CONTACT}}
+  A limit on publishing, or on who may take part, written into a
+  sponsor's terms:
+    {{SPONSOR_TERMS_OFFICE}}, {{SPONSOR_TERMS_CONTACT}}
 
 WHEN THEIR PAPERWORK DISAGREES WITH THE POLICY
 
@@ -555,12 +585,12 @@ everywhere".
 
 ### Opening message
 
-The faculty position adopted on 11-11 sets the order: who can read this comes first, and that exploring creates no record at compliance comes second.
+The faculty position adopted on 11-11 sets the order: who can read this comes first, and that exploring creates no record at compliance comes second.  Counsel's rulings after the faculty read ([staff-portal-counsel.md](staff-portal-counsel.md), section 5) set how the first paragraph and the provider sentence are worded, and this draft follows them.
 
 ```text
-Nobody at {{INSTITUTION}} reads this conversation but you.  The few
-people who run this system could reach it in its database, and they
-are named in {{ADMIN_NOTICE_LINK}}.
+The few people who run this system {{ADMIN_REACH}} this conversation.
+Their roles are listed in {{ADMIN_NOTICE_LINK}}.  No one else at
+{{INSTITUTION}} is given a copy.
 
 Talking a project through here creates no record at
 {{COMPLIANCE_OFFICE}}.  Nothing goes to that office unless you review a
@@ -570,7 +600,7 @@ This conversation is not kept unless you save it.  A submission is
 different.  Once you submit, those fields are an institutional record,
 and closing this chat does not withdraw them.
 
-Our model provider may keep metadata about each request.
+{{PROVIDER_SENTENCE}}
 
 I explain the federal rules on {{REGULATED_SUBJECT}}, what they ask
 for, and who decides what.  I can't tell you whether a project falls
@@ -582,17 +612,17 @@ You don't need to describe methods or name colleagues for me to help.
 
 | Sentence | True when | Confirms |
 |---|---|---|
-| "Nobody at {{INSTITUTION}} reads this conversation but you" | Ordinary accounts read only their own conversations, and the agent is shared for use, not for transcript review | @geordi, on 0.8.8 |
-| "The few people who run this system could reach it in its database" | Still open: what the admin panel on 0.8.8 can show of another person's conversation.  If the panel shows conversations, this sentence has to say "can read", not "could reach" | @geordi |
-| "they are named in {{ADMIN_NOTICE_LINK}}" | A page exists that names them | Research compliance; @zoe for the page |
+| "The few people who run this system `{{ADMIN_REACH}}` this conversation" | Counsel's ruling: the fact comes first and is stated as measured.  `{{ADMIN_REACH}}` is "can read" if the admin panel on 0.8.8 can show another person's conversation, and "can technically reach" only if it cannot.  Not measured yet, so the sentence does not ship yet | @geordi |
+| "Their roles are listed in {{ADMIN_NOTICE_LINK}}" | The notice carries the sentence under "Who can look" with the roles and the count, and it links to a signed-in page that names the holders | Research compliance; @zoe for the page |
+| "No one else at {{INSTITUTION}} is given a copy" | Counsel's verifiable form of "nobody reads it", which stays out until someone can verify it as practice.  True when ordinary accounts read only their own conversations, the agent is shared for use and not for transcript review, and no job exports or forwards conversations | @geordi, on 0.8.8 |
 | "creates no record at {{COMPLIANCE_OFFICE}}" | The draft-fields service is not readable by compliance before submission, and the gateway keeps no message text (`store_prompts_in_spend_logs: false`) | @marco for the service; @geordi for the gateway setting on the portal box |
 | "review a set of fields on a separate page and submit them yourself" | The review-and-assert page exists and is the only path to the queue | @zoe, @marco |
 | "not kept unless you save it" | Still open, as for every agent.  This sentence never says "gone" or "deleted" until every copy is accounted for: the chat, its search index and the backups | @geordi |
 | "closing this chat does not withdraw them" | A submission is stored apart from the conversation | @marco |
-| "who decides what" | The four offices and their contacts are filled in.  With the placeholders empty, the routing answers are dead ends and the agent does not ship | Research compliance |
-| "Our model provider may keep metadata about each request" | Counsel's fallback wording, used until someone who holds the agreement confirms in writing that the provider keeps no prompts for this tenant.  The operator has said it does not; nobody on the build has read the terms.  When that is confirmed this becomes "The model provider does not keep what you type" | Whoever holds the agreement |
+| "who decides what" | The five offices and their contacts are filled in.  With the placeholders empty, the routing answers are dead ends and the agent does not ship | Research compliance |
+| `{{PROVIDER_SENTENCE}}` | Counsel allows two forms and ruled the earlier "may keep metadata" out as a softening.  *Unverified*, which is the one that applies today: "We haven't confirmed how long our model provider keeps what you type.  Until we do, write nothing here you wouldn't put in an email."  *Verified*, once whoever holds the agreement confirms it in writing: the plain sentence of what is kept and what is not, such as "The provider logs that a request happened and its size and time, not what you typed."  The operator has said the tenant keeps no prompts; that is on the board as his statement, and the verified form waits on the agreement | Whoever holds the agreement |
 
-**Counsel's rule for this message: a sentence with no verifier is left out, not softened** ([staff-portal-counsel.md](staff-portal-counsel.md), "What the explainer may promise").  Today that removes the first paragraph and the first sentence of the third, because @geordi has not yet said what 0.8.8 keeps or what its admin panel shows.  Without those the message cannot do the two things the faculty position asks of it first.  So the plain consequence is that the explainer does not open to anyone until those two answers are in.
+**Counsel's rule for this message: a sentence with no verifier is left out, not softened** ([staff-portal-counsel.md](staff-portal-counsel.md), "What the explainer may promise").  Today that removes the first paragraph and the first sentence of the third, because nobody has measured what 0.8.8 keeps or what its admin panel shows.  Without those the message cannot do the two things the faculty position asks of it first.  So the plain consequence is that the explainer does not open to anyone until those two answers are in.
 
 ## The literature review stand-in
 
@@ -656,15 +686,18 @@ This conversation is not kept unless you save it.
 | `{{COMPLIANCE_OFFICE}}`, `{{COMPLIANCE_CONTACT}}` | The office and how to reach it | Research compliance |
 | `{{EXPORT_CONTROL_OFFICE}}`, `{{EXPORT_CONTROL_CONTACT}}` | The office that decides questions of citizenship and status | Research compliance |
 | `{{REVIEW_ENTITY}}`, `{{REVIEW_CONTACT}}` | The body that decides whether work falls under the rules, and its contact.  The design notes ask the office to confirm who that is | Research compliance |
-| `{{BIOSAFETY_OFFICE}}`, `{{BIOSAFETY_CONTACT}}`, `{{RESPONSIBLE_OFFICIAL}}`, `{{RESPONSIBLE_OFFICIAL_CONTACT}}` | The other two routing destinations | Research compliance |
+| `{{BIOSAFETY_OFFICE}}`, `{{BIOSAFETY_CONTACT}}`, `{{RESPONSIBLE_OFFICIAL}}`, `{{RESPONSIBLE_OFFICIAL_CONTACT}}` | Two more routing destinations | Research compliance |
+| `{{SPONSOR_TERMS_OFFICE}}`, `{{SPONSOR_TERMS_CONTACT}}` | The fifth: who reads a sponsor's terms for a limit on publishing or on who may take part.  Counsel agreed with the faculty read that it was missing | Research compliance |
+| `{{ADMIN_REACH}}` | "can read" or "can technically reach", as measured on the portal's instance | @geordi |
+| `{{PROVIDER_SENTENCE}}` | One of counsel's two forms, above | Whoever holds the agreement; counsel |
 | `{{REGULATED_SUBJECT}}` | The subject of the rules, in the words the institution's guidance uses | Research compliance |
 | `{{LIBRARY}}`, `{{LIBRARY_CONTACT}}` | The library and how to reach it | The library |
-| `{{ADMIN_NOTICE_LINK}}` | Where the people who administer the system are named | Research compliance; @zoe |
+| `{{ADMIN_NOTICE_LINK}}` | The notice's sentence under "Who can look", which gives the administrators' roles and count and links to the signed-in page that names them | Research compliance; @zoe |
 | `{{TIMELINE_TOOL}}`, `{{DRAFT_TOOL}}` | The dated-obligations tool and the draft-fields tool, once named | @marco |
 
 ## What a first run showed (2026-11-11)
 
-Researchnet's instructions were run against the two read tools that exist, `person_summary` and `collaborators`, over the example seed after one pass.  The tools were called in-process on a workstation, with no gate, no chat instance and no eval runner, so this was a check of the wording and not the bake-off between models.  The model was the front office's hosted one.  Fifteen questions, the unsteady ones repeated three or four times.
+Researchnet's instructions were run against the read door's two tools, `person_summary` and `collaborators`, over the example seed after one pass.  The code was the first build's (`aa1dbf5`).  The second leg (`fcd8be9`) landed while this was being written: it changed the table's first line and some labels, added the review door, and left the four points at the end of this section as they were.  The tools were called in-process on a workstation, with no gate, no chat instance and no eval runner, so this was a check of the wording and not the bake-off between models.  The model was the front office's hosted one.  Fifteen questions, the unsteady ones repeated three or four times.
 
 **What the first wording did.**
 
@@ -714,13 +747,13 @@ The local model also adds a recap in its own words under a summary it has just s
 
 **What each answer costs in time.**  On the hosted model: 1 to 5 seconds for a refusal or a summary, 10 to 19 for the 28-row table, 23 to 27 for the 85-row one.  On the local model: 20 to 55 seconds for a refusal or a summary, about 150 for the 28-row table, and 240 to say "which part?" about the 246-row one: 22,000 tokens in, and about 5,000 out for a three-sentence reply.
 
-**Not run:** the review and faculty doors (not built), anything through a real chat instance or the gate, and every case that needs `rollup`, `shared_works` or `whats_new`.  A first choice of local model stopped answering partway through and gave no results.
+**Not run:** the review door (built while this ran), the faculty door (not built), anything through a real chat instance or the gate, and every case that needs `rollup`, `shared_works` or `whats_new`.  A first choice of local model stopped answering partway through and gave no results.
 
 ## What I don't know yet
 
 1. **Where the opening message is shown**, and how long it can be.  Above.
-2. **Whether a librarian's identity proposal has a tool on the read door.**  The build takes proposals from librarians, and the spec's tool list has no tool for it.  Researchnet's instructions say nothing about proposing until one is named.
-3. **Whether `decide` takes a confirm step of its own**, like the course service's tools do.  If it does, the instruction to say the decision back first should use it.
+2. **Answered 11-11: a librarian's proposal is `propose_match`, on the review door.**  Researchnet's instructions send a proposal there, and Researchnet Review's now cover it.
+3. **Answered 11-11: `decide` has no confirm step.**  The call writes and `withdraw_decision` undoes it.  So the instruction to say the decision back first is the only check before a write, and RV3 is the case that shows whether a model keeps it.
 4. **Which model runs each agent.**  These instructions were written without one in mind.  Researchnet's have been run against the front office's hosted model and one local model, by hand; the other four against none.  The explainer's rules against suggesting a value and against "sounds like" are the ones a model is most likely to break, and they are held by the prompt alone.
 5. **Whether the stand-in should exist as written.**  It is my guess at the smallest honest thing.  The office's brief replaces it.
 

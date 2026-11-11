@@ -1,6 +1,6 @@
 ---
 title: "The faculty notice for Researchnet: a draft"
-description: Draft wording for the notice every person on the roster is sent before the first pass builds a record about them.  It follows counsel's section list and keeps counsel's three fixed passages word for word.  Each section is listed with the fact that makes it true.
+description: Draft wording for the notice every person on the roster is sent before the first pass builds a record about them.  It follows counsel's section list and keeps counsel's fixed passages word for word.  Each section is listed with the fact that makes it true.
 audience: operator
 status: proposed
 owner: piper
@@ -14,7 +14,7 @@ tethered_to:
 
 # The faculty notice for Researchnet: a draft
 
-**Status: proposed, 2026-11-11.  A draft for counsel and for a faculty reader.**  Neither has read it.  What it must say is counsel's, in [staff-portal-counsel.md](staff-portal-counsel.md), section 1.  The order of its sections is fixed by [staff-portal-screens.md](staff-portal-screens.md), section 2.  The voice of everything between counsel's fixed passages is mine.
+**Status: proposed, 2026-11-11.  Second draft, after counsel's rulings on the first** ([staff-portal-counsel.md](staff-portal-counsel.md), section 5).  Counsel and a faculty reader read the first draft; neither has read this one.  What it must say is counsel's, in [staff-portal-counsel.md](staff-portal-counsel.md), section 1.  The order of its sections is fixed by [staff-portal-screens.md](staff-portal-screens.md), section 2.  The voice of everything between counsel's fixed passages is mine.
 
 ## What the notice has to do
 
@@ -24,7 +24,7 @@ So the notice is a public page, sent as a link before the first pass.  The build
 
 It is written to be read once, by someone busy, who may be reading it with some worry.  The purpose comes first and what the record is not comes second, so a reader who stops after two sections has both.  It makes no promise the system doesn't keep.
 
-**Three passages are counsel's and are not reworded here:** the purpose sentence, the "what it is not" paragraph, and the delay sentence.  They are marked below.  The same words appear in My Researchnet's instructions, so the page and the agent cannot say different things.
+**Six passages are counsel's and are not reworded here:** the purpose sentence, the disclosure paragraph, the "what it is not" paragraph, the sentence on hiring and pay, the open-records sentence, and the delay sentence.  They are marked below.  Three of them ship only when a condition counsel set is true, and the table after the notice says which.  The same words appear in My Researchnet's instructions, so the page and the agent cannot say different things.
 
 ## The notice
 
@@ -47,6 +47,13 @@ those co-authors list, so {{INSTITUTION}} can answer disclosure and
 research-security questions from public sources.  It is used for
 nothing else, and it makes no determination about any person.
 
+[counsel's disclosure paragraph, word for word; conditional]
+Nothing compares this record to anyone's grant disclosures or
+conflict-of-interest forms automatically.  When a disclosure is under
+review, a named officer may open the record, and that lookup is logged
+like any other.  If the two do not match, the first step is a question
+to you.  The record alone is never a finding.
+
 WHAT IT IS NOT
 
 [counsel's paragraph, word for word]
@@ -54,6 +61,10 @@ A co-authorship is not evidence of a restriction, a risk or a
 wrongdoing.  Most collaborations are what fundamental research looks
 like.  The record lists them and says where they came from.  It does
 not rate them, and the people who read it are told so.
+
+[counsel's sentence, word for word; conditional]
+The offices that can look at it may not use it in hiring, promotion,
+tenure or pay.
 
 WHAT IT HOLDS ABOUT YOU
 
@@ -63,7 +74,10 @@ the institution each of them listed on each paper.
 
 That is all of it.  The record holds no location for any person and no
 nationality.  Where a country appears, it is the country of an
-institution.  Nothing is taken from the text of a paper.
+institution.
+
+[counsel's wording]
+Titles and author lists only.  No abstract and no full text.
 
 WHERE IT COMES FROM
 
@@ -79,15 +93,26 @@ WHO CAN LOOK
 Two offices.  {{COMPLIANCE_OFFICE}} can ask questions of the record
 and reviews it.  {{LIBRARY}} can ask questions and see counts.
 
-Nobody else can look up a person.  A department head can be shown
-counts for a group, never names, and a count below five is not shown.
-A question that returns names can be asked by {{COMPLIANCE_OFFICE}}
-alone.
+A department head can be shown counts for a group, never names, and a
+count below five is not shown.  A question that returns names can be
+asked by {{COMPLIANCE_OFFICE}} alone.  The named officer who may open
+the record during a disclosure review is {{DISCLOSURE_OFFICER_ROLE}}.
+
+{{ADMIN_COUNT}} people keep the system itself running, as
+{{ADMIN_ROLES}}, and can read the record where it is stored.  Their
+names are on a page you can open once you are signed in:
+{{ADMIN_PAGE_LINK}}.
+
+[counsel's sentences, word for word; only where a public-records law
+applies to the institution, and left out entirely where none does]
+No other office can look up a person in this system.  Whether a
+public-records request could reach the record is for {{INSTITUTION}}'s
+counsel to decide, and the notice will say so if that changes.
 
 YOU CAN SEE WHO LOOKED
 
-Every lookup of your record is written down: which office, and when.
-Ask My Researchnet and it will show you the list.
+Every lookup of your record is written down when it happens: which
+office, and when.  Ask My Researchnet and it will show you the list.
 
 [counsel's delay sentence, word for word]
 Entries can appear later than the lookup they describe.  When
@@ -97,8 +122,10 @@ fixed period, then shown with its true date.  Nothing is ever removed.
 HOW TO CORRECT IT
 
 Sign in to {{PLATFORM}}, open My Researchnet, and mark the line that
-is wrong.  A person answers, not a form: {{CONTACT}}.  Every request
-gets an answer, accepted or refused, with a reason you can read.
+is wrong, or write to {{CORRECTIONS_ADDRESS}}.  {{CORRECTIONS_TITLE}}
+reads what arrives there, and every reply is signed by a person.
+Every request gets an answer, accepted or refused, with a reason you
+can read.
 
 If the sources confuse you with someone who shares your name, adding
 your own researcher identifier in My Researchnet is the quickest fix.
@@ -129,15 +156,19 @@ covered which period.
 | Section | True when | Confirms |
 |---|---|---|
 | The header | Version, date and what changed come before anything else.  `{{WHAT_CHANGED}}` is empty on version 1 | @zoe, the template |
-| What the record is | The program owner has ratified the purpose sentence.  It is not live until they have | Research compliance |
+| What the record is | The program owner has ratified the purpose sentence in these exact words.  Done 2026-11-11.  If a word changes, the notice goes out again and the owner ratifies again | Research compliance |
+| The disclosure paragraph | All three of counsel's conditions: no job or tool joins the record to disclosure data; "a named officer" is a role listed under "Who can look"; the question-first rule is a written instruction from the owner's office.  Until then the paragraph is out | @marco; research compliance; the program owner |
 | What it is not | Counsel's text.  "The people who read it are told so" is true when the staff agents' opening messages say the record makes no determination, which [staff-portal-agents.md](staff-portal-agents.md) has them do | Counsel; me for the opening messages |
-| What it holds about you | The schema holds nothing else about a person, and no table that describes a person has a location on it | @marco, by test |
+| "may not use it in hiring, promotion, tenure or pay" | The owner's written instruction to the two offices exists, and the notice is dated after it.  Counsel scoped the sentence to the offices that can be bound, so it does not say "nobody" | The program owner; counsel |
+| What it holds about you | The schema holds nothing else about a person, and no table that describes a person has a location on it.  Titles are held, sanitized, and the faculty export prints them | @marco, by test |
 | Where it comes from | Both sources named as configured on the box, each with the date of its last pass | Research compliance; @marco for the dates |
 | "You can check … before anyone here looks" | Each library can be read by the person themselves.  On a constructed portal neither library is reachable from outside the compose network, so this sentence is false there and comes out | @marco, @geordi |
 | Who can look | The server lets in the two offices only; name-returning questions are compliance's; the floor of five with complementary cells hidden | @marco, by the auth tests and planted case L21 |
-| You can see who looked | One audit row per call and per person returned.  `my_lookups` shows the office, not the staff member | @marco |
-| The delay sentence | The hold exists on counsel's conditions | Counsel |
-| How to correct it | `flag_error` always ends in a logged answer, and `{{CONTACT}}` is a named person | @marco; research compliance |
+| The administrators' sentence | The roles and the count are current, and the signed-in page names the holders and carries its own date.  Counsel's ruling: the names stay off the public, versioned notice | Research compliance; @zoe for the page |
+| The open-records sentences | Counsel decides, before the first pass, whether a public-records law applies to the institution.  If none does, both sentences are dropped, not softened | Counsel |
+| You can see who looked | One audit row per call and per person returned, written at once, which is what makes "when it happens" true.  `my_lookups` shows the office, not the staff member | @marco |
+| The delay sentence | The hold exists on counsel's conditions.  Counsel's placement: after "written down when it happens", with "Nothing is ever removed" last, and no claim about how often a hold happens | Counsel |
+| How to correct it | `flag_error` always ends in a logged answer.  The address is a role address, the notice gives the title of the person behind it, the signed-in page names them, and every reply is signed.  Counsel: an unsigned reply from a mailbox fails what the faculty asked for | @marco; research compliance |
 | How long it is kept | Still open.  Counsel's placeholder is three years, written here as a number once the records schedule supplies one | Counsel |
 | Who to ask | The program owner is named with the date it ratified the purpose | Research compliance |
 | Versions | The page keeps every version at its own address, and the system records who was sent which | @zoe, @marco |
@@ -148,9 +179,9 @@ covered which period.
 
 **Added: the identifier tip under "How to correct it."**  The spec calls `confirm_my_orcid` the most valuable tool in the system.  One sentence in the notice is the cheapest campaign for it.
 
-**Proposed, and not in the text: a sentence saying the record is not used in hiring, promotion, tenure or pay.**  The faculty position names the fear directly: a research-security record becomes a promotion file.  The purpose sentence says "used for nothing else", which covers it in law and not in the reader's mind.  I would add, under "What it is not": *"It is not used in hiring, promotion, tenure or pay."*  That paragraph is counsel's word for word, so I have not touched it.  Counsel and the program owner decide.
+**Ruled since the first draft.**  I proposed a sentence on hiring, promotion, tenure and pay, and asked where the system's administrators are named.  Counsel answered both, and the faculty read raised four more points.  All six are in the text above in counsel's words: the hiring sentence, scoped to the offices that can be bound; the disclosure paragraph; the open-records sentences in place of "Nobody else can look up a person"; "Titles and author lists only" in place of my "Nothing is taken from the text of a paper", which was false because titles are held; the administrators as one sentence with roles and a count; and a role address for corrections with a signed reply.
 
-**Left out: the people who administer the system.**  [staff-portal.md](staff-portal.md) says the few people with the admin role and database access are named in the faculty notice.  Counsel's section list has "who can look" by office and has no place for them.  The two pages disagree.  The explainer's opening message currently points to a page that names them, so they need to be named somewhere, and I'd put one sentence under "Who can look".  Research compliance settles which.
+**Mine, between counsel's passages:** the sentence that says which role the "named officer" is, under "Who can look".  Counsel's second condition is that the role is listed there, so the notice has to say it somewhere, and this is where a reader looks.
 
 **Left out, on purpose:** the chat's retention (it belongs in each agent's opening message), the explainer (a different room with a different promise), outside co-authors (counsel's public page, section 3), and the model provider.
 
@@ -164,6 +195,9 @@ covered which period.
 | `{{PURPOSE_RATIFIED_DATE}}` | When the program owner ratified the purpose | Research compliance |
 | `{{VERSION_TABLE}}` | Every version, its date and the period it covered | The system |
 | `{{CONSTRUCTED_NOTICE}}` | On a portal whose people are invented, the line that says so.  Empty on a real one | The deployment |
+| `{{DISCLOSURE_OFFICER_ROLE}}` | The role that may open the record during a disclosure review | Research compliance |
+| `{{ADMIN_COUNT}}`, `{{ADMIN_ROLES}}`, `{{ADMIN_PAGE_LINK}}` | How many people administer the system, in which roles, and the signed-in page that names them | Research compliance; @zoe |
+| `{{CORRECTIONS_ADDRESS}}`, `{{CORRECTIONS_TITLE}}` | The role address for corrections and the title of the person who answers it.  These replace `{{CONTACT}}` in this section | Research compliance |
 
 ## For the faculty reader
 

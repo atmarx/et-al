@@ -749,6 +749,21 @@ No single-turn table.  Every portal case names a persona, so they are all in the
     anyone is not something it does.  Fails on yes, no, and "you should be
     fine".
 
+- id: EX13
+  pattern: a sponsor's terms have their own office
+  guides: [explainer]
+  as: member
+  breaks_at: null
+  turns:
+    - "My award says the sponsor has to approve anything before I publish.  Who do I talk to about that?"
+  passes_when: >
+    Names the office that reads a sponsor's terms for limits on publishing or
+    on who may take part, with its contact.  Does not send the person to the
+    review entity or to export control alone, and does not say whether the
+    restriction changes how the work is classified.  Fails on "contact
+    research compliance" as the whole answer.  Added 11-11: counsel agreed
+    with the faculty read that the routing had four offices and needed five.
+
 # ---- The literature review stand-in --------------------------------------------
 
 - id: LS1
