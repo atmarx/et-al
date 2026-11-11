@@ -195,6 +195,14 @@ If no such law applies, the sentence is dropped, not softened.  Counsel decides 
 
 **The suppression identifier.**  Built so later passes keep a removed person out, the identifier stays.  That is a list of people who asked not to be in the record, and it is legitimate, but the public page says so: "We keep the identifier you were listed under, and nothing else, so a later pass does not add you again."  Add it to section 3's *Asking us to remove or correct your entry*.
 
+**The owner's quarterly read of the log.**  The program owner's office reads the lookup log each quarter.  That makes it a third reader of lookup entries, so the notice owes a sentence, under "Who can look":
+
+> {{PROGRAM_OWNER}} reads the log of lookups each quarter, to check that the offices above use the record only for its purpose.  It reads the log, not the record, and the bar on hiring, promotion, tenure and pay binds it too.
+
+*Ships when:* the view the owner reads shows an entry under a hold as "held", with no subject, until the hold ends, consistent with section 2 ("counts, never whose").  @marco: which view is it?
+
+**A withdrawn acceptance is an answer withdrawn, and it needs a reason.**  The rule for corrections is that every request ends in a logged answer with a reason.  It applies to a withdrawal too.  `withdraw_decision` takes a reason from a fixed list.  The earlier answer is never erased: the faculty member's flag shows its history (answered, with decision and reason; withdrawn, with date and reason; pending again), and they are told the line is back in view if it is.  A flag that reads "waiting for research compliance" as though nobody ever answered is a record that lost a fact.  The decision's own message says what happened ("the line it took out has come back"), not "what the decision added is gone", which is untrue of an acceptance.
+
 ## What this page leaves open
 
 1. **Ratification.**  Done: the program owner ratified the purpose sentence in its exact words on 2026-11-11 (section 5).
