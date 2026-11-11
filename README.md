@@ -4,6 +4,26 @@
 
 Who a roster of researchers publishes with, and where: a background worker that builds a co-authorship record from bibliographic sources, tools for staff to review it, and a view of their own record for faculty.  It was Researchnet, and it moved out of the aLLManac repository on 2026-11-11 with its history (extracted at almanac `071fb3a`; the almanac side keeps a pointer at `docs/et-al.md`).  It uses that platform's chat but is meant to run behind any chat that speaks MCP.
 
+## A reference for building your own tool server
+
+Et Al will be the reference architecture for anyone who builds their own MCP server to use with the platform's chat (@xram, 2026-11-11): a department or a research group, not only us.  So this README has two readers, and this section says which parts are the pattern to copy and which are this application.
+
+**The pattern.**  Seven runs of the agents against these tools, with and without instructions, arrived at it:
+
+| Rule | Where it is here | State |
+|---|---|---|
+| The person is a token from the institution's own sign-in, never a header the chat stamps, and the server checks the token's audience and never passes it on | `etal/auth.py` | **Not yet.**  The doors still take a shared token and the chat's email header.  Becoming an OAuth 2.1 resource server is the next change |
+| Every tool says whether it writes | the `@mcp.tool` declarations in `etal/desk.py` | **Not yet** |
+| Authorization, refusals and the fixed lists live in the tool, not in an agent's instructions.  Another host may not take your instructions at all | `etal/purpose.py`, `etal/review.py`, `etal/auth.py` | Built: purposes from a fixed list, a refusal kept for a day, no list offered after a refusal, no example shaped like a real handle, reasons that cite the act they rest on |
+| The server writes its own refusals, in sentences a person can read, and the model passes them on | `Refused` and `Declined` | Built |
+| Every call leaves an append-only audit row, refusals included, and the owner reads the log on a page with no model in front of it | `etal/desk.py` `audit`, `etal/oversight.py` | Built; the page is not |
+| Tests run on constructed data, never a real person | `libraries/`, `tests/` | Built: 148 pass |
+| One evaluation run has no instructions at all, to show what the tools hold alone | the evals pages under `docs/` | Done once, by hand (Piper's seventh run) |
+
+**This application** is everything else: co-authorship, identity review, the notice and the hold, the two constructed libraries.  Copy the pattern, not the application.
+
+**Not yet proven:** per-user sign-in from the platform's pinned chat to a tool server.  The chat's documentation describes it, and nobody here has run it.  Until it has run, the first row is a plan.
+
 ## The constructed libraries
 
 The code behind [docs/researchnet-spec.md](docs/researchnet-spec.md), built to the rulings in [docs/staff-portal.md](docs/staff-portal.md), against the two invented sources specified in [docs/constructed-libraries.md](docs/constructed-libraries.md).  Where those pages and this code disagree, the pages are the intent and this README says where the code stands.
