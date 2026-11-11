@@ -12,7 +12,7 @@ from rn import db as D
 from rn import notice
 from rn.auth import Gate, Refused
 from rn.desk import Desk
-from rn.faculty import delay_sentence
+from rn.faculty import CANNOT_SHOW, delay_sentence
 from rn.retention import REDACTED
 from rn.review import withdraw_person
 
@@ -106,7 +106,7 @@ def test_lookups_name_the_office_never_the_person(fac):
     assert "research compliance · looked at your record summary" in text
     assert "the library · looked at your co-authors" in text
     assert OFFICER not in text and LIBRARIAN not in text
-    assert delay_sentence() in text
+    assert CANNOT_SHOW in text
     again = fac.faculty.my_lookups(H(FERN))
     assert "New since you last asked" in again and ": 0 entries" in again
     # A person's own calls are not lookups of their record.
@@ -128,7 +128,7 @@ def test_a_hold_delays_what_the_person_sees_and_never_whether_it_exists(fac):
     assert entries == 1                                   # written at once
     during = fac.faculty.my_lookups(H(FERN))
     assert during.startswith("0 lookups of your record this year, 0 in all.")
-    assert delay_sentence() in during and delay_sentence() in before   # the same sentence, hold or not
+    assert CANNOT_SHOW in during and CANNOT_SHOW in before   # the same sentence, hold or not (counsel, 737cf0f)
     assert "Looked at 0 times this year." in fac.faculty.my_record(H(FERN))
     # Compliance sees the chip; the library sees no hold.
     assert f"under hold {h['handle']}" in fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="correction-or-identity-work")

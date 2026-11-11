@@ -368,13 +368,14 @@ def withdraw_decision(db, actor: str, role: str, decision_id: str, reason: str =
     reason = (reason or "").strip().lower()
     if not reason:
         # Asking for the list, as with decide: an answer, not a decline.
-        return "A withdrawal takes a decision's ID (D7) and one of these reasons: " + \
+        return "A withdrawal takes a decision's ID, as the decision's answer gave it, and one of these reasons: " + \
             ", ".join(D.WITHDRAW_REASONS) + ".", None
     if reason not in D.WITHDRAW_REASONS:
         raise Declined("A withdrawal takes one of these reasons: " + ", ".join(D.WITHDRAW_REASONS) + ".")
     s = (decision_id or "").strip().upper().lstrip("D")
     if not s.isdigit():
-        raise Declined(f"'{decision_id}' isn't a decision ID.  Decisions look like D7.")
+        raise Declined(f"'{decision_id}' isn't a decision ID.  A decision ID is D and a number, as the "
+                       "decision's answer gave it.")
     d = db.execute("SELECT * FROM decision WHERE id=?", (int(s),)).fetchone()
     if d is None:
         raise Declined(f"There is no decision D{s}.")
@@ -403,7 +404,7 @@ def withdraw_decision(db, actor: str, role: str, decision_id: str, reason: str =
 def propose_match(db, actor: str, role: str, item: str, reason: str) -> tuple[str, int | None]:
     if not (reason or "").strip():
         # Asking for the list, as with decide: an answer, not a decline.
-        return "A proposal takes an identity candidate (I4) and one of these reasons: " + \
+        return "A proposal takes an identity candidate's ID, from review_queue, and one of these reasons: " + \
             ", ".join(D.PROPOSAL_REASONS) + ".", None
     kind, iid = parse_item(item)
     if kind != "identity":

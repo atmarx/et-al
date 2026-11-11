@@ -66,6 +66,14 @@ ORCID = re.compile(r"^(\d{4})-(\d{4})-(\d{4})-(\d{3}[\dX])$")
 DOI = re.compile(r"^10\.\d{4,9}/[-._;()/:A-Za-z0-9]{1,200}$")
 
 
+# Counsel's sentence (737cf0f), said by the list itself so any host says it:
+# what the list cannot show.  Nobody is told whether a hold exists; telling
+# would end it.
+CANNOT_SHOW = ("This list shows the lookups that have been released to you.  A lookup can be held back for a "
+               "fixed period and then shown with its true date, and this list cannot tell you whether one is.  "
+               "A short or empty list is not an answer to whether anyone has looked.")
+
+
 def delay_sentence(institution: str = "") -> str:
     who = f"{institution}'s counsel" if institution else "the institution's counsel"
     return (f"Entries can appear later than the lookup they describe.  When {who} directs it, an entry is "
@@ -147,7 +155,7 @@ def my_lookups(db, email: str, offset: int = 0, constructed: bool = False,
         if end < len(seen):
             out.append(f"Entries {end - len(page) + 1} to {end} of {len(seen)}.  Ask again with offset {end} "
                        "for older ones.")
-    out += ["", "Each entry names the office that looked, not the person.  " + delay_sentence(institution)]
+    out += ["", "Each entry names the office that looked, not the person.  " + CANNOT_SHOW]
     return "\n".join(out + _footer(constructed)), pid
 
 
@@ -338,7 +346,7 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
     line = re.fullmatch(r"([iacp])(\d+)", want.replace(" ", ""))
     if want not in PARTS and not line:
         raise Declined(f"'{part}' isn't a part of the record.  Ask for co-authors, papers, identity, "
-                       "affiliations or flags, or for one line in full by its handle (C2), or leave it empty for the "
+                       "affiliations or flags, or for one line in full by its handle as the record shows it, or leave it empty for the "
                        "whole record.")
     # Whose record this is, on every answer: asked about a colleague, the
     # door still shows the asker's own, and the reader has to be able to tell.
@@ -434,7 +442,7 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
                    f"{office[0].upper() + office[1:]} can help.")
     out += block("A", "Institutions you've listed", "Ask for affiliations.", SHORT)
     out += block("C", "Your co-authors, by their institution",
-                 'Ask for "co-authors", or for one line in full by its handle (C2) to see every name on it.', SHORT)
+                 'Ask for "co-authors", or for one line in full by its handle to see every name on it.', SHORT)
     out += block("P", "Your papers, newest first", 'Ask for "papers".', SHORT)
     if held:
         out += ["", "Held for a check"]

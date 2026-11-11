@@ -237,8 +237,20 @@ def build_mcp(desk: Desk):
         except Refused as e:
             raise ToolError(str(e))
 
+    def purposes(pool):
+        """The purposes and what each means, in the description and the same
+        for every office (Esmerelda's tenth round): no answer lists them, so
+        an agent never offers one after a refusal.  Which an office may cite
+        is the door's to say, on the call."""
+        def add(fn):
+            fn.__doc__ = (fn.__doc__ or "").rstrip() + "\n\nThe purposes on the list, for the asker to state: " + \
+                "; ".join(f"{p} ({purpose.MEANS[p]})" for p in pool) + ".  There is no other."
+            return fn
+        return add
+
     if desk.door == "read":
         @mcp.tool
+        @purposes(purpose.PURPOSES)
         def person_summary(person: str, purpose: str = "", cites: str = "") -> str:
             """One roster member: identity status, affiliations, how many papers
             each library holds, co-author count, what is waiting on a person,
@@ -254,6 +266,7 @@ def build_mcp(desk: Desk):
             return run(desk.person_summary, person, purpose, cites)
 
         @mcp.tool
+        @purposes(purpose.PURPOSES)
         def collaborators(person: str, place: str = "", from_year: int | None = None,
                           to_year: int | None = None, offset: int = 0, coauthor: str = "",
                           purpose: str = "", cites: str = "", institution: str = "") -> str:
@@ -298,6 +311,7 @@ def build_mcp(desk: Desk):
                        offset, everyone)
 
         @mcp.tool
+        @purposes(purpose.NAMES)
         def who_published_with(laboratory: str, reason: str = "", from_year: int | None = None,
                                to_year: int | None = None, cites: str = "") -> str:
             """Research compliance only, and a question about the whole
@@ -329,14 +343,14 @@ def build_mcp(desk: Desk):
         @mcp.tool
         def decide(item: str, decision: str, reason: str) -> str:
             """Record the person's stated decision on one item.  `item` is its
-            ID (C2).  `decision` and `reason` come from the fixed lists the
+            ID, as review_queue lists it.  `decision` and `reason` come from the fixed lists the
             tool gives; call it with empty values to see them.  It writes on
             the call; withdraw_decision undoes it."""
             return run(desk.decide, item, decision, reason)
 
         @mcp.tool
         def withdraw_decision(decision: str, reason: str = "") -> str:
-            """Undo one decision by its ID (D7), with a reason from a fixed
+            """Undo one decision by its ID, as the decision's answer gave it, with a reason from a fixed
             list; call it with no reason to see the list.  The item reopens,
             what the decision did is undone, and the sources' own claims were
             never changed.  A faculty member whose correction it answered
@@ -345,14 +359,14 @@ def build_mcp(desk: Desk):
 
         @mcp.tool
         def propose_match(item: str, reason: str) -> str:
-            """Propose that an identity candidate (I4) is the roster member,
+            """Propose that an identity candidate, by its ID from review_queue, is the roster member,
             with a reason from a fixed list.  Someone in research compliance
             other than the proposer confirms or rejects it."""
             return run(desk.propose_match, item, reason)
 
         @mcp.tool
         def withdraw_proposal(item: str) -> str:
-            """Take back your own open proposal on an identity candidate (I4)."""
+            """Take back your own open proposal on an identity candidate, by its ID."""
             return run(desk.withdraw_proposal, item)
 
         @mcp.tool
@@ -387,11 +401,12 @@ def build_mcp(desk: Desk):
             """Everything the record holds about the person asking, and only
             them: identity, institutions they listed, co-authors by their
             institution, papers, what is held for a check, their flags.
-            Every line has a handle (I1, A2, C3, P4).  `part` asks for one
+            Every line has a handle: a letter for its section (I identity,
+            A affiliation, C co-author, P paper) and a number.  `part` asks for one
             section in full (co-authors, papers, identity, affiliations,
             flags), a page of 25 at a time from `offset`, or for one line in
-            full by its handle (C2: every name on it and every paper it
-            counts).  It never shows anyone else's record, and every answer
+            full by its handle, as the record shows it (every name on it and
+            every paper it counts).  It never shows anyone else's record, and every answer
             opens with whose record it is."""
             return run(desk.my_record, part, offset)
 
@@ -411,7 +426,7 @@ def build_mcp(desk: Desk):
         @mcp.tool
         def flag_error(line: str = "", reason: str = "", doi: str = "") -> str:
             """Flag a line of the asker's own record as wrong, by its handle
-            (C3) and a reason: not-me (an I line), not-my-affiliation or
+            as the record shows it, and a reason: not-me (an I line), not-my-affiliation or
             wrong-years (A), not-my-co-author (C), not-my-paper (P).  For a
             paper missing from the record, leave `line` empty, use
             something-missing, and give its `doi`.  Research compliance

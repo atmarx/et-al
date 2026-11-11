@@ -50,8 +50,9 @@ def allowed(role: str, disclosure_role: str = "compliance", names: bool = False)
     return pool
 
 
-# What each purpose means, for the notice and the training an officer reads.
-# The tool no longer lists them (Piper's seventh run); kept as the one gloss.
+# What each purpose means.  It is in each lookup tool's description, the same
+# for every office (Esmerelda's tenth round), and in no answer: a list shown
+# after a refusal reads as an offer (Piper's sixth and seventh runs).
 MEANS = {"disclosure-review": "a review of a disclosure",
          "agency-inquiry": "an inquiry from a funding or government agency; needs a hold's handle",
          "award-condition": "checking a condition of an award",
