@@ -255,6 +255,8 @@ def _flags(db, pid: int, office: str) -> list[str]:
         s = f"F{f['id']} · you flagged {f['handle'] or 'a missing paper'} ({f['reason']}) on {_d(f['at'])}"
         if f["status"] == "open":
             s += " · waiting for research compliance"
+        elif f["status"] == "withdrawn":
+            s += " · you took it back"
         else:
             d = db.execute("SELECT reason, at FROM decision WHERE item_kind='correction' AND item_id=? "
                            "AND withdrawn_at IS NULL ORDER BY id DESC LIMIT 1", (f["id"],)).fetchone()
@@ -274,9 +276,11 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
     e = _me(db, email)
     pid = e["person_id"]
     want = (part or "").strip().lower().replace("coauthors", "co-authors")
-    if want not in PARTS:
+    line = re.fullmatch(r"([iacp])(\d+)", want.replace(" ", ""))
+    if want not in PARTS and not line:
         raise Declined(f"'{part}' isn't a part of the record.  Ask for co-authors, papers, identity or "
-                       "affiliations, or leave it empty for the whole record.")
+                       "affiliations, or for one line in full by its handle (C2), or leave it empty for the "
+                       "whole record.")
     current = _person_pass(db, pid)
     works = _works(db, pid, current)
     sections = {"I": _identity(db, pid), "A": _affiliations(db, pid)}
@@ -290,6 +294,25 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
         for n, (_, ref) in enumerate(rows, 1):
             db.execute("INSERT INTO record_handle (person_id, handle, kind, ref, at) VALUES (?,?,?,?,?)",
                        (pid, f"{k}{n}", kinds[k], json.dumps(ref, sort_keys=True), D.now()))
+
+    last = db.execute("SELECT max(updated_at) FROM job WHERE person_id=? AND status='done'", (pid,)).fetchone()[0]
+    waited = db.execute("SELECT max(updated_at) FROM job WHERE person_id=? AND status='waiting-staff'",
+                        (pid,)).fetchone()[0]
+    fresh = (f"Last refreshed {_d(last)}." if last else
+             f"The last pass, on {_d(waited)}, stopped at who you are and gathered nothing else." if waited else
+             "No pass has reached your record yet.")
+    # The flag examples name lines this record has, or none.
+    ex = [f'"{k}1 isn\'t my {w}"' for k, w in (("C", "co-author"), ("P", "paper")) if sections[k]]
+    flag_line = ("- Say what's wrong with a line by its handle: " + " or ".join(ex) + "." if ex else
+                 "- Say what's wrong with a line by its handle.")
+    if line:
+        k, n = line.group(1).upper(), int(line.group(2))
+        if not 1 <= n <= len(sections[k]):
+            raise Declined(f"There's no line {k}{n} in your record; that section has {len(sections[k])}.")
+        out = [f"Your record: line {k}{n} in full.  {fresh}", ""] + _full(db, k, n, sections[k][n - 1],
+                                                                          works, link_base)
+        out += ["", flag_line.replace("a line by its handle", "this line or another by its handle")]
+        return "\n".join(out + _footer(constructed)), pid
 
     lead = {"C": "Busiest first.  The country is the institution's, never a person's."}
 
@@ -311,26 +334,22 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
         k = PARTS[want]
         titles = {"I": "Who the record thinks you are", "A": "Institutions you've listed",
                   "C": "Your co-authors, by their institution, busiest first", "P": "Your papers, newest first"}
-        out = [f"Your record: {want}."] + block(k, titles[k], f"Ask for {want} again with the offset shown.",
-                                               PAGE, max(0, int(offset or 0)))
-        out += ["", "Say what's wrong with a line by its handle, and I'll flag it for research compliance."]
+        out = [f"Your record: {want}.  {fresh}"] + block(k, titles[k], f"Ask for {want} again with the offset "
+                                                         "shown, or for one line in full by its handle.",
+                                                         PAGE, max(0, int(offset or 0)))
+        out += ["", flag_line]
         return "\n".join(out + _footer(constructed)), pid
 
     seen = [x for x in lookups(db, pid) if x["visible"] and x["at"][:4] == D.now()[:4]]
     sent = notice.latest_sent(db, pid)
     nameonly = _name_only(db, coauthors)
-    last = db.execute("SELECT max(updated_at) FROM job WHERE person_id=? AND status='done'", (pid,)).fetchone()[0]
-    waited = db.execute("SELECT max(updated_at) FROM job WHERE person_id=? AND status='waiting-staff'",
-                        (pid,)).fetchone()[0]
     short = [f"{counted} paper{'s' * (counted != 1)}."
              + (f"  {len(coauthors)} co-author entr{'y' if len(coauthors) == 1 else 'ies'} at "
                 f"{len(sections['C'])} institution{'s' * (len(sections['C']) != 1)}" if coauthors else "")
              + (f"; {nameonly} of those {'is' if nameonly == 1 else 'are'} by name only and may be fewer people."
                 if nameonly else "." if coauthors else ""),
              _status(db, e, sections["I"]),
-             (f"Last refreshed {_d(last)}." if last else
-              f"The last pass, on {_d(waited)}, stopped at who you are and gathered nothing else." if waited else
-              "No pass has reached your record yet."),
+             fresh,
              f"Looked at {len(seen)} time{'s' * (len(seen) != 1)} this year.",
              (f"{len(held)} paper{'s' * (len(held) != 1)} {'is' if len(held) == 1 else 'are'} held for a check."
               if held else ""),
@@ -347,7 +366,8 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
         out.append(f"- Your ORCID {offers['orcid']}, supplied {_d(offers['at'])}, wasn't used: {offers['note']}.  "
                    f"{office[0].upper() + office[1:]} can help.")
     out += block("A", "Institutions you've listed", "Ask for affiliations.", SHORT)
-    out += block("C", "Your co-authors, by their institution", 'Ask for "co-authors" or name one.', SHORT)
+    out += block("C", "Your co-authors, by their institution",
+                 'Ask for "co-authors", or for one line in full by its handle (C2) to see every name on it.', SHORT)
     out += block("P", "Your papers, newest first", 'Ask for "papers".', SHORT)
     if held:
         out += ["", "Held for a check"]
@@ -362,11 +382,35 @@ def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = 
     if flags:
         out += ["", "Your flags"] + flags
     out += ["", "What you can do here",
-            '- Say what\'s wrong with a line by its handle: "C3 isn\'t my co-author" or "P2 isn\'t my paper".',
+            flag_line,
+            "- Take back a flag you made by mistake, while it waits for an answer.",
             "- Supply your ORCID, if the record doesn't use it yet.",
             "- Ask who has looked at your record.",
             "", delay_sentence(institution)]
     return "\n".join(out + _footer(constructed)), pid
+
+
+def _full(db, k: str, n: int, row: tuple, works: dict, link_base: str) -> list[str]:
+    """One line of the record, with everything behind it: every name on a
+    co-author line and every paper it counts."""
+    text, ref = row
+    out = [f"- {k}{n} {text}"]
+    if k == "C":
+        names = db.execute(f"SELECT display_name FROM person WHERE id IN ({','.join('?' * len(ref['people']))}) "
+                           "ORDER BY display_name, id", tuple(ref["people"])).fetchall()
+        out += ["", f"Co-author entries on this line ({len(names)}; entries, which may be fewer people):"]
+        out += [f"- {r[0]}" for r in names]
+        out += ["", f"The papers this line counts ({len(ref['works'])}):"]
+        for wid in sorted(ref["works"], key=lambda w: (-(works[w]["year"] or 0), w)):
+            w = works[wid]
+            src = next(iter(w["records"]))
+            out.append(f"- {w['year'] or 'no year'} · {w['title'] or '(no title)'} · "
+                       f"{_link(link_base, w['doi'], src, w['records'][src])}")
+    elif k == "P" and not works[ref["work_id"]]["quarantined"]:
+        n_co = db.execute("SELECT count(DISTINCT person_id) FROM claim_authorship WHERE work_id=?",
+                          (ref["work_id"],)).fetchone()[0] - 1
+        out.append(f"- {n_co} other author entr{'y' if n_co == 1 else 'ies'} on this paper.")
+    return out
 
 
 # ---- what the person can do ------------------------------------------------------------------
@@ -419,6 +463,21 @@ def confirm_my_orcid(db, email: str, orcid: str, office: str = "research complia
             "for the profile under that ORCID, and uses the ORCID only if that profile carries your name as "
             "the roster has it.  Ask for your record after the pass to see the result; if it isn't used, the "
             "record says why."), pid
+
+
+def withdraw_flag(db, email: str, flag: str) -> tuple[str, int]:
+    e = _me(db, email)
+    pid = e["person_id"]
+    s = (flag or "").strip().upper().lstrip("F")
+    f = db.execute("SELECT * FROM correction WHERE id=? AND person_id=?", (int(s), pid)).fetchone() \
+        if s.isdigit() else None
+    if f is None:
+        raise Declined(f"You have no flag {flag}.  Your flags are listed in your record, as F1, F2 and so on.")
+    if f["status"] != "open":
+        raise Declined(f"F{f['id']} was already {f['status']}, so it can't be taken back.  To ask about the "
+                       "answer, contact research compliance.")
+    db.execute("UPDATE correction SET status='withdrawn' WHERE id=?", (f["id"],))
+    return f"F{f['id']} is taken back.  Nothing was changed by it, and research compliance won't answer it.", pid
 
 
 def flag_error(db, email: str, handle: str = "", reason: str = "", doi: str = "",

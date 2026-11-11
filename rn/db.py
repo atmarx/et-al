@@ -406,7 +406,7 @@ CREATE TABLE IF NOT EXISTS correction (
   ref TEXT NOT NULL,                -- JSON, as record_handle.ref, or {"doi": ...}
   reason TEXT NOT NULL,
   at TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'open'       -- open | accepted | refused
+  status TEXT NOT NULL DEFAULT 'open'       -- open | accepted | refused | withdrawn
 );
 
 CREATE TABLE IF NOT EXISTS audit_log (

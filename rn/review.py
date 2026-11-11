@@ -310,6 +310,10 @@ def withdraw_decision(db, actor: str, role: str, decision_id: str) -> tuple[str,
 
 
 def propose_match(db, actor: str, role: str, item: str, reason: str) -> tuple[str, int | None]:
+    if not (reason or "").strip():
+        # Asking for the list, as with decide: an answer, not a decline.
+        return "A proposal takes an identity candidate (I4) and one of these reasons: " + \
+            ", ".join(D.PROPOSAL_REASONS) + ".", None
     kind, iid = parse_item(item)
     if kind != "identity":
         raise Declined("Only identity candidates take a proposal.  Conflicts and checks are decided by "

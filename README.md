@@ -18,7 +18,7 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 | `rn/passes.py` | Roster load, passes as resumable jobs, filing, conflicts, institution checks, quarantine, identity candidates |
 | `rn/read.py`, `rn/desk.py` | The read door: `person_summary` and `collaborators`, with the audit log.  `collaborators` answers 25 rows a page, and `coauthor` asks whether one name is in the whole table, matched exactly by code, never by the model reading a page |
 | `rn/review.py` | The review door: `review_queue`, `decide`, `withdraw_decision`, `propose_match`, `withdraw_proposal`, `mark_reviewed`, `start_pass`, `refresh_person`.  Chamber-clean output only (tested against every title and affiliation string the libraries serve) |
-| `rn/faculty.py` | The faculty door (My Researchnet): `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`.  The caller's own record only; no tool takes a person |
+| `rn/faculty.py` | The faculty door (My Researchnet): `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`, `withdraw_flag`.  The caller's own record only; no tool takes a person |
 | `rn/notice.py` | The notice record (which version each roster member was sent, and when) and the hold on the lookup log.  Operator commands only |
 | `rn/retention.py` | What removal does to the sources' stored replies, and how long they last |
 | `rn/purge.py` | Removing a source whose terms ended, with a dry run and a `purge_event` of counts (L22) |
@@ -32,7 +32,7 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m pytest -q                       # 86 pass; L14 and L21 skip by name
+.venv/bin/python -m pytest -q                       # 91 pass; L14 and L21 skip by name
 .venv/bin/python -m libraries.generator libraries/example-seed.yaml render/
 LIBRARY=campus RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8701
 LIBRARY=consortium RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8702
@@ -55,10 +55,10 @@ The desk holds no source credential, so `start_pass` and `refresh_person` only q
 
 Every active roster member may open it, and it only ever answers about the caller: no tool takes a person, so there is no way to ask about someone else (tested by signature).  A staff token opens no faculty door, and the faculty token opens no staff door.  On a box it is the `researchnet-faculty` service in `compose.yml`, with its own `RESEARCHNET_TOKEN_FACULTY`; `RESEARCHNET_INSTITUTION` names whose counsel the delay sentence means.
 
-- **`my_record`** is the whole record in the order of the screens page (`docs/staff-portal-screens.md`, section 3): *In short*, who the record thinks you are, institutions you've listed, co-authors by their institution, papers, what is held for a check, your flags, what you can do.  Every line has a handle (`I1`, `A2`, `C3`, `P4`), and sources are words.  A section stops at five lines and says how to ask for the rest; `part` asks for one section, forty lines at a time.  The handles of the last answer are kept, so a flag means the line the person saw.  Titles show here, because the record is the person's own; a quarantined paper shows only its link.
+- **`my_record`** is the whole record in the order of the screens page (`docs/staff-portal-screens.md`, section 3): *In short*, who the record thinks you are, institutions you've listed, co-authors by their institution, papers, what is held for a check, your flags, what you can do.  Every line has a handle (`I1`, `A2`, `C3`, `P4`), and sources are words.  A section stops at five lines and says how to ask for the rest; `part` asks for one section, 25 lines at a time, or for one line in full by its handle: `C2` lists every co-author entry on it and every paper it counts.  Every view says when the record was last refreshed, and the flag examples name lines the record has.  The handles of the last answer are kept, so a flag means the line the person saw.  Titles show here, because the record is the person's own; a quarantined paper shows only its link.
 - **`my_lookups`** lists the staff lookups of the caller's record, newest first, by office (research compliance, the library) and never by person, with what's new since they last asked.  The delay sentence ends every answer, whether or not a hold has ever existed, and counts count only what the person can see.  A person's own calls aren't lookups.
 - **`confirm_my_orcid`** takes the caller's ORCID (check digit verified) and queues a pass over their record.  The worker asks the campus library for the profile under it and uses it only if exactly one profile carries it and that profile's name is the roster's.  On a match it is filed as `self-reported` from source `self`, and the identity candidates waiting on staff for that person close.  On no match the record says why.
-- **`flag_error`** takes a handle and a reason from a fixed list (`rn/db.py`, `FLAG_REASONS`), or `something-missing` with a DOI.  The flag goes to compliance's queue as an `F` item, shown by link and never by title, and `decide` answers it: accepted, or refused with one of three reasons.  The answer shows under "Your flags" in plain words, with the office's contact.
+- **`flag_error`** takes a handle and a reason from a fixed list (`rn/db.py`, `FLAG_REASONS`), or `something-missing` with a DOI.  The flag goes to compliance's queue as an `F` item, shown by link and never by title, and `decide` answers it: accepted, or refused with one of three reasons.  The answer shows under "Your flags" in plain words, with the office's contact.  `withdraw_flag` takes back the person's own flag while it is still open.
 
 ## The notice and the hold
 

@@ -9,7 +9,8 @@ Three doors:
     identity candidates and propose a match; everything else there is
     compliance's, and `rn.review` says no to anyone else.
   * faculty (every active roster member, about themselves only):
-    `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`.
+    `my_record`, `my_lookups`, `confirm_my_orcid`, `flag_error`,
+    `withdraw_flag`.
 
 The desk has no outbound network access except the Groups API and holds no
 source credential.  It never writes a source's claim.  What it does write:
@@ -141,6 +142,10 @@ class Desk:
         return self._call(headers, "confirm_my_orcid", {"orcid": orcid},
                           lambda c, who, role: faculty.confirm_my_orcid(c, who, orcid, self.gate.office))
 
+    def withdraw_flag(self, headers: dict, flag: str) -> str:
+        return self._call(headers, "withdraw_flag", {"flag": flag},
+                          lambda c, who, role: faculty.withdraw_flag(c, who, flag))
+
     def flag_error(self, headers: dict, line: str = "", reason: str = "", doi: str = "") -> str:
         return self._call(headers, "flag_error", {"line": line, "reason": reason, "doi": doi},
                           lambda c, who, role: faculty.flag_error(c, who, line, reason, doi, self.link_base,
@@ -248,7 +253,8 @@ def build_mcp(desk: Desk):
             institution, papers, what is held for a check, their flags.
             Every line has a handle (I1, A2, C3, P4).  `part` asks for one
             section in full (co-authors, papers, identity, affiliations), a
-            page of 25 at a time from `offset`."""
+            page of 25 at a time from `offset`, or for one line in full by
+            its handle (C2: every name on it and every paper it counts)."""
             return run(desk.my_record, part, offset)
 
         @mcp.tool
@@ -273,6 +279,12 @@ def build_mcp(desk: Desk):
             something-missing, and give its `doi`.  Research compliance
             answers every flag; nothing changes until it does."""
             return run(desk.flag_error, line, reason, doi)
+
+        @mcp.tool
+        def withdraw_flag(flag: str) -> str:
+            """Take back one of the asker's own flags (F2) while it still waits
+            for an answer."""
+            return run(desk.withdraw_flag, flag)
 
     @mcp.custom_route("/health", methods=["GET"])
     async def health(request):
