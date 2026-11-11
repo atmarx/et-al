@@ -375,13 +375,19 @@ def withdraw_decision(db, actor: str, role: str, decision_id: str) -> tuple[str,
         raise Declined(f"D{s} was already withdrawn, by {d['withdrawn_by']} at {d['withdrawn_at']}.")
     db.execute("DELETE FROM claim_identifier WHERE source='staff' AND decision_id=?", (d["id"],))
     db.execute("DELETE FROM claim_work_affiliation WHERE source='staff' AND decision_id=?", (d["id"],))
-    db.execute("DELETE FROM exclusion WHERE decision_id=?", (d["id"],))
+    restored = db.execute("DELETE FROM exclusion WHERE decision_id=?", (d["id"],)).rowcount
     db.execute(f"UPDATE {TABLE[d['item_kind']]} SET status='open' WHERE id=?", (d["item_id"],))
     if d["item_kind"] == "identity":
         db.execute("UPDATE identity_proposal SET status='open' WHERE candidate_id=? AND status<>'open'",
                    (d["item_id"],))
     db.execute("UPDATE decision SET withdrawn_at=?, withdrawn_by=? WHERE id=?", (D.now(), actor, d["id"]))
     item = f"{PREFIX[d['item_kind']]}{d['item_id']}"
+    if d["item_kind"] == "correction":
+        c = db.execute("SELECT person_id FROM correction WHERE id=?", (d["item_id"],)).fetchone()
+        what = ("the line the acceptance took out is back in the record of " if restored else
+                "nothing in the record changed, as nothing had been applied, for ") + _who(db, c["person_id"])
+        return (f"Decision D{s} withdrawn.  {item} is open again and waits for a new answer, and {what}.  "
+                "The faculty member's flags show the answer was withdrawn."), c["person_id"]
     return (f"Decision D{s} withdrawn.  {item} is open again, and what the decision added is gone; the "
             "sources' own claims were never touched."), None
 

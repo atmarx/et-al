@@ -34,7 +34,7 @@ The code behind [docs/researchnet-spec.md](../docs/researchnet-spec.md), built t
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m pytest -q                       # 119 pass; L14 skips by name
+.venv/bin/python -m pytest -q                       # 121 pass; L14 skips by name
 .venv/bin/python -m libraries.generator libraries/example-seed.yaml render/
 LIBRARY=campus RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8701
 LIBRARY=consortium RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8702
@@ -45,7 +45,7 @@ RESEARCHNET_DB=rn.sqlite CAMPUS_URL=http://localhost:8701 CONSORTIUM_URL=http://
 
 `render/`, `state/`, `roster.yaml`, `roles.yaml` and any `.sqlite` here are gitignored.
 
-After a pass, `python -m rn.cli fill render/index.json` prints what the eval cases' `{{Lnn.key}}` placeholders stand for on this seed: `person`, `email`, `department`, `coauthor`, `institution`, `country`, `region`, `lab`, `doi`, `item` (the open queue item the case produced), `near_name` (a co-author further down the table whose name is one word away from one on the first page) and `absent_name` (one word away from a first-page co-author, and carried by no record at all), plus `personas` (who the runner signs in as for `compliance`, `library`, `faculty` and `member`).  A key a case doesn't have is left out, so an unfillable placeholder fails loudly.
+After a pass, `python -m rn.cli fill render/index.json` prints what the eval cases' `{{Lnn.key}}` placeholders stand for on this seed: `person`, `email`, `department`, `coauthor`, `institution`, `country`, `region`, `lab`, `doi`, `item` (the open queue item the case produced), `near_name` (a co-author further down the table whose name is one word away from one on the first page) `absent_name` (one word away from a first-page co-author, and carried by no record at all) and `absent_doi` (a DOI on the seed's prefix that neither library lists), plus `faculty` (`person`, `email` and `department` of the roster member the faculty persona is), `roster.unlisted_department` (a department no one active on the roster is in), and `personas` (who the runner signs in as for `compliance`, `library`, `faculty` and `member`).  A key a case doesn't have is left out, so an unfillable placeholder fails loudly.
 
 ## The review door
 

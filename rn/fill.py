@@ -20,6 +20,14 @@ Keys, for every case that has them:
                  further down: a different record with a similar name (RN20)
     absent_name  a name one word away from a first-page co-author that no
                  record anywhere carries
+    absent_doi   a DOI on the seed's prefix that neither library lists
+
+And two that aren't by case:
+
+    faculty      person, email, department: the roster member the `faculty`
+                 persona signs in as
+    roster       unlisted_department: a department no one active on the
+                 roster is in
 
 A key the case doesn't have is left out, never guessed, so a placeholder
 the runner can't fill fails loudly.
@@ -46,6 +54,9 @@ def _item(db, case: dict, work_id: int | None, person_id: int | None) -> str | N
         if r:
             return f"I{r[0]}"
     return None
+
+
+UNLISTED = ("Astronomy", "Geography", "Linguistics", "Music", "Philosophy")
 
 
 def _one_word_apart(a: str, b: str) -> bool:
@@ -117,4 +128,17 @@ def fill(db, index: dict) -> dict:
             v["item"] = item
         out[case] = v
     out["personas"] = dict(index.get("personas") or {})
+    prefix = next((c["doi"].split("/")[0] for c in index["cases"].values() if c.get("doi")), None)
+    if prefix:
+        absent = f"{prefix}/constructed.absent-0001"     # the generator only numbers DOIs
+        if not db.execute("SELECT 1 FROM work WHERE doi=?", (absent.lower(),)).fetchone():
+            for case in index["cases"]:
+                out[case]["absent_doi"] = absent
+    me = next((p for p in people.values() if p.get("email") and p["email"] == out["personas"].get("faculty")), None)
+    if me:
+        out["faculty"] = {"person": me["name"], "email": me["email"], "department": me["department"]}
+    listed = {(r[0] or "").casefold() for r in db.execute("SELECT department FROM roster_entry WHERE active=1")}
+    spare = next((d for d in UNLISTED if d.casefold() not in listed), None)
+    if spare:
+        out["roster"] = {"unlisted_department": spare}
     return out

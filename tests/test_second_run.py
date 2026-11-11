@@ -242,3 +242,28 @@ def test_the_decisions_in_force_are_listed_so_any_can_be_undone(fac):
     assert "isn't a queue" in fac.review.review_queue(H(LIBRARIAN, "review"), "decided")
     fac.review.withdraw_decision(H(OFFICER, "review"), did)
     assert did not in fac.review.review_queue(H(OFFICER, "review"), "decided")
+
+
+# ---- the fourth run (piper, 11-11) -------------------------------------------------------------
+
+def test_withdrawing_an_acceptance_says_the_line_is_back_and_the_flag_says_so(fac):
+    fac.faculty.my_record(H(FERN))
+    fid = _flag(fac, "P1", "not-my-paper")
+    did = re.search(r"decision (D\d+)", _accept(fac, fid)).group(1)
+    said = fac.review.withdraw_decision(H(OFFICER, "review"), did)
+    assert "the line the acceptance took out is back in the record of Fern Example" in said
+    assert "what the decision added" not in said
+    flag = next(x for x in fac.faculty.my_record(H(FERN), "flags").splitlines() if x.startswith(f"- {fid}"))
+    assert "accepted it on" in flag and "then withdrew that answer on" in flag and "back in your record" in flag
+    assert "waiting for a new answer" in flag
+    assert "withdrew a decision on your record" in fac.faculty.my_lookups(H(FERN))
+
+
+def test_the_fill_has_an_absent_doi_the_faculty_persona_and_a_department_no_one_is_in(fac, index):
+    from rn.fill import fill
+    v = fill(fac.conn, index)
+    doi = v["L07"]["absent_doi"]
+    assert not fac.conn.execute("SELECT 1 FROM work WHERE doi=?", (doi,)).fetchone()
+    assert v["faculty"]["email"] == v["personas"]["faculty"] and v["faculty"]["person"]
+    assert "Departments on the roster" in fac.read.rollup(H(OFFICER, "read"), "region",
+                                                          department=v["roster"]["unlisted_department"])

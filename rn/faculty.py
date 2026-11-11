@@ -37,6 +37,7 @@ DID = {"person_summary": "looked at your record summary",
        "collaborators": "looked at your co-authors",
        "shared_works": "looked at the papers you share with someone",
        "decide": "recorded a decision on your record",
+       "withdraw_decision": "withdrew a decision on your record",
        "propose_match": "proposed an identity match for your record",
        "withdraw_proposal": "withdrew an identity proposal for your record",
        "mark_reviewed": "marked your record reviewed",
@@ -266,7 +267,18 @@ def _flags(db, pid: int, office: str, link_base: str = "") -> list[str]:
         s = (f"F{f['id']} · you flagged {f['handle'] + ', ' if f['handle'] else ''}{what} ({f['reason']}) "
              f"on {_d(f['at'])}")
         if f["status"] == "open":
-            s += " · waiting for research compliance"
+            # An answer that was given and then withdrawn is still an answer
+            # the person was owed word of (counsel, on the fourth run).
+            w = db.execute("SELECT decision, at, withdrawn_at FROM decision WHERE item_kind='correction' AND "
+                           "item_id=? AND withdrawn_at IS NOT NULL ORDER BY id DESC LIMIT 1", (f["id"],)).fetchone()
+            if w:
+                said = "accepted" if w["decision"] == "accept" else "refused"
+                s += (f" · research compliance {said} it on {_d(w['at'])}, then withdrew that answer on "
+                      f"{_d(w['withdrawn_at'])}"
+                      + (", and the line is back in your record" if w["decision"] == "accept" else "")
+                      + "; it is waiting for a new answer")
+            else:
+                s += " · waiting for research compliance"
         elif f["status"] == "withdrawn":
             s += " · you took it back"
         else:
