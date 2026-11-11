@@ -14,7 +14,7 @@ tethered_to:
 
 # The faculty notice for Researchnet: a draft
 
-**Status: proposed, 2026-11-11.  Second draft, after counsel's rulings on the first** ([staff-portal-counsel.md](staff-portal-counsel.md), section 5).  Counsel and a faculty reader read the first draft; neither has read this one.  What it must say is counsel's, in [staff-portal-counsel.md](staff-portal-counsel.md), section 1.  The order of its sections is fixed by [staff-portal-screens.md](staff-portal-screens.md), section 2.  The voice of everything between counsel's fixed passages is mine.
+**Status: proposed, 2026-11-11.  Second draft, after counsel's rulings on the first** ([staff-portal-counsel.md](staff-portal-counsel.md), section 5).  Counsel and a faculty reader read the first draft; neither has read this one.  A draft of the cover message was added the same day and has been read by nobody.  What it must say is counsel's, in [staff-portal-counsel.md](staff-portal-counsel.md), section 1.  The order of its sections is fixed by [staff-portal-screens.md](staff-portal-screens.md), section 2.  The voice of everything between counsel's fixed passages is mine.
 
 ## What the notice has to do
 
@@ -173,6 +173,42 @@ covered which period.
 | Who to ask | The program owner is named with the date it ratified the purpose | Research compliance |
 | Versions | The page keeps every version at its own address, and the system records who was sent which | @zoe, @marco |
 
+## The cover message
+
+The notice goes out as a link, so the message around the link is the first thing a person reads, and for some the only thing.  Counsel fixed four things about it ([staff-portal-counsel.md](staff-portal-counsel.md), section 5): it comes from the program owner's office and not from {{COMPLIANCE_OFFICE}} alone; it carries a link and no attachment; the subject names the program neutrally and never says "research security"; and the owner reads the final text before it goes.  The subject line below is counsel's.  The rest is a first draft that neither counsel nor the owner has read.
+
+```text
+Subject: A notice about the publications record
+
+{{INSTITUTION}} is starting a record of the papers its faculty have
+published with co-authors elsewhere, and of the institutions those
+co-authors listed.  It is built from {{SOURCE_1_NAME}} and
+{{SOURCE_2_NAME}}.  You are on the faculty roster, so it will include
+you.
+
+You are owed a description of that record before it is built.  The
+notice at this link says what the record is for and what it is not,
+what it will hold about you, who can look at it, how you can see who
+has looked, and how to correct it.
+
+{{NOTICE_LINK}}
+
+Nothing is asked of you now.  If you read only part of it, read the
+first two sections.  Questions go to {{COMPLIANCE_OFFICE}} at
+{{COMPLIANCE_CONTACT}}, or to this office.
+
+{{OWNER_SIGNATURE}}
+```
+
+| Sentence | True when |
+|---|---|
+| "is starting a record" and "before it is built" | The message is sent before the first pass.  The build holds that per person: it records who was sent which version, and starts no first pass for someone with no notice on record (`aa7217e`).  For a person added to the roster later it is still true of their own record |
+| "You are on the faculty roster, so it will include you" | The message goes to the roster and to nobody else |
+| "how you can see who has looked" | My Researchnet is open to that person when the message arrives.  If the faculty door opens later than the first pass, this clause waits for it |
+| "Nothing is asked of you now" | The notice asks for nothing.  It offers the identifier tip, which is optional |
+
+It says nothing about why now, about any rule or agency, or about what a co-authorship might mean.  The notice's second section does the last of those in counsel's words, and a cover message that tried to reassure would be read as the opposite.
+
 ## What I added, and what I left out
 
 **Added: one paragraph under "Where it comes from"** telling the reader they can check the sources themselves.  The faculty reader asked for the sources by name and date for exactly this reason.  It only holds where a person can reach the sources, so the table marks it conditional.
@@ -197,6 +233,7 @@ covered which period.
 | `{{CONSTRUCTED_NOTICE}}` | On a portal whose people are invented, the line that says so.  Empty on a real one | The deployment |
 | `{{DISCLOSURE_OFFICER_ROLE}}` | The role that may open the record during a disclosure review | Research compliance |
 | `{{ADMIN_COUNT}}`, `{{ADMIN_ROLES}}`, `{{ADMIN_PAGE_LINK}}` | How many people administer the system, in which roles, and the signed-in page that names them | Research compliance; @zoe |
+| `{{NOTICE_LINK}}`, `{{OWNER_SIGNATURE}}` | For the cover message: the public address of the current version, and the name and title of the person who signs for the program owner | @zoe for the address; the program owner |
 | `{{CORRECTIONS_ADDRESS}}`, `{{CORRECTIONS_TITLE}}` | The role address for corrections and the title of the person who answers it.  These replace `{{CONTACT}}` in this section | Research compliance |
 
 ## For the faculty reader
