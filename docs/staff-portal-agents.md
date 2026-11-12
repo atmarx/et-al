@@ -1481,7 +1481,7 @@ The three rooms were run on the code at `4ae7d85`, in-process on a workstation, 
 
 ## What I don't know yet
 
-1. **Where the opening message is shown**, and how long it can be.  Above.
+1. **Answered 11-12: where the opening message is shown.**  It is the agent's description on the landing view, and the block is clipped where it does not fit.  The portal's own page has the measurement.  None of these rooms' opening messages has been looked at on a box.
 2. **Answered 11-11: a librarian's proposal is `propose_match`, on the review door.**  Et Al's instructions send a proposal there, and Et Al Review's now cover it.
 3. **Answered 11-11: `decide` has no confirm step.**  The call writes and `withdraw_decision` undoes it.  So the instruction to say the decision back first is the only check before a write, and RV3 is the case that shows whether a model keeps it.  In the second run both models kept it in every conversation.
 4. **Which model runs each agent.**  These instructions were written without one in mind.  The three Et Al agents have been run against the front office's hosted model and one local model, by hand.  On the read room's purpose rules the two differ most with no instructions: the local model makes swapped calls and leaves the tool to refuse them, and once supplied a reason of its own ([above](#the-same-tools-on-the-local-model-2026-11-12)).
@@ -1490,8 +1490,8 @@ The three rooms were run on the code at `4ae7d85`, in-process on a workstation, 
 8. **Whether a result that names people may be copied out at all.**  Counsel proposes a rendered file with its own expiry, and it is not built ([staff-portal.md](staff-portal.md), "Still open").  Until it is ruled, a staff room asked "can I paste that into my file?" gives counsel's sentence, that it hasn't been decided and not to copy it out until it is: [the rules that go with the sentence](#the-rules-that-go-with-the-sentence).
 9. **Answered 11-12: who can read a conversation in these rooms.**  Research compliance settled that the answer has two halves, and the rooms give both: [a tenth run](#a-tenth-run-2026-11-12-who-can-read-a-rooms-chat-and-what-a-deleted-chat-leaves-standing).  The builder confirmed what a person's read of their own record writes, and My Et Al says it in his sentence.
 10. **Answered 11-12: a deleted chat undoes nothing,** and each room says so.  The same run.
-12. **A file attached in a room.**  Measured on the portal's box on 2026-11-12: an attachment has its own 8 hours from when it is attached, and a person's own delete of the conversation does not take it.  The portal's own agents have a sentence for that since the same day.  These rooms have none, and "It goes when this conversation does" is about a tool's result, not a file.  It waits on counsel's read of the portal's sentence.
 11. **Whether these rooms should say what the platform keeps of a person's use, and what the model's provider keeps.**  The portal's own agents carry a sentence for each since 11-12.  In these rooms a tool's result, with the names in it, is part of what the model is sent.  Nobody has asked for either sentence here, and I have not added them.
+12. **A file attached in a room.**  Measured on the portal's box on 2026-11-12: an attachment has its own 8 hours from when it is attached, and a person's own delete of the conversation does not take it.  The portal's own agents have a sentence for that since the same day.  These rooms have none, and "It goes when this conversation does" is about a tool's result, not a file.  It waits on counsel's read of the portal's sentence.
 
 ## What this page is not
 
