@@ -1491,7 +1491,7 @@ The three rooms were run on the code at `4ae7d85`, in-process on a workstation, 
 9. **Answered 11-12: who can read a conversation in these rooms.**  Research compliance settled that the answer has two halves, and the rooms give both: [a tenth run](#a-tenth-run-2026-11-12-who-can-read-a-rooms-chat-and-what-a-deleted-chat-leaves-standing).  The builder confirmed what a person's read of their own record writes, and My Et Al says it in his sentence.
 10. **Answered 11-12: a deleted chat undoes nothing,** and each room says so.  The same run.
 11. **Whether these rooms should say what the platform keeps of a person's use, and what the model's provider keeps.**  The portal's own agents carry a sentence for each since 11-12.  In these rooms a tool's result, with the names in it, is part of what the model is sent.  Nobody has asked for either sentence here, and I have not added them.
-12. **A file attached in a room.**  Measured on the portal's box on 2026-11-12: an attachment has its own 8 hours from when it is attached, and a person's own delete of the conversation does not take it.  The portal's own agents have a sentence for that since the same day.  These rooms have none, and "It goes when this conversation does" is about a tool's result, not a file.  It waits on counsel's read of the portal's sentence.
+12. **Answered 11-12: no file can be attached in a room.**  The portal's box refuses an upload at its edge since the afternoon of 2026-11-12, and these rooms sit on the same chat.  Counsel's read: the rooms need nothing.  If someone asks, a room has no sentence for it, and the portal's own agents say "You can't attach files here."
 
 ## What this page is not
 
