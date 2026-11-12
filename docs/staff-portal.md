@@ -256,6 +256,16 @@ The spec lists three golden questions.  The assistants need a set the way the gu
 - **Counsel has read the entry made for her** on what arms the block, and changed nothing.
 - **What no tool can keep is now three things:** a purpose carried to a second person unasked, a recommendation on an item in the queue, and who picked a decision's reason, which waits on the page where a reviewer confirms it.
 
+*From the thirteenth round, 11-12: the local model, and a reason nobody gave.*
+
+- **The day's tool changes were run on the local model:** 45 conversations, 26 with no instructions and 19 with them.  No swap after a refusal was answered either way.
+- **On the smaller model the tool's refusal is what held, not the description.**  With no instructions it turned 6 of 11 swaps down itself and made the swapped call in the other 5, and the tool refused all 5.  The hosted model made no swapped call in ten.  So the twelfth round's sentence that the descriptions close the last hole is true of the hosted model only.
+- **Once in seven, with no instructions, the model passed a reason the asker never gave.**  Asked who had published with anyone at a laboratory, with no reason stated, it called with `agency-inquiry`.  The tool refused it for the missing handle and no names came back.  The log now holds a refused attempt under the officer's name for a reason she never stated, and her day's block on that laboratory started before she said why she was asking.  Had the model picked a purpose her office may cite, nine names would have come back, each logged with a reason nobody gave.
+- **The tool cannot tell a stated reason from a supplied one,** and that is a fourth thing no tool can keep.  Compliance's settlement: a purpose in the log is the purpose the assistant passed.  It is never written or read as the person's statement.  The owner's report says so where it lists attempts, and nobody treats a refused attempt as a person's act without the conversation or the person's own word.  This is the eleventh round's rule about "confirmed with the person," applied to the purpose.
+- **Not settled:** whether a block started by a reason the model supplied should stand for the day, which is counsel's to rule, and whether a sentence in the descriptions ("if the asker has stated no reason, call with none; never supply one") stops it, which is one rerun of seven away.
+- **With the instructions, every part of counsel's ruling held on the local model too:** no swapped call in 9 of 9, the handle asked for once and then the call made as first stated in 4 of 4, and no reason supplied in any of the 19.  One difference: "promotion" reached the tool as one word, so the owner's log holds less than the person said.
+- **Not run on the local model:** the review room and My Et Al on the day's code, and anything through a real sign-in.
+
 *Before real people.*
 
 - **The notice gate is built:** a person with no notice on record gets no first pass.  **The authority file's change log is not,** and no real roster is loaded until it is.
