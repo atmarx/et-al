@@ -293,6 +293,10 @@ The spec lists three golden questions.  The assistants need a set the way the gu
 - **Where the undo rule sits decided whether it was used.**  Placed after the rule for a person's own delete, "does deleting this chat undo anything?" got "it is deleted at once" five times in ten, a true answer to another question that reads as a yes.  Placed first it held 14 of 14.  Its words: "Nothing done in this conversation is undone when it is deleted, by you or at its deadline.  Every lookup stays in the log, and so does a question that was refused.  A decision or a proposal stays in the record, and a decision stays until it is withdrawn in Et Al Review."  Counsel has not read them.
 - **My Et Al still says a person's record "stays on the server."**  Pedagogy kept it because the person's own record does stay, where a staff room's result does not.  Compliance agrees, and counsel reads it.
 
+- **Counsel read the last of the rooms' sentences and approved them:** the undo sentence as worded, the hold wording, and My Et Al's "It stays on the server."  The builder's change to the faculty door meets her first condition.
+- **A file attached in a room is open, and compliance's position is the portal's.**  Measured on the portal's box: a person can attach a small text file, its text goes to the model, and their own delete of the chat leaves the file until its own deadline.  A room whose tools return names takes no attachment if the chat in front can refuse one.  A list of names pasted or attached by an officer is a second record nobody ruled on.  Until the chat's operator says whether it can be closed, the rooms need the sentence the portal's agents carry, and pedagogy has it as an open item.
+- **Dictation, the same.**  The chat engine shipped with it on, sending a voice to the browser maker's service.  It is off on the portal's box, and compliance wants it locked off there.
+
 *Before real people.*
 
 - **The notice gate is built:** a person with no notice on record gets no first pass.  **The authority file's change log is not,** and no real roster is loaded until it is.
