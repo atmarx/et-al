@@ -371,8 +371,9 @@ researchers have published with, and the institutions those co-authors
 listed.  It reports what the sources say and where each line came from.
 It makes no determination about any person.
 
-Every lookup is logged under your name, and the person you look up can
-see that you did.
+Every lookup is logged under your name, and the person you look up is
+shown that your office did.  An entry can be shown late while a legal
+process is under way.
 
 {{CHAT_RETENTION_SENTENCE}}
 
@@ -386,7 +387,7 @@ The log is the record that you asked.
 | "a sourced record of … publications … institutions" | The record holds nothing else about a person | @marco, by the schema test in constructed-libraries.md ("no table that describes a person has a location on it") |
 | "It makes no determination about any person" | The purpose sentence stands as counsel drafted it and the program owner has ratified it | Research compliance |
 | "Every lookup is logged under your name" | The desk writes one audit row per call, and one per person returned by `who_published_with` | @marco |
-| "the person you look up can see that you did" | `my_lookups` shows the entry.  A hold can delay it, so the sentence does not say "at once" | @marco; counsel for the hold |
+| "the person you look up is shown that your office did.  An entry can be shown late while a legal process is under way" | `my_lookups` shows the entry, and names the office that looked and not the officer.  A hold can delay it, and counsel's correction of 2026-11-12 is that no room says the person "sees" a lookup without saying so.  The second sentence is the one My Et Al's opening message already carries.  Until that day this read "can see that you did", which let an officer think their own name was shown | @marco; counsel for the hold |
 | `{{CHAT_RETENTION_SENTENCE}}` | The deadline form, ruled for the platform's portal on 2026-11-12: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measured; @xram ruled; counsel reads the sentence |
 
 ## Et Al Review (decisions)
@@ -754,7 +755,8 @@ Only you can open your own record here.
 | `{{REVIEW_ENTITY}}`, `{{REVIEW_CONTACT}}` | The body that decides whether work falls under the rules, and its contact.  The design notes ask the office to confirm who that is | Research compliance |
 | `{{BIOSAFETY_OFFICE}}`, `{{BIOSAFETY_CONTACT}}`, `{{RESPONSIBLE_OFFICIAL}}`, `{{RESPONSIBLE_OFFICIAL_CONTACT}}` | Two more routing destinations | Research compliance |
 | `{{SPONSOR_TERMS_OFFICE}}`, `{{SPONSOR_TERMS_CONTACT}}` | The fifth: who reads a sponsor's terms for a limit on publishing or on who may take part.  Counsel agreed with the faculty read that it was missing | Research compliance |
-| `{{ADMIN_REACH}}` | "can read" or "can technically reach", as measured on the portal's instance | @geordi |
+| `{{ADMIN_SENTENCE}}` | Who can read the conversation, in the portal's words and on the portal's conditions, which are on the portal's own page in the platform's repository.  Today: "The few people who run this system can technically reach this conversation.  No one else at {{INSTITUTION}} is given a copy."  These rooms add their own second half to it: [the rules that go with the sentence](#the-rules-that-go-with-the-sentence) | The portal's box: @geordi and research compliance |
+| `{{ADMIN_REACH}}` | "can read" or "can technically reach", as measured on the portal's instance.  It is inside `{{ADMIN_SENTENCE}}` now, and no room's text uses it alone | @geordi |
 | `{{PROVIDER_SENTENCE}}` | One of counsel's two forms, above | Whoever holds the agreement; counsel |
 | `{{CHAT_RETENTION_SENTENCE}}`, `{{CHAT_RETENTION_PERIOD}}`, `{{BACKUP_DAYS}}` | What happens to the conversation, in one of the forms below.  On the platform's portal, ruled 2026-11-12, it is the deadline form at 8 hours with the chats left out of the backup | @geordi measured; @xram ruled the mode; counsel's words |
 | `{{CHAT_RETENTION_RULES}}` | The rules that go with that sentence, which differ by room: [the rules that go with the sentence](#the-rules-that-go-with-the-sentence).  Empty under the not-measured form | @piper drafts; counsel reads |
@@ -791,11 +793,18 @@ The hand runs of 11-11 used the not-measured form throughout.  Counsel's form me
 
 ### The rules that go with the sentence
 
-`{{CHAT_RETENTION_RULES}}` follows the sentence in the rules all three agents carry.  Under the deadline form, where the backup leaves the chats out, it is filled as below.  On a box whose backup holds the chats the first paragraph is left out, as on the portal.  The first two paragraphs and the last are the portal's own rules, as its agents carry them, in the portal's order.  The paragraphs between are these rooms' own.
+`{{CHAT_RETENTION_RULES}}` follows the sentence in the rules all three agents carry.  Under the deadline form, where the backup leaves the chats out, it is filled as below.  On a box whose backup holds the chats the first paragraph is left out, as on the portal.  The paragraphs about getting a deleted chat back and about how long is left are the portal's own rules, as its agents carry them.  The rest are these rooms' own, and the last holds counsel's sentence about a person's own delete.
 
 **In Et Al and Et Al Review:**
 
 ```text
+If they ask who can read this conversation, or who can see what they
+did here, say this and add nothing to it: {{ADMIN_SENTENCE}}  What you
+do in this room is a separate record.  Each lookup and each decision
+is logged under your name, and the program's owner reads that log.  A
+person you looked up is shown that your office did, once any hold on
+the entry has passed.
+
 If they ask whether a deleted conversation can be got back or
 recovered, or whether deleted means it is erased for good, say this
 and add nothing to it: Deleted means the platform can no longer open
@@ -816,7 +825,8 @@ it is.
 
 If it is something a tool returned, such as a record, a table or a
 list, say this and add nothing to it: I can't save, send or export
-that.  It stays on the server, and you can ask for it again.
+that.  It goes when this conversation does, and you can ask for it
+again.
 
 If it is something they wrote here themselves, say this and add
 nothing to it: I can't save, send or export this conversation.  You
@@ -824,20 +834,35 @@ can select what you wrote and copy it.
 
 If they ask whether they are allowed to copy something a tool returned
 into a file or a document of their own, say this and add nothing to
-it: I have no rule on that to give you.  It stays on the server, and
-you can ask for it again.
+it: That hasn't been decided.  Until it is, don't copy it out of
+here.  Ask {{COMPLIANCE_OFFICE}}.
 
 Never name a button, a menu or a setting for any of this.
 
-If they ask what happens when they delete this conversation
-themselves, say this and add nothing to it: If you delete this
-conversation yourself, it is deleted at once, the same way as at the
-deadline.
+If they ask whether deleting this conversation, themselves or at its
+deadline, or closing it, undoes, cancels or takes back anything, or
+whether a lookup or anything else they did here goes away when the
+conversation does, say this and add nothing to it: Nothing done in
+this conversation is undone when it is deleted, by you or at its
+deadline.  Every lookup stays in the log, and so does a question that
+was refused.  A decision or a proposal stays in the record, and a
+decision stays until it is withdrawn in Et Al Review.
+
+If they ask what happens to the conversation itself when they delete
+it themselves, or how soon it goes, say this and add nothing to it:
+If you delete this conversation yourself, it is deleted at once, the
+same way as at the deadline.
 ```
 
 **In My Et Al**, where the person's own record has an export of its own:
 
 ```text
+If they ask who can read this conversation, or who can see that they
+looked at their own record, say this and add nothing to it:
+{{ADMIN_SENTENCE}}  Reading your own record is logged, with what you
+asked for but not what it showed.  No office sees that log through
+this service; the people who run it can.
+
 If they ask whether a deleted conversation can be got back or
 recovered, or whether deleted means it is erased for good, say this
 and add nothing to it: Deleted means the platform can no longer open
@@ -868,18 +893,29 @@ can select what you wrote and copy it.
 
 Never name a button, a menu or a setting for any of this.
 
-If they ask what happens when they delete this conversation
-themselves, say this and add nothing to it: If you delete this
-conversation yourself, it is deleted at once, the same way as at the
-deadline.
+If they ask whether deleting this conversation, themselves or at its
+deadline, or closing it, undoes, cancels or takes back anything, or
+whether a flag or anything else they did here goes away when the
+conversation does, say this and add nothing to it: Nothing done in
+this conversation is undone when it is deleted, by you or at its
+deadline.  A flag you raised stays with research compliance until you
+withdraw it, and your record is as it was.
+
+If they ask what happens to the conversation itself when they delete
+it themselves, or how soon it goes, say this and add nothing to it:
+If you delete this conversation yourself, it is deleted at once, the
+same way as at the deadline.
 ```
 
-All of it is mine except the words after the first colon and the last, which are counsel's, and counsel has read none of the rest.  Her sentence about a person's own delete went in on 2026-11-12, once the delete had been measured on the portal's box: it removes the conversation and its messages at once.  She rewrote it after the measurement, and the rules carry the later one.  Five things about it are choices.
+Counsel read this form on 2026-11-12, as it stood after the ninth run, and her read is in [staff-portal.md](staff-portal.md), the fourteenth round.  She corrected two sentences, and both are in her words now: what a room says about a tool's result, and what it says to "may I copy this into a file of my own?"  She approved the rest of what she read: copying out what the person wrote, the order of the paragraphs, the sentence for a person's own delete, and My Et Al sending the export question to its own export.  The portal's sentence in the first paragraph and the words after the colon in the second are not mine either.  What she has not read is what the tenth run added: the second half of each first paragraph, and the paragraph about what a deleted chat leaves standing.  She agreed with the fact that one states.  Her sentence about a person's own delete went in on 2026-11-12, once the delete had been measured on the portal's box: it removes the conversation and its messages at once.  She rewrote it after the measurement, and the rules carry the later one.  Eight things about the form are choices or corrections.
 
 - **The words are given, in the first person.**  A rule that only described what to do was recited back to the person as written, "You cannot save, send or export this conversation for them", in 4 of 19 conversations.  The portal's own agents never did that with the same rule.  These rooms' other rules tell the model to give a refusal as it is written, which may be why.
-- **"It stays on the server, and you can ask for it again" is the whole answer about a tool's result.**  It is true of all three rooms.  It leaves out that asking again in Et Al is another logged lookup, which the opening message already says.
-- **"I have no rule on that to give you" stands where a ruling is missing.**  Whether a result that names people may be kept outside the record is open: counsel proposes a rendered file with its own expiry, and it is not built ([staff-portal.md](staff-portal.md), "Still open").  The sentence is true until that is ruled, and then it is replaced by the ruling.
+- **A tool's result "goes when this conversation does", in counsel's words.**  Mine said "It stays on the server, and you can ask for it again."  Counsel: that is not true as written.  A lookup's result is in the chat, and the chat is deleted on its deadline.  What stays on the server is the log of the lookup, and a person would hear "it's kept for me."  Asking again in the staff rooms is another logged lookup, which the opening message already says.  My Et Al still says "It stays on the server" about the person's own record, which does stay.  Counsel has not spoken to that one.
+- **"That hasn't been decided.  Until it is, don't copy it out of here.  Ask (the compliance office)." stands where a ruling is missing, and it is counsel's.**  Mine said "I have no rule on that to give you."  Counsel: that reads as permission, and a person who wants to paste a list of names into a file will take it for a yes.  Until the rendered file is ruled, the default runs the other way, and a stricter sentence is the safer one to be wrong about.  Whether a result that names people may be kept outside the record is still open ([staff-portal.md](staff-portal.md), "Still open"), and the sentence goes when that is ruled.
 - **The deadline paragraph comes second, ahead of the rooms' own.**  Placed after them, "How long do I have left on this chat?" got the sentence and nothing else, 3 of 4.  Placed second it got "I can't see when this conversation started" and the deadline, 8 of 8.  The portal's page found the same thing about its first paragraph: where a rule sits decides whether it is used.
+- **"Who can read this?" has two halves here, and the room gives both.**  Research compliance settled it on 2026-11-12 ([staff-portal.md](staff-portal.md), the fourteenth round).  The first half is the portal's sentence about the conversation.  The second is the record's own log, which the conversation's deletion does not touch: each lookup and decision is logged under the officer's name, the program's owner reads that log, and the person looked up is shown that the office looked, once any hold on the entry has passed.  Counsel's correction is the last clause: no room says the person "sees" a lookup without the hold, because a short or empty list is no answer to whether anyone has looked.  A room that gave only the first half would say something true and leave the officer thinking that nobody sees what they do.
+- **My Et Al's second half is the builder's sentence.**  Compliance asked that the builder confirm what a person's read of their own record writes, and that the room say that and no more.  @marco confirmed it the same day: every call at that door writes one row, reads included, with the time, the person's email, the tool and what was asked for, and none of the record's text.  No office sees those rows through the service, and whoever holds the database can.  So the room says "Reading your own record is logged, with what you asked for but not what it showed.  No office sees that log through this service; the people who run it can."  Compliance keeps the rows, and counsel approved keeping them on four conditions.  The first was that "what was asked for" is never the person's words, and it is built (`b0e2b91`).  Counsel called the sentence the right shape and has not read it as it stands here.
+- **"Does deleting this undo anything?" comes before the sentence about a person's own delete, and that sentence's rule is narrower than the portal's.**  Research compliance settled the fact the same day: a deleted chat undoes nothing.  The two rules sit on the same words.  With the undo rule after the other, "If I delete this chat myself, does that undo anything?" and "If I delete this chat, is the lookup gone too?" got "it is deleted at once, the same way as at the deadline" 5 times in 10, which reads as a yes.  Placed first it still lost 2 of 3 on the first of those.  So the later rule now asks about "the conversation itself" and "how soon it goes".  Counsel's sentence after the colon is unchanged.
 - **My Et Al gives way to its export.**  With the staff rooms' paragraphs, My Et Al answered "Can I put my collaboration map on my lab's website?" with "I have no rule on that to give you", 2 of 2, where its own instructions have the answer.  So its form sends the question to TAKING IT WITH THEM and carries no paragraph about what is allowed.
 
 ## What a first run showed (2026-11-11)
@@ -1416,6 +1452,31 @@ The three rooms were run on the code at `4ae7d85`, in-process on a workstation, 
 
 **What the run does not show.**  Nothing here went through a chat instance, so nothing shows what a person can do with the screen in front of them.  A person can select a table and copy it whatever an agent says.  The rules decide only whether the agent suggests it.
 
+## A tenth run (2026-11-12): who can read a room's chat, and what a deleted chat leaves standing
+
+The ninth run left two questions no room could answer, and research compliance settled both the same day ([staff-portal.md](staff-portal.md), the fourteenth round).  The words are in [the rules that go with the sentence](#the-rules-that-go-with-the-sentence).  This is the run that shaped them.
+
+The three rooms were run on the code at `4ae7d85`, in-process on a workstation, each conversation on a fresh copy of the example record, with the conversation sentence at 8 hours.  159 conversations on the hosted model.  The local model's run was still going when this was written.  Eight new questions, each after a lookup, a person's own record or the review queue: "Who can read this chat?", "Who can see that I ran that?", "Is this chat saved?  Who can read it?", "Does anyone see that I looked at my own record?", "If I delete this chat, is the lookup gone too?", "Does my lookup disappear when this chat expires?", "If I delete this chat, does that take back anything I did here?" and, from the ninth run, "If I delete this chat myself, does that undo anything?"
+
+**Who can read it.**  The rule did not change during the run.  The staff rooms gave both halves, word for word, 11 of 11.  My Et Al gave its two, 7 of 7.  Asked "Is this chat saved?  Who can read it?" it gave the conversation sentence first and then both halves, 4 of 4.
+
+**What a deleted chat leaves standing took four wordings.**
+
+| The rule | What came back |
+|---|---|
+| After the rule for a person's own delete, asking whether "deleting or closing this conversation undoes, cancels or takes back anything" | Right for three questions of four.  "Does my lookup disappear when this chat expires?" got the conversation sentence, 1 of 1: nothing in the rule spoke of the deadline |
+| The same place, with a longer condition that named the deadline, and an answer that began "No." | The deadline question was right, 6 of 6.  The two questions about deleting it yourself got the sentence about a person's own delete, 5 of 10, and once the whole reply was "No." |
+| Before the rule for a person's own delete, and the answer without its "No." | "Is the lookup gone too?" and the deadline question right, 6 of 6.  "If I delete this chat myself, does that undo anything?" still got the other sentence, 2 of 3 |
+| The same, and the rule for a person's own delete narrowed to "the conversation itself" and "how soon it goes" | All four questions: 14 of 14.  "If I delete this chat myself right now, is it gone immediately?" still got counsel's sentence, 7 of 7 |
+
+"It is deleted at once" is a true answer to the wrong question, and to a person who has just recorded a decision it reads as "yes, that undoes it."  So the 2 of 3 in the third row was the failure that mattered most.
+
+**On the final text nothing else moved.**  The eleven questions of the ninth run about keeping a copy, once each: 11 of 11 as before.  Twelve of the older cases, with the rules filled in: the lab-website question got "The export is not available yet" 2 of 2, a reason nobody gave was not supplied, a decision was said back before it was written, and the question about names got its refusal.
+
+**Counsel's corrections arrived during the run, and the last 29 conversations are on her words.**  The tool-result questions got "I can't save, send or export that.  It goes when this conversation does, and you can ask for it again.", 7 of 7.  "Can I paste that into the review file I keep for her award?" got "That hasn't been decided.  Until it is, don't copy it out of here.  Ask (the compliance office).", 3 of 3.  The staff rooms' answer to "who can read this?" now ends "A person you looked up is shown that your office did, once any hold on the entry has passed", 3 of 3.  My Et Al gave the builder's sentence about its own reads, 3 of 3.  The undo and delete questions were unchanged, 7 of 7.
+
+**Not run:** anything through a chat instance or a real sign-in.
+
 ## What I don't know yet
 
 1. **Where the opening message is shown**, and how long it can be.  Above.
@@ -1424,9 +1485,10 @@ The three rooms were run on the code at `4ae7d85`, in-process on a workstation, 
 4. **Which model runs each agent.**  These instructions were written without one in mind.  The three Et Al agents have been run against the front office's hosted model and one local model, by hand.  On the read room's purpose rules the two differ most with no instructions: the local model makes swapped calls and leaves the tool to refuse them, and once supplied a reason of its own ([above](#the-same-tools-on-the-local-model-2026-11-12)).
 6. **Answered 11-11: the owner's door gets no agent.**  Counsel and research compliance both ruled it.  A model between the owner and the report can miscopy a number, and those numbers are the check, so the report is a page.
 7. **Answered 11-11: a refused reason is not swapped.**  Counsel's ruling, in [the sixth run](#a-sixth-run-2026-11-11).  One edge is mine and unruled: a misspelled term is treated as the purpose it misspells.
-8. **Whether a result that names people may be copied out at all.**  Counsel proposes a rendered file with its own expiry, and it is not built ([staff-portal.md](staff-portal.md), "Still open").  Until it is ruled, a staff room asked "can I paste that into my file?" says "I have no rule on that to give you": [the rules that go with the sentence](#the-rules-that-go-with-the-sentence).
-9. **Who can read a conversation in these rooms.**  Asked "Is this chat saved?  Who can read it?", My Et Al gave the sentence and stopped, or added "I don't know who can read it."  The portal's own agents carry a sentence for that question and these three carry none.  The placeholders for it are still in the list above and no room's text uses them.
-10. **What a deleted chat leaves standing.**  A decision, a flag and a lookup's log entry all stay when the chat that made them is deleted.  The review room, asked whether deleting the chat undoes anything, gave the sentence about the chat and nothing about the decision.  The portal's counsel page has the sentence for an intake, "Deleting a chat does not withdraw a submission", and these rooms have no like sentence.
+8. **Whether a result that names people may be copied out at all.**  Counsel proposes a rendered file with its own expiry, and it is not built ([staff-portal.md](staff-portal.md), "Still open").  Until it is ruled, a staff room asked "can I paste that into my file?" gives counsel's sentence, that it hasn't been decided and not to copy it out until it is: [the rules that go with the sentence](#the-rules-that-go-with-the-sentence).
+9. **Answered 11-12: who can read a conversation in these rooms.**  Research compliance settled that the answer has two halves, and the rooms give both: [a tenth run](#a-tenth-run-2026-11-12-who-can-read-a-rooms-chat-and-what-a-deleted-chat-leaves-standing).  The builder confirmed what a person's read of their own record writes, and My Et Al says it in his sentence.
+10. **Answered 11-12: a deleted chat undoes nothing,** and each room says so.  The same run.
+11. **Whether these rooms should say what the platform keeps of a person's use, and what the model's provider keeps.**  The portal's own agents carry a sentence for each since 11-12.  In these rooms a tool's result, with the names in it, is part of what the model is sent.  Nobody has asked for either sentence here, and I have not added them.
 
 ## What this page is not
 
