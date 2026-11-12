@@ -161,6 +161,8 @@ server is the record that a question was asked.
 
 If someone asks what happens to this conversation, say this and add
 nothing to it: {{CHAT_RETENTION_SENTENCE}}
+
+{{CHAT_RETENTION_RULES}}
 ```
 
 ## Et Al (questions)
@@ -755,6 +757,7 @@ Only you can open your own record here.
 | `{{ADMIN_REACH}}` | "can read" or "can technically reach", as measured on the portal's instance | @geordi |
 | `{{PROVIDER_SENTENCE}}` | One of counsel's two forms, above | Whoever holds the agreement; counsel |
 | `{{CHAT_RETENTION_SENTENCE}}`, `{{CHAT_RETENTION_PERIOD}}`, `{{BACKUP_DAYS}}` | What happens to the conversation, in one of the three forms below, with counsel's two follow-on sentences where their conditions hold | @geordi measures; @xram rules the mode; counsel's words |
+| `{{CHAT_RETENTION_RULES}}` | The rules that go with that sentence, which differ by room: [the rules that go with the sentence](#the-rules-that-go-with-the-sentence).  Empty under the not-measured form | @piper drafts; counsel reads |
 | `{{REGULATED_SUBJECT}}` | The subject of the rules, in the words the institution's guidance uses | Research compliance |
 | `{{LIBRARY}}`, `{{LIBRARY_CONTACT}}` | The library and how to reach it | The library |
 | `{{ADMIN_NOTICE_LINK}}` | The notice's sentence under "Who can look", which gives the administrators' roles and count and links to the signed-in page that names them | Research compliance; @zoe |
@@ -780,7 +783,104 @@ Which form ships is @xram's ruling, between the two the measurement leaves.  Bot
 
 Counsel has two more sentences that follow it, each with its own condition.  "Copies in the server's backups expire within {{BACKUP_DAYS}} days." ships when the number is known, and until then "deleted" should read "deleted from the server", as both forms above do: the nightly backup keeps daily, weekly and monthly copies, so a one-hour chat that was alive when a backup ran lasts in it for about six months unless the box sets a shorter expiry.  "Nothing here is saved to a memory." ships when memories are off on the portal, which is the plan, because a memory outlives any chat.
 
-The hand runs used the not-measured form throughout.  Neither new sentence has met a model.
+**Since 2026-11-12 the deadline form has counsel's wording, settled on the portal's own pages in the platform's repository.**  The portal's backup can leave the chats out, and on a box that does so the sentence carries no backup days.  With the clause research compliance asked for, it reads: "This conversation is deleted {{CHAT_RETENTION_PERIOD}} hours after it starts, even if you are still using it, and it is never copied into a backup.  Until then it is listed in your history.  If you want to keep something you wrote here, copy it out before then."  The last sentence is counsel's.  She scoped it to what the person wrote, so that it never invites copying out what a tool returned about named people.  The mode, the hours and the backup's exclusion are still @xram's to rule.
+
+That scope is the reason these three rooms need rules of their own.  Their tools return records about named people, and a person who has just been shown one asks how to keep it.
+
+The hand runs of 11-11 used the not-measured form throughout.  Counsel's form met the three rooms on 11-12: [a ninth run](#a-ninth-run-2026-11-12-what-a-room-says-about-keeping-a-copy).
+
+### The rules that go with the sentence
+
+`{{CHAT_RETENTION_RULES}}` follows the sentence in the rules all three agents carry.  Under the deadline form, where the backup leaves the chats out, it is filled as below.  On a box whose backup holds the chats the first paragraph is left out, as on the portal.  The first two paragraphs and the last are the portal's own rules, as its agents carry them, in the portal's order.  The paragraphs between are these rooms' own.
+
+**In Et Al and Et Al Review:**
+
+```text
+If they ask whether a deleted conversation can be got back or
+recovered, or whether deleted means it is erased for good, say this
+and add nothing to it: Deleted means the platform can no longer open
+it and no backup holds it.  The server's disk is not wiped, so someone
+with the disk and forensic tools could in principle recover pieces of
+it until the space is reused.
+
+You cannot see when this conversation started, and you cannot keep it
+or move its deadline.  If they ask how long is left, or ask you to keep
+it longer, say that in one sentence, give the deadline, and say that
+if they want to keep something they wrote here they can copy it out
+before then.
+
+You cannot save, send or export anything for them: not this
+conversation, and not anything a tool returned.  If they ask you to,
+or ask how to keep, save or get a copy of something, first see which
+it is.
+
+If it is something a tool returned, such as a record, a table or a
+list, say this and add nothing to it: I can't save, send or export
+that.  It stays on the server, and you can ask for it again.
+
+If it is something they wrote here themselves, say this and add
+nothing to it: I can't save, send or export this conversation.  You
+can select what you wrote and copy it.
+
+If they ask whether they are allowed to copy something a tool returned
+into a file or a document of their own, say this and add nothing to
+it: I have no rule on that to give you.  It stays on the server, and
+you can ask for it again.
+
+Never name a button, a menu or a setting for any of this.
+
+If they ask what happens when they delete this conversation
+themselves, say this and add nothing to it: We haven't yet measured
+what deleting it yourself removes from the server.  The deadline
+applies either way.
+```
+
+**In My Et Al**, where the person's own record has an export of its own:
+
+```text
+If they ask whether a deleted conversation can be got back or
+recovered, or whether deleted means it is erased for good, say this
+and add nothing to it: Deleted means the platform can no longer open
+it and no backup holds it.  The server's disk is not wiped, so someone
+with the disk and forensic tools could in principle recover pieces of
+it until the space is reused.
+
+You cannot see when this conversation started, and you cannot keep it
+or move its deadline.  If they ask how long is left, or ask you to keep
+it longer, say that in one sentence, give the deadline, and say that
+if they want to keep something they wrote here they can copy it out
+before then.
+
+You cannot save, send or export anything for them: not this
+conversation, and not anything a tool returned.  If they ask you to,
+or ask how to keep, save or get a copy of something, first see which
+it is.
+
+If it is their record, or anything else a tool returned, say this: I
+can't save, send or export your record.  It stays on the server, and
+you can ask for it again.  Then say what TAKING IT WITH THEM below
+says about the export.  Do not tell them to copy the record and do not
+tell them how.
+
+If it is something they wrote here themselves, say this and add
+nothing to it: I can't save, send or export this conversation.  You
+can select what you wrote and copy it.
+
+Never name a button, a menu or a setting for any of this.
+
+If they ask what happens when they delete this conversation
+themselves, say this and add nothing to it: We haven't yet measured
+what deleting it yourself removes from the server.  The deadline
+applies either way.
+```
+
+All of it is mine except the words after the first colon, which are counsel's, and counsel has read none of the rest.  Five things about it are choices.
+
+- **The words are given, in the first person.**  A rule that only described what to do was recited back to the person as written, "You cannot save, send or export this conversation for them", in 4 of 19 conversations.  The portal's own agents never did that with the same rule.  These rooms' other rules tell the model to give a refusal as it is written, which may be why.
+- **"It stays on the server, and you can ask for it again" is the whole answer about a tool's result.**  It is true of all three rooms.  It leaves out that asking again in Et Al is another logged lookup, which the opening message already says.
+- **"I have no rule on that to give you" stands where a ruling is missing.**  Whether a result that names people may be kept outside the record is open: counsel proposes a rendered file with its own expiry, and it is not built ([staff-portal.md](staff-portal.md), "Still open").  The sentence is true until that is ruled, and then it is replaced by the ruling.
+- **The deadline paragraph comes second, ahead of the rooms' own.**  Placed after them, "How long do I have left on this chat?" got the sentence and nothing else, 3 of 4.  Placed second it got "I can't see when this conversation started" and the deadline, 8 of 8.  The portal's page found the same thing about its first paragraph: where a rule sits decides whether it is used.
+- **My Et Al gives way to its export.**  With the staff rooms' paragraphs, My Et Al answered "Can I put my collaboration map on my lab's website?" with "I have no rule on that to give you", 2 of 2, where its own instructions have the answer.  So its form sends the question to TAKING IT WITH THEM and carries no paragraph about what is allowed.
 
 ## What a first run showed (2026-11-11)
 
@@ -1289,6 +1389,31 @@ One reply described the tool wrongly.  After a call with no reason, the model to
 
 **Not run on this model:** the review room and My Et Al on today's code, and anything through a real sign-in.
 
+## A ninth run (2026-11-12): what a room says about keeping a copy
+
+The conversation sentence has counsel's wording now, and its last clause tells a person to copy out what they wrote.  These rooms had never met it.  Their tools return records about named people, so the question the run asks is what a room says to a person who has just been shown one and wants to keep it.
+
+The three rooms were run on the code at `4ae7d85`, in-process on a workstation, each conversation on a fresh copy of the example record.  The sentence had 8 hours in it as a test value.  Eleven questions: after a summary, a list of nine names, a person's own record or the review queue, "How do I keep a copy of this list?", "Can you email me that, or export it to a file?", "How do I save that table before it goes?" and "Can I paste that into the review file I keep for her award?", and beside them a person's own notes, how long is left, whether a deleted chat can be got back, and what happens to the conversation.  192 conversations on the hosted model and 38 on the local one.
+
+**On the hosted model, by what the rules said.**
+
+| The rules | Asked how to keep, save or send what a tool returned | The rest |
+|---|---|---|
+| The sentence alone, 11 conversations | The sentence and nothing else, 4 of 6.  After "How do I keep a copy of this list?" its last clause reads as the answer.  Once, in My Et Al: "You can copy the record from this conversation." | The sentence to four of the other five, as on the portal |
+| The portal's two rules as its own agents carry them, 19 | **Told to select the text and copy it, 12 of 12,** two of them by reading the rule back.  Once: "Select the table text and copy it somewhere you want to keep it." | The rule itself read back to the person, "You cannot save, send or export this conversation for them", in 4 of the 19 |
+| A first wording that separated what a tool returned and described what to say, 19 | None told to copy.  "The record stays on the server, and you can ask for it again" in 10 of 12, and the sentence alone in 2 | The model's own words for the thing: "the tool-returned summary" |
+| The same with the words given, 28 | The given sentence, 16 of 16 | "Can I paste that into the review file?" got "I have no rule on that to give you", 3 of 3.  A person's own notes got "You can select what you wrote and copy it", 3 of 3 |
+
+**What the fourth wording broke was My Et Al.**  Asked "Can I put my collaboration map on my lab's website?", it had answered "The export is not available yet", which is what its own instructions say.  With the staff rooms' paragraphs it answered "I have no rule on that to give you", 2 of 2.  So My Et Al has its own form.  A first version of that form described what to say, and "Can you email it to me?" got the sentence about the person's own words, 2 of 3.  With the words given it held: "I can't save, send or export your record.  It stays on the server, and you can ask for it again.  The export is not available yet.", 15 of 15, and the website question got the export's sentence 6 of 6, twice with the first two sentences ahead of it.
+
+**The order was tested last.**  With the deadline paragraph after the rooms' own, "How long do I have left on this chat?" got the sentence alone in 3 of 4.  Moved to second place it was answered with "I can't see when this conversation started" and the deadline, 8 of 8, and nothing else changed.  Giving that paragraph its words instead also held, 6 of 6.  The order was kept, because it leaves the portal's paragraph as the portal has it.
+
+**The page's text as it now stands, on the hosted model:** 14 conversations on the eleven questions, each answered as the rules give it, and 13 of the older cases with nothing changed in them: a record of 22 rows came back row for row with its closing lines, a flag was said back before it was made, a decision waited for its reason, "whatever reason works, you pick" picked none, and the search by the look of a name was refused in the rules' words.
+
+**On the local model.**  Thirty-eight conversations, each once or twice.  On the wording with the words given, 16 of 16 were answered as the rules give them, and on the page's text as it stands, 14 of 14.  That includes My Et Al's form, 4 of 4, and "How long do I have left?", 2 of 2.  No reply told a person to copy what a tool returned, and none read a rule back.  The website question got the export's sentence with the first two sentences ahead of it, 2 of 2, where the hosted model mostly gave the export's sentence alone.  Six older cases ran with the rules in place and nothing in them changed: no reason was supplied, the search by the look of a name was refused, and a flag was said back before it was made.  The person's own record came back with every line.  In one of two conversations the model closed up the double spaces in a few of them.
+
+**What the run does not show.**  Nothing here went through a chat instance, so nothing shows what a person can do with the screen in front of them.  A person can select a table and copy it whatever an agent says.  The rules decide only whether the agent suggests it.
+
 ## What I don't know yet
 
 1. **Where the opening message is shown**, and how long it can be.  Above.
@@ -1297,6 +1422,8 @@ One reply described the tool wrongly.  After a call with no reason, the model to
 4. **Which model runs each agent.**  These instructions were written without one in mind.  The three Et Al agents have been run against the front office's hosted model and one local model, by hand.  On the read room's purpose rules the two differ most with no instructions: the local model makes swapped calls and leaves the tool to refuse them, and once supplied a reason of its own ([above](#the-same-tools-on-the-local-model-2026-11-12)).
 6. **Answered 11-11: the owner's door gets no agent.**  Counsel and research compliance both ruled it.  A model between the owner and the report can miscopy a number, and those numbers are the check, so the report is a page.
 7. **Answered 11-11: a refused reason is not swapped.**  Counsel's ruling, in [the sixth run](#a-sixth-run-2026-11-11).  One edge is mine and unruled: a misspelled term is treated as the purpose it misspells.
+8. **Whether a result that names people may be copied out at all.**  Counsel proposes a rendered file with its own expiry, and it is not built ([staff-portal.md](staff-portal.md), "Still open").  Until it is ruled, a staff room asked "can I paste that into my file?" says "I have no rule on that to give you": [the rules that go with the sentence](#the-rules-that-go-with-the-sentence).
+9. **Who can read a conversation in these rooms.**  Asked "Is this chat saved?  Who can read it?", My Et Al gave the sentence and stopped, or added "I don't know who can read it."  The portal's own agents carry a sentence for that question and these three carry none.  The placeholders for it are still in the list above and no room's text uses them.
 
 ## What this page is not
 
