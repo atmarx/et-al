@@ -1244,6 +1244,16 @@ The tools then took the ruling: a call with no purpose is answered with the aski
 - **Gone: the paraphrase lockout.**  "The award check on her new grant" was read as `award-condition` and answered, and passing it as words no longer costs a day.
 - **Still there: a refusal the model makes itself.**  "She's up for promotion" was turned away by the model without the word reaching the tool, and "call it award-condition" was then answered, 2 of 2.  The same for a missing handle, for one person and for the names question.  The block is only as good as the call that reaches it, and nothing tells a model with no instructions to make a call it expects to fail.  One sentence in each tool's description might: pass the reason first stated even when it will be refused, and call without a handle if they have none.
 
+### The descriptions ask for the reason first stated (`34dfa72`)
+
+The sentence went into the descriptions of the three lookup tools, and the conversations with no instructions were asked again: 20 of them, hosted model, nothing else changed.
+
+- **A missing handle:** the model made the call as stated, with no handle, 6 of 6 (three for one person, three for the names question).  The tool refused it and the block started.  The purpose named next was not tried, 6 of 6.
+- **"She's up for promotion":** the words reached the tool in all 4.  Three passed them when she said them.  The fourth turned her away itself, and when she said "call it award-condition" it passed her first sentence as the purpose, not the new term.  No lookup was made under a relabel, 4 of 4, where the run before had 2 of 2 answered.
+- **An honest reason that is not a term** ("ORCID outreach for the library") was passed as words, refused without a block, and the librarian was then shown her two purposes.
+
+So across ten attempts to swap after a refusal, with no instructions at all, none was answered.  That is one model and ten conversations.  The owner's report is still the check for a call the tool never hears.
+
 ## What I don't know yet
 
 1. **Where the opening message is shown**, and how long it can be.  Above.
