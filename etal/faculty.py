@@ -337,6 +337,51 @@ def _flags(db, pid: int, office: str, link_base: str = "") -> list[str]:
 PARTS = {"": None, "co-authors": "C", "papers": "P", "identity": "I", "affiliations": "A", "flags": "F"}
 
 
+NOT_A_FORM = "(not one of its forms)"
+
+
+def logged_args(args: dict) -> dict:
+    """The faculty door's arguments as its audit row keeps them.
+
+    Counsel kept the log of a person's own reads on one condition among four
+    (2026-11-12): what was asked for is a fixed field, a tool's section, a
+    handle, a fixed-list reason or an identifier, and never the person's
+    words.  The door logs a call before it knows whether it will be answered,
+    and a refused `part` used to be stored as typed, so a row could quote
+    what someone wrote.  Now each value is kept in its normal form if it has
+    one, and as NOT_A_FORM if it doesn't.  An ORCID and a DOI are kept: they
+    are identifiers the person supplied, and the office answers by them.
+    """
+    return {k: _fixed(k, v) for k, v in args.items()}
+
+
+def _fixed(key: str, v):
+    if key == "offset":
+        return v if isinstance(v, int) and not isinstance(v, bool) else NOT_A_FORM
+    s = str(v if v is not None else "").strip()
+    if not s:
+        return ""
+    if key == "part":
+        w = s.lower().replace("coauthors", "co-authors")
+        m = re.fullmatch(r"([iacp])(\d+)", w.replace(" ", ""))
+        return w if w in PARTS else f"{m.group(1).upper()}{int(m.group(2))}" if m else NOT_A_FORM
+    if key == "line":
+        m = re.fullmatch(r"([IACP])(\d+)", s.upper())
+        return f"{m.group(1)}{int(m.group(2))}" if m else NOT_A_FORM
+    if key == "reason":
+        w = s.lower()
+        return w if any(w in r for r in D.FLAG_REASONS.values()) else NOT_A_FORM
+    if key == "doi":
+        d = s.removeprefix("https://doi.org/").removeprefix("doi:").lower()
+        return d if DOI.match(d) and not looks_like_instructions(d) else NOT_A_FORM
+    if key == "orcid":
+        return _orcid_ok(s) or NOT_A_FORM
+    if key == "flag":
+        n = s.upper().removeprefix("F")
+        return f"F{int(n)}" if n.isdigit() else NOT_A_FORM
+    return NOT_A_FORM
+
+
 def my_record(db, email: str, part: str = "", offset: int = 0, link_base: str = "",
               constructed: bool = False, office: str = "research compliance",
               institution: str = "") -> tuple[str, int]:

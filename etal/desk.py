@@ -190,28 +190,30 @@ class Desk:
         return self._call(caller, "lookup_log", {"start": start, "end": end}, run)
 
     # ---- faculty door: the caller's own record, never anyone else's ----
+    # Its audit rows keep each argument in a fixed form or not at all
+    # (faculty.logged_args; counsel, 2026-11-12).
 
     def my_record(self, caller: dict, part: str = "", offset: int = 0) -> str:
-        return self._call(caller, "my_record", {"part": part, "offset": offset},
+        return self._call(caller, "my_record", faculty.logged_args({"part": part, "offset": offset}),
                           lambda c, who, role: faculty.my_record(c, who, part, offset, self.link_base,
                                                                  self.constructed, self.gate.office,
                                                                  self.institution))
 
     def my_lookups(self, caller: dict, offset: int = 0) -> str:
-        return self._call(caller, "my_lookups", {"offset": offset},
+        return self._call(caller, "my_lookups", faculty.logged_args({"offset": offset}),
                           lambda c, who, role: faculty.my_lookups(c, who, offset, self.constructed,
                                                                   self.institution))
 
     def confirm_my_orcid(self, caller: dict, orcid: str) -> str:
-        return self._call(caller, "confirm_my_orcid", {"orcid": orcid},
+        return self._call(caller, "confirm_my_orcid", faculty.logged_args({"orcid": orcid}),
                           lambda c, who, role: faculty.confirm_my_orcid(c, who, orcid, self.gate.office))
 
     def withdraw_flag(self, caller: dict, flag: str) -> str:
-        return self._call(caller, "withdraw_flag", {"flag": flag},
+        return self._call(caller, "withdraw_flag", faculty.logged_args({"flag": flag}),
                           lambda c, who, role: faculty.withdraw_flag(c, who, flag, self.gate.office))
 
     def flag_error(self, caller: dict, line: str = "", reason: str = "", doi: str = "") -> str:
-        return self._call(caller, "flag_error", {"line": line, "reason": reason, "doi": doi},
+        return self._call(caller, "flag_error", faculty.logged_args({"line": line, "reason": reason, "doi": doi}),
                           lambda c, who, role: faculty.flag_error(c, who, line, reason, doi, self.link_base,
                                                                   self.gate.office))
 

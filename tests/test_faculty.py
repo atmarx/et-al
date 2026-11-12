@@ -9,7 +9,7 @@ import time
 import pytest
 
 from etal import db as D
-from etal import notice
+from etal import faculty, notice
 from etal.auth import Gate, Refused
 from etal.desk import Desk
 from etal.faculty import CANNOT_SHOW, delay_sentence
@@ -265,3 +265,34 @@ def test_stored_replies_keep_the_latest_two_per_request(fac):
     worst = fac.conn.execute("SELECT max(n) FROM (SELECT count(*) n FROM raw_response GROUP BY source, url)"
                              ).fetchone()[0]
     assert worst == 2
+
+
+# ---- what the faculty door's audit row keeps (counsel, 2026-11-12) ----------
+
+def _logged(fac, tool):
+    return [json.loads(r[0]) for r in fac.conn.execute("SELECT args FROM audit_log WHERE door='faculty' AND tool=? "
+                                                       "ORDER BY id", (tool,))]
+
+
+def test_a_persons_own_words_never_reach_the_faculty_doors_audit_row(fac):
+    words = "my colleague Haze Placeholder's record please"
+    fac.faculty.my_record(H(FERN), words)
+    fac.faculty.flag_error(H(FERN), words, words, words)
+    fac.faculty.confirm_my_orcid(H(FERN), words)
+    fac.faculty.withdraw_flag(H(FERN), words)
+    rows = fac.conn.execute("SELECT args FROM audit_log WHERE door='faculty'").fetchall()
+    assert len(rows) == 4
+    for (args,) in rows:
+        assert "Haze" not in args and "colleague" not in args
+        assert set(json.loads(args).values()) <= {faculty.NOT_A_FORM, 0}
+
+
+def test_a_fixed_form_is_kept_in_its_normal_form(fac):
+    fac.faculty.my_record(H(FERN), "Co-Authors")
+    fac.faculty.my_record(H(FERN), "c 1")
+    fac.faculty.flag_error(H(FERN), "c1", "Not-My-Co-Author")
+    assert _logged(fac, "my_record") == [{"part": "co-authors", "offset": 0}, {"part": "C1", "offset": 0}]
+    assert _logged(fac, "flag_error") == [{"line": "C1", "reason": "not-my-co-author", "doi": ""}]
+    assert faculty.logged_args({"doi": "https://doi.org/10.1234/ABC.5", "orcid": "0000-0002-1825-0097",
+                                "flag": "f12"}) == {"doi": "10.1234/abc.5", "orcid": "0000-0002-1825-0097",
+                                                    "flag": "F12"}
