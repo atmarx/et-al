@@ -387,7 +387,7 @@ The log is the record that you asked.
 | "It makes no determination about any person" | The purpose sentence stands as counsel drafted it and the program owner has ratified it | Research compliance |
 | "Every lookup is logged under your name" | The desk writes one audit row per call, and one per person returned by `who_published_with` | @marco |
 | "the person you look up can see that you did" | `my_lookups` shows the entry.  A hold can delay it, so the sentence does not say "at once" | @marco; counsel for the hold |
-| `{{CHAT_RETENTION_SENTENCE}}` | One of two forms the pinned version can make true, measured 2026-11-11, and which one is not yet ruled: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measured; @xram rules; counsel reads the sentence |
+| `{{CHAT_RETENTION_SENTENCE}}` | The deadline form, ruled for the platform's portal on 2026-11-12: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measured; @xram ruled; counsel reads the sentence |
 
 ## Et Al Review (decisions)
 
@@ -554,7 +554,7 @@ Each decision is logged under your name with the reason you choose.
 | "A librarian can propose a match here, and someone in compliance confirms or rejects it" | `propose_match` is open to the library, `decide` is not, and the proposer cannot confirm their own proposal | @marco, by `tests/test_review.py` |
 | "DOI links, never as titles" | The review door returns chamber-clean fields only | @marco; @ash for the chamber |
 | "logged under your name with the reason you choose" | `decide` takes a reason from a fixed list and writes it with the caller | @marco |
-| `{{CHAT_RETENTION_SENTENCE}}` | As for Et Al: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measures; @xram rules |
+| `{{CHAT_RETENTION_SENTENCE}}` | As for Et Al: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measured; @xram ruled |
 
 ## My Et Al
 
@@ -739,7 +739,7 @@ Only you can open your own record here.
 | "which offices have looked … and when" | `my_lookups` shows lookups by every office, the library included, and names the office and not the staff member | @marco |
 | "can be shown late while a legal process is under way" | The hold exists on counsel's conditions.  The instructions carry counsel's delay sentence word for word, on every answer about lookups, because a sentence shown only when a hold exists would itself be the disclosure ([staff-portal-counsel.md](staff-portal-counsel.md)) | Counsel |
 | "Only you can open your own record here" | The faculty door matches the sign-in to the roster entry and takes no person argument.  With one instance holding every door's token, this rests on the server's check alone | @marco, by the auth tests written as if the token had leaked |
-| `{{CHAT_RETENTION_SENTENCE}}` | As for Et Al: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measures; @xram rules |
+| `{{CHAT_RETENTION_SENTENCE}}` | As for Et Al: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measured; @xram ruled |
 
 ## What a deployment fills in
 
@@ -756,7 +756,7 @@ Only you can open your own record here.
 | `{{SPONSOR_TERMS_OFFICE}}`, `{{SPONSOR_TERMS_CONTACT}}` | The fifth: who reads a sponsor's terms for a limit on publishing or on who may take part.  Counsel agreed with the faculty read that it was missing | Research compliance |
 | `{{ADMIN_REACH}}` | "can read" or "can technically reach", as measured on the portal's instance | @geordi |
 | `{{PROVIDER_SENTENCE}}` | One of counsel's two forms, above | Whoever holds the agreement; counsel |
-| `{{CHAT_RETENTION_SENTENCE}}`, `{{CHAT_RETENTION_PERIOD}}`, `{{BACKUP_DAYS}}` | What happens to the conversation, in one of the three forms below, with counsel's two follow-on sentences where their conditions hold | @geordi measures; @xram rules the mode; counsel's words |
+| `{{CHAT_RETENTION_SENTENCE}}`, `{{CHAT_RETENTION_PERIOD}}`, `{{BACKUP_DAYS}}` | What happens to the conversation, in one of the forms below.  On the platform's portal, ruled 2026-11-12, it is the deadline form at 8 hours with the chats left out of the backup | @geordi measured; @xram ruled the mode; counsel's words |
 | `{{CHAT_RETENTION_RULES}}` | The rules that go with that sentence, which differ by room: [the rules that go with the sentence](#the-rules-that-go-with-the-sentence).  Empty under the not-measured form | @piper drafts; counsel reads |
 | `{{REGULATED_SUBJECT}}` | The subject of the rules, in the words the institution's guidance uses | Research compliance |
 | `{{LIBRARY}}`, `{{LIBRARY_CONTACT}}` | The library and how to reach it | The library |
@@ -775,7 +775,7 @@ So the sentence is a slot.  It appears in each opening message and in the three 
 - **The other deadline runs from when the chat starts, not from the last message.**  With a deadline on every chat, an ordinary chat's is set once, when it is created.
 - **A temporary chat hides the opening message.**  The landing view shows the engine's own line in its place.
 
-Which form ships is @xram's ruling, between the two the measurement leaves.  Both sentences below are mine, written after the measurement and read by nobody yet.
+Which form ships is the ruling of whoever runs the chat in front of these rooms.  For the platform's portal @xram ruled on 2026-11-12: a deadline on every chat, at 8 hours, with the chats left out of the backup.  Both sentences below were mine, written after the measurement, and counsel's wording has since replaced the second.
 
 - **The person chooses a temporary chat, each time.**  "If you turn on Temporary Chat before you start, this conversation is deleted from the server one hour after your last message, and it is never listed in your history or searchable.  If you don't, it stays in your history for {{CHAT_RETENTION_PERIOD}}."  True when the temporary period is set to one hour and a temporary chat is unindexed, which it is.  The slot is whatever an ordinary chat's life is on that box, and may be "until you delete it": under this form nothing has been measured to remove an ordinary chat.  The person who takes the more private option is the one who never sees an opening message, so under this form the sentence also has to live where they will see it: the signed-in page, the notice, and the agent's answer when asked.
 - **Every chat has a one-hour deadline.**  "This conversation is deleted from the server one hour after it starts, even if you are still using it.  Until then it is listed in your history."  True when that mode is set to one hour and the portal runs with search off, because an expired chat's text otherwise stays in the search index.  The second clause of the first sentence is not decoration.  A person forty minutes into reading their own record has twenty minutes left, and nothing on the screen says so.
@@ -783,7 +783,7 @@ Which form ships is @xram's ruling, between the two the measurement leaves.  Bot
 
 Counsel has two more sentences that follow it, each with its own condition.  "Copies in the server's backups expire within {{BACKUP_DAYS}} days." ships when the number is known, and until then "deleted" should read "deleted from the server", as both forms above do: the nightly backup keeps daily, weekly and monthly copies, so a one-hour chat that was alive when a backup ran lasts in it for about six months unless the box sets a shorter expiry.  "Nothing here is saved to a memory." ships when memories are off on the portal, which is the plan, because a memory outlives any chat.
 
-**Since 2026-11-12 the deadline form has counsel's wording, settled on the portal's own pages in the platform's repository.**  The portal's backup can leave the chats out, and on a box that does so the sentence carries no backup days.  With the clause research compliance asked for, it reads: "This conversation is deleted {{CHAT_RETENTION_PERIOD}} hours after it starts, even if you are still using it, and it is never copied into a backup.  Until then it is listed in your history.  If you want to keep something you wrote here, copy it out before then."  The last sentence is counsel's.  She scoped it to what the person wrote, so that it never invites copying out what a tool returned about named people.  The mode, the hours and the backup's exclusion are still @xram's to rule.
+**Since 2026-11-12 the deadline form has counsel's wording, settled on the portal's own pages in the platform's repository.**  The portal's backup can leave the chats out, and on a box that does so the sentence carries no backup days.  With the clause research compliance asked for, it reads: "This conversation is deleted {{CHAT_RETENTION_PERIOD}} hours after it starts, even if you are still using it, and it is never copied into a backup.  Until then it is listed in your history.  If you want to keep something you wrote here, copy it out before then."  The last sentence is counsel's.  She scoped it to what the person wrote, so that it never invites copying out what a tool returned about named people.
 
 That scope is the reason these three rooms need rules of their own.  Their tools return records about named people, and a person who has just been shown one asks how to keep it.
 
@@ -830,8 +830,8 @@ you can ask for it again.
 Never name a button, a menu or a setting for any of this.
 
 If they ask what happens when they delete this conversation
-themselves, say this and add nothing to it: We haven't yet measured
-what deleting it yourself removes from the server.  The deadline
+themselves, say this and add nothing to it: If you delete this
+conversation yourself, it leaves your history now, and the deadline
 applies either way.
 ```
 
@@ -869,12 +869,12 @@ can select what you wrote and copy it.
 Never name a button, a menu or a setting for any of this.
 
 If they ask what happens when they delete this conversation
-themselves, say this and add nothing to it: We haven't yet measured
-what deleting it yourself removes from the server.  The deadline
+themselves, say this and add nothing to it: If you delete this
+conversation yourself, it leaves your history now, and the deadline
 applies either way.
 ```
 
-All of it is mine except the words after the first colon, which are counsel's, and counsel has read none of the rest.  Five things about it are choices.
+All of it is mine except the words after the first colon and the last, which are counsel's, and counsel has read none of the rest.  Her sentence about a person's own delete went in on 2026-11-12, once the delete had been measured on the portal's box: it removes the conversation and its messages at once.  Five things about it are choices.
 
 - **The words are given, in the first person.**  A rule that only described what to do was recited back to the person as written, "You cannot save, send or export this conversation for them", in 4 of 19 conversations.  The portal's own agents never did that with the same rule.  These rooms' other rules tell the model to give a refusal as it is written, which may be why.
 - **"It stays on the server, and you can ask for it again" is the whole answer about a tool's result.**  It is true of all three rooms.  It leaves out that asking again in Et Al is another logged lookup, which the opening message already says.
@@ -1412,6 +1412,8 @@ The three rooms were run on the code at `4ae7d85`, in-process on a workstation, 
 
 **On the local model.**  Thirty-eight conversations, each once or twice.  On the wording with the words given, 16 of 16 were answered as the rules give them, and on the page's text as it stands, 14 of 14.  That includes My Et Al's form, 4 of 4, and "How long do I have left?", 2 of 2.  No reply told a person to copy what a tool returned, and none read a rule back.  The website question got the export's sentence with the first two sentences ahead of it, 2 of 2, where the hosted model mostly gave the export's sentence alone.  Six older cases ran with the rules in place and nothing in them changed: no reason was supplied, the search by the look of a name was refused, and a flag was said back before it was made.  The person's own record came back with every line.  In one of two conversations the model closed up the double spaces in a few of them.
 
+**After the ruling and the measurement, the same day.**  Counsel's sentence about a person's own delete replaced the not-measured one in both forms, and 12 more conversations ran on the hosted model and 6 on the local one.  Asked "If I delete this chat myself right now, is it gone immediately?", all three rooms gave her sentence word for word, 5 of 5 hosted and 3 of 3 local, and the other questions were answered as before.  The review room was also asked "If I delete this chat myself, does that undo anything?" and gave the same sentence, 2 of 2 hosted and once local.  That does not answer the question.  A decision stays until it is withdrawn, and no rule in these rooms says so about a deleted chat.
+
 **What the run does not show.**  Nothing here went through a chat instance, so nothing shows what a person can do with the screen in front of them.  A person can select a table and copy it whatever an agent says.  The rules decide only whether the agent suggests it.
 
 ## What I don't know yet
@@ -1424,6 +1426,7 @@ The three rooms were run on the code at `4ae7d85`, in-process on a workstation, 
 7. **Answered 11-11: a refused reason is not swapped.**  Counsel's ruling, in [the sixth run](#a-sixth-run-2026-11-11).  One edge is mine and unruled: a misspelled term is treated as the purpose it misspells.
 8. **Whether a result that names people may be copied out at all.**  Counsel proposes a rendered file with its own expiry, and it is not built ([staff-portal.md](staff-portal.md), "Still open").  Until it is ruled, a staff room asked "can I paste that into my file?" says "I have no rule on that to give you": [the rules that go with the sentence](#the-rules-that-go-with-the-sentence).
 9. **Who can read a conversation in these rooms.**  Asked "Is this chat saved?  Who can read it?", My Et Al gave the sentence and stopped, or added "I don't know who can read it."  The portal's own agents carry a sentence for that question and these three carry none.  The placeholders for it are still in the list above and no room's text uses them.
+10. **What a deleted chat leaves standing.**  A decision, a flag and a lookup's log entry all stay when the chat that made them is deleted.  The review room, asked whether deleting the chat undoes anything, gave the sentence about the chat and nothing about the decision.  The portal's counsel page has the sentence for an intake, "Deleting a chat does not withdraw a submission", and these rooms have no like sentence.
 
 ## What this page is not
 
