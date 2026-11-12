@@ -101,7 +101,7 @@ def report(db, start: str, end: str, now: str | None = None, reader: str | None 
                           "AND at>=? AND at<? ORDER BY at, id", (start, end)).fetchall()
     o = oversight(db)
     held = sum(e["held"] for e in entries)
-    return {"start": start, "end": end, "reader": reader, "total": len(rows), "held": held,
+    return {"start": start, "end": end, "reader": reader, "total": len(rows), "held": held, "whose": WHOSE,
             "holds_active": o["active"], "holds_oldest_days": o["oldest_days"] if o["active"] else None,
             "counts": [{"office": office, "purpose": what, "n": n} for (office, what), n in sorted(by.items())],
             "entries": entries, "refused": refused,
@@ -117,6 +117,14 @@ def _entry(e) -> str:
         why = f" · {e['purpose']}" + (f" ({e['cites']})" if e["cites"] else
                                       ", naming no flag" if e["purpose"] == "person-asked" else "")
     return f"- {e['at']} · {e['office']} · {e['officer']} · {e['tool']} on the {e['door']} door · {e['about']}{why}"
+
+
+# Settled by compliance (Esmerelda, thirteenth round): a purpose in the log is
+# the purpose the assistant passed to the tool.  It is never written or read
+# as the person's own statement; the "confirmed with the person" rule, applied
+# to the purpose.  The page shows the same sentence (report()["whose"]).
+WHOSE = ("A purpose in this report is the one the assistant passed to the tool, on an officer's behalf.  It is "
+         "not the officer's own statement, and is never to be read as one.")
 
 
 def _refused(e) -> str:
@@ -139,7 +147,7 @@ def lookup_log(db, start: str, end: str, now: str | None = None, reader: str | N
             made,
             f"Holds: {r['holds_active']} active"
             + (f", the oldest {r['holds_oldest_days']} days old." if r["holds_active"] else "."),
-            "", "By office and purpose"]
+            WHOSE, "", "By office and purpose"]
     head += [f"- {c['office']} · {c['purpose']}: {c['n']}" for c in r["counts"]] or ["- None."]
     head.append(f"- Held, not counted by office or purpose until the hold ends: {r['held']}")
     first = [_entry(e) for e in r["entries"] if not e["held"] and e["read_first"]]
@@ -151,7 +159,8 @@ def lookup_log(db, start: str, end: str, now: str | None = None, reader: str | N
         head += ["", f"person-asked, naming no flag ({len(first)}), to read first"] + first
     out = [_entry(e) for e in r["entries"]]
     refused = [_refused(e) for e in r["refused"]]
-    tail_refused = ["", f"Refused attempts ({len(refused)}): the tool said no and opened nothing"] + (
+    tail_refused = ["", f"Refused attempts ({len(refused)}): the tool said no and opened nothing.  What is "
+                        "shown as stated is what the assistant passed"] + (
         refused or ["- None."])
     tail = ["", "Readings of this log in the period"] + (
         [f"- {x['at']} · {x['reader']} ({x['as']})" for x in r["readings"]] or ["- None before this one."])

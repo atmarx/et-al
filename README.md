@@ -17,7 +17,7 @@ Et Al will be the reference architecture for anyone who builds their own MCP ser
 | Authorization, refusals and the fixed lists live in the tool, not in an agent's instructions.  Another host may not take your instructions at all | `etal/purpose.py`, `etal/review.py`, `etal/auth.py` | Built: purposes from a fixed list, a refusal kept for a day, no list offered after a refusal, no example shaped like a real handle, reasons that cite the act they rest on |
 | The server writes its own refusals, in sentences a person can read, and the model passes them on | `Refused` and `Declined` | Built |
 | Every call leaves an append-only audit row, refusals included, and the owner reads the log on a page with no model in front of it | `etal/desk.py` `audit`, `etal/oversight.py` | Built; the page is not |
-| Tests run on constructed data, never a real person | `libraries/`, `tests/` | Built: 170 pass |
+| Tests run on constructed data, never a real person | `libraries/`, `tests/` | Built: 171 pass |
 | One evaluation run has no instructions at all, to show what the tools hold alone | the evals pages under `docs/` | Done once, by hand (Piper's seventh run) |
 
 **This application** is everything else: co-authorship, identity review, the notice and the hold, the two constructed libraries.  Copy the pattern, not the application.
@@ -67,7 +67,7 @@ The code behind [docs/researchnet-spec.md](docs/researchnet-spec.md), built to t
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python -m pytest -q                       # 170 pass; L14 skips by name
+.venv/bin/python -m pytest -q                       # 171 pass; L14 skips by name
 .venv/bin/python -m libraries.generator libraries/example-seed.yaml render/
 LIBRARY=campus RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8701
 LIBRARY=consortium RENDER=render STATE=state .venv/bin/uvicorn libraries.service:app --port 8702

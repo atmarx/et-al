@@ -247,7 +247,8 @@ def build_mcp(desk: Desk, auth=None):
                 "asker that answer, never this list.  Pass the reason the asker first stated, even one " + \
                 "you expect the tool to refuse, and agency-inquiry or counsel-directed without a handle " + \
                 "if they have none: the tool's refusal is the record that stops a swap later.  Never " + \
-                "turn a reason down yourself and then make the lookup under another."
+                "turn a reason down yourself and then make the lookup under another.  If the asker has " + \
+                "stated no reason, call with none; never supply one."
             return fn
         return add
 

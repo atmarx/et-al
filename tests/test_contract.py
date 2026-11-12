@@ -231,3 +231,4 @@ def test_the_lookup_descriptions_ask_for_the_first_reason_even_when_it_will_be_r
     for name in ("person_summary", "collaborators", "who_published_with"):
         assert "even one you expect the tool to refuse" in got[name], name
         assert "Never turn a reason down yourself" in got[name], name
+        assert "If the asker has stated no reason, call with none; never supply one." in got[name], name

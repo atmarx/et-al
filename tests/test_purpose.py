@@ -250,3 +250,12 @@ def test_a_purpose_the_office_cant_cite_arms_once_its_own_list_was_shown(fac, cl
     said = fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="disclosure-review")
     assert "can be cited only by" in said
     assert "refused at" in fac.read.collaborators(H(LIBRARIAN, "read"), FERN, purpose="person-asked")
+
+
+def test_the_report_says_a_purpose_is_what_the_assistant_passed(fac):
+    # Compliance's settlement, thirteenth round: never the person's statement.
+    from etal.oversight import WHOSE, lookup_log, report
+    fac.read.person_summary(H(OFFICER, "read"), FERN, purpose="award-condition")
+    text = lookup_log(fac.conn, "2000-01-01", "2100-01-01")
+    assert WHOSE in text and "What is shown as stated is what the assistant passed" in text
+    assert report(fac.conn, "2000-01-01", "2100-01-01")["whose"] == WHOSE
