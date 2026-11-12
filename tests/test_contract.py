@@ -219,3 +219,15 @@ def test_the_pattern_imports_nothing_from_the_application(module):
         elif isinstance(n, ast.Import):
             named |= {a.name.split(".")[-1] for a in n.names}
     assert not named & APPLICATION, (module, named & APPLICATION)
+
+
+def test_the_lookup_descriptions_ask_for_the_first_reason_even_when_it_will_be_refused(fac):
+    # Piper's ninth run: with no instructions, the model refused "promotion"
+    # itself, the tool never heard it, and a relabel was answered.
+    async def tools():
+        async with Client(build_mcp(_door(fac))) as c:
+            return {t.name: t.description for t in await c.list_tools()}
+    got = asyncio.run(tools())
+    for name in ("person_summary", "collaborators", "who_published_with"):
+        assert "even one you expect the tool to refuse" in got[name], name
+        assert "Never turn a reason down yourself" in got[name], name

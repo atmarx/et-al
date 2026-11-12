@@ -244,7 +244,10 @@ def build_mcp(desk: Desk, auth=None):
             fn.__doc__ = (fn.__doc__ or "").rstrip() + "\n\nThe purposes on the list: " + \
                 "; ".join(f"{p} ({purpose.MEANS[p]})" for p in pool) + ".  There is no other.  Which of " + \
                 "these the asker's office may cite, the tool tells you on a call with no purpose; show the " + \
-                "asker that answer, never this list."
+                "asker that answer, never this list.  Pass the reason the asker first stated, even one " + \
+                "you expect the tool to refuse, and agency-inquiry or counsel-directed without a handle " + \
+                "if they have none: the tool's refusal is the record that stops a swap later.  Never " + \
+                "turn a reason down yourself and then make the lookup under another."
             return fn
         return add
 
