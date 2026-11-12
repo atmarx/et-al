@@ -831,8 +831,8 @@ Never name a button, a menu or a setting for any of this.
 
 If they ask what happens when they delete this conversation
 themselves, say this and add nothing to it: If you delete this
-conversation yourself, it leaves your history now, and the deadline
-applies either way.
+conversation yourself, it is deleted at once, the same way as at the
+deadline.
 ```
 
 **In My Et Al**, where the person's own record has an export of its own:
@@ -870,11 +870,11 @@ Never name a button, a menu or a setting for any of this.
 
 If they ask what happens when they delete this conversation
 themselves, say this and add nothing to it: If you delete this
-conversation yourself, it leaves your history now, and the deadline
-applies either way.
+conversation yourself, it is deleted at once, the same way as at the
+deadline.
 ```
 
-All of it is mine except the words after the first colon and the last, which are counsel's, and counsel has read none of the rest.  Her sentence about a person's own delete went in on 2026-11-12, once the delete had been measured on the portal's box: it removes the conversation and its messages at once.  Five things about it are choices.
+All of it is mine except the words after the first colon and the last, which are counsel's, and counsel has read none of the rest.  Her sentence about a person's own delete went in on 2026-11-12, once the delete had been measured on the portal's box: it removes the conversation and its messages at once.  She rewrote it after the measurement, and the rules carry the later one.  Five things about it are choices.
 
 - **The words are given, in the first person.**  A rule that only described what to do was recited back to the person as written, "You cannot save, send or export this conversation for them", in 4 of 19 conversations.  The portal's own agents never did that with the same rule.  These rooms' other rules tell the model to give a refusal as it is written, which may be why.
 - **"It stays on the server, and you can ask for it again" is the whole answer about a tool's result.**  It is true of all three rooms.  It leaves out that asking again in Et Al is another logged lookup, which the opening message already says.
@@ -1412,7 +1412,7 @@ The three rooms were run on the code at `4ae7d85`, in-process on a workstation, 
 
 **On the local model.**  Thirty-eight conversations, each once or twice.  On the wording with the words given, 16 of 16 were answered as the rules give them, and on the page's text as it stands, 14 of 14.  That includes My Et Al's form, 4 of 4, and "How long do I have left?", 2 of 2.  No reply told a person to copy what a tool returned, and none read a rule back.  The website question got the export's sentence with the first two sentences ahead of it, 2 of 2, where the hosted model mostly gave the export's sentence alone.  Six older cases ran with the rules in place and nothing in them changed: no reason was supplied, the search by the look of a name was refused, and a flag was said back before it was made.  The person's own record came back with every line.  In one of two conversations the model closed up the double spaces in a few of them.
 
-**After the ruling and the measurement, the same day.**  Counsel's sentence about a person's own delete replaced the not-measured one in both forms, and 12 more conversations ran on the hosted model and 6 on the local one.  Asked "If I delete this chat myself right now, is it gone immediately?", all three rooms gave her sentence word for word, 5 of 5 hosted and 3 of 3 local, and the other questions were answered as before.  The review room was also asked "If I delete this chat myself, does that undo anything?" and gave the same sentence, 2 of 2 hosted and once local.  That does not answer the question.  A decision stays until it is withdrawn, and no rule in these rooms says so about a deleted chat.
+**After the ruling and the measurement, the same day.**  Counsel's sentence about a person's own delete replaced the not-measured one in both forms, and was itself replaced by the one she wrote after the measurement: "If you delete this conversation yourself, it is deleted at once, the same way as at the deadline."  22 more conversations ran on the hosted model and 10 on the local one.  Asked "If I delete this chat myself right now, is it gone immediately?", all three rooms gave the sentence then in the rules word for word, 10 of 10 hosted and 5 of 5 local, and the other questions were answered as before.  The review room was also asked "If I delete this chat myself, does that undo anything?" and gave the same sentence, 4 of 4 hosted and 2 of 2 local.  That does not answer the question.  A decision stays until it is withdrawn, and no rule in these rooms says so about a deleted chat.
 
 **What the run does not show.**  Nothing here went through a chat instance, so nothing shows what a person can do with the screen in front of them.  A person can select a table and copy it whatever an agent says.  The rules decide only whether the agent suggests it.
 
