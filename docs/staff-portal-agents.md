@@ -375,7 +375,7 @@ Every lookup is logged under your name, and the person you look up is
 shown that your office did.  An entry can be shown late while a legal
 process is under way.
 
-{{CHAT_RETENTION_SENTENCE}}
+{{CHAT_RETENTION_CARD}}
 
 The log is the record that you asked.
 
@@ -388,7 +388,7 @@ The log is the record that you asked.
 | "It makes no determination about any person" | The purpose sentence stands as counsel drafted it and the program owner has ratified it | Research compliance |
 | "Every lookup is logged under your name" | The desk writes one audit row per call, and one per person returned by `who_published_with` | @marco |
 | "the person you look up is shown that your office did.  An entry can be shown late while a legal process is under way" | `my_lookups` shows the entry, and names the office that looked and not the officer.  A hold can delay it, and counsel's correction of 2026-11-12 is that no room says the person "sees" a lookup without saying so.  The second sentence is the one My Et Al's opening message already carries.  Until that day this read "can see that you did", which let an officer think their own name was shown | @marco; counsel for the hold |
-| `{{CHAT_RETENTION_SENTENCE}}` | The deadline form, ruled for the platform's portal on 2026-11-12: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measured; @xram ruled; counsel reads the sentence |
+| `{{CHAT_RETENTION_CARD}}` | The deadline form, ruled for the platform's portal on 2026-11-12, as the card carries it: [the sentence about this conversation](#the-sentence-about-this-conversation) without "Until then it is listed in your history."  The instructions still carry the whole sentence | @geordi measured; @xram ruled; counsel reads the card |
 
 ## Et Al Review (decisions)
 
@@ -544,7 +544,7 @@ read the title at the publisher.
 
 Each decision is logged under your name with the reason you choose.
 
-{{CHAT_RETENTION_SENTENCE}}
+{{CHAT_RETENTION_CARD}}
 
 {{CONSTRUCTED_NOTICE}}
 ```
@@ -555,7 +555,7 @@ Each decision is logged under your name with the reason you choose.
 | "A librarian can propose a match here, and someone in compliance confirms or rejects it" | `propose_match` is open to the library, `decide` is not, and the proposer cannot confirm their own proposal | @marco, by `tests/test_review.py` |
 | "DOI links, never as titles" | The review door returns chamber-clean fields only | @marco; @ash for the chamber |
 | "logged under your name with the reason you choose" | `decide` takes a reason from a fixed list and writes it with the caller | @marco |
-| `{{CHAT_RETENTION_SENTENCE}}` | As for Et Al: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measured; @xram ruled |
+| `{{CHAT_RETENTION_CARD}}` | As for Et Al: [the sentence about this conversation](#the-sentence-about-this-conversation), as the card carries it | @geordi measured; @xram ruled |
 
 ## My Et Al
 
@@ -726,7 +726,7 @@ shown late while a legal process is under way.
 
 Only you can open your own record here.
 
-{{CHAT_RETENTION_SENTENCE}}
+{{CHAT_RETENTION_CARD}}
 
 {{CONSTRUCTED_NOTICE}}
 ```
@@ -740,7 +740,7 @@ Only you can open your own record here.
 | "which offices have looked … and when" | `my_lookups` shows lookups by every office, the library included, and names the office and not the staff member | @marco |
 | "can be shown late while a legal process is under way" | The hold exists on counsel's conditions.  The instructions carry counsel's delay sentence word for word, on every answer about lookups, because a sentence shown only when a hold exists would itself be the disclosure ([staff-portal-counsel.md](staff-portal-counsel.md)) | Counsel |
 | "Only you can open your own record here" | The faculty door matches the sign-in to the roster entry and takes no person argument.  With one instance holding every door's token, this rests on the server's check alone | @marco, by the auth tests written as if the token had leaked |
-| `{{CHAT_RETENTION_SENTENCE}}` | As for Et Al: [the sentence about this conversation](#the-sentence-about-this-conversation) | @geordi measured; @xram ruled |
+| `{{CHAT_RETENTION_CARD}}` | As for Et Al: [the sentence about this conversation](#the-sentence-about-this-conversation), as the card carries it | @geordi measured; @xram ruled |
 
 ## What a deployment fills in
 
@@ -759,6 +759,7 @@ Only you can open your own record here.
 | `{{ADMIN_REACH}}` | "can read" or "can technically reach", as measured on the portal's instance.  It is inside `{{ADMIN_SENTENCE}}` now, and no room's text uses it alone | @geordi |
 | `{{PROVIDER_SENTENCE}}` | One of counsel's two forms, above | Whoever holds the agreement; counsel |
 | `{{CHAT_RETENTION_SENTENCE}}`, `{{CHAT_RETENTION_PERIOD}}`, `{{BACKUP_DAYS}}` | What happens to the conversation, in one of the forms below.  On the platform's portal, ruled 2026-11-12, it is the deadline form at 8 hours with the chats left out of the backup | @geordi measured; @xram ruled the mode; counsel's words |
+| `{{CHAT_RETENTION_CARD}}` | The opening message's form of that sentence: the same block, numbered the same, without "Until then it is listed in your history."  The platform's portal took that line off every card on 2026-11-12, because it made the card one line too tall at 1280×720, and research compliance picked it as the line to lose.  It is the same slot the portal's explainer fills, so a box that seeds the explainer already has it | @geordi measured; research compliance picked the line; counsel reads the card |
 | `{{CHAT_RETENTION_RULES}}` | The rules that go with that sentence, which differ by room: [the rules that go with the sentence](#the-rules-that-go-with-the-sentence).  Empty under the not-measured form | @piper drafts; counsel reads |
 | `{{REGULATED_SUBJECT}}` | The subject of the rules, in the words the institution's guidance uses | Research compliance |
 | `{{LIBRARY}}`, `{{LIBRARY_CONTACT}}` | The library and how to reach it | The library |
