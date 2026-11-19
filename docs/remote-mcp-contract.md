@@ -153,7 +153,7 @@ Nothing here names a host, an edge or the platform.
 @geordi's, written down here so a builder can see both sides.  Its home in the end is the platform's own docs.
 
 - **The realm:** a client for the chat's per-user sign-in to tool servers, a client for the pages, and the audience scope, assigned to each client allowed to call Et Al.  Slots for an outside host's client when someone registers one.
-- **The chat's config:** an `mcpServers` entry per door that requires OAuth, and the doors' hosts on `mcpSettings.allowedDomains`.
+- **The chat's config:** an `mcpServers` entry per door that requires OAuth, and the doors' hosts and the issuer's host on `mcpSettings.allowedDomains`.
 - **The edge:** an HTTPS host per door and one for the pages, passing `Authorization` through untouched.
 - **A probe,** beside `egress-check`: a token without the audience gets a 401.
 - **The portal box** checks this repository out where the compose file's `./et-al` paths point.
@@ -184,7 +184,11 @@ mcpServers:
       scope: openid email etal-read
 ```
 
-and the same for `etal-review` with its own scope.  A confidential client must pin both endpoints (the schema refuses a secret without them).  Whether this block takes `${VAR}` for the secret is not read; `site/` is gitignored, so the literal is acceptable there.  Each door's host also goes on `mcpSettings.allowedDomains`.
+and the same for `etal-review` with its own scope.  A confidential client must pin both endpoints (the schema refuses a secret without them).  The block takes `${VAR}` in every string (`processMCPEnv`, read on the box), so the secret can stay in the box's `.env`.
+
+**`mcpSettings.allowedDomains` takes each door's host and the issuer's host.**  The issuer is the one that's easy to miss.  Before the chat makes a sign-in link, it checks `authorization_url` and `token_url` (`validateOAuthUrl` in `packages/api/src/mcp/oauth/handler.ts`).  A URL whose host isn't listed is allowed only if it resolves to a public address.  On a box whose names resolve to a private address, the link is never made.  The person sees "configured to use MCP tools, but none are available" and no prompt, and the chat's log says "Failed to initiate OAuth flow" with no reason.  This is the likely cause of the first run's failure on the Lounge, on 2026-11-19.  It's confirmed once listing the issuer brings the prompt.
+
+**The door's URL in `url:` should be its public one,** the same as its resource URL.  The chat checks the door's protected-resource metadata against the URL it fetched it from (RFC 9728 §3.3).  An internal name, like `http://et-al-read:8080/mcp`, doesn't match, so the chat discards the metadata with a warning and uses the pinned endpoints.  That still works, but the public URL keeps the check meaningful.
 
 **At the edge:** `https://<door host>` to that door's port, passing `Authorization` untouched.  The door answers its own `/.well-known/oauth-protected-resource/mcp`.
 
