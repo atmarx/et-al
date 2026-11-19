@@ -158,6 +158,42 @@ Nothing here names a host, an edge or the platform.
 - **A probe,** beside `egress-check`: a token without the audience gets a 401.
 - **The portal box** checks this repository out where the compose file's `./et-al` paths point.
 
+### On the platform's pinned chat (LibreChat 0.8.8), concretely
+
+Written on 2026-11-18 for the first box that carries Et Al.  Read from the chat's config schema at its tag (`packages/data-provider/src/mcp.ts`); **none of it has run yet**, and its first run is step 0 above, on that box, with Et Al and not the throwaway.  Hosts are written `<door host>` and `<chat host>`.
+
+**At the issuer, one realm:**
+
+1. **A confidential client for the chat's sign-in to the doors**, say `etal-chat`: standard flow only, PKCE S256, and one redirect URI per door, `https://<chat host>/api/mcp/<server name>/oauth/callback` (the chat's default; `<server name>` is the key under `mcpServers`).
+2. **One client scope per door**, say `etal-read` and `etal-review`, each with an audience mapper that adds that door's audience to the access token.  The audience is the door's `ETAL_AUDIENCE`, or, unset, its resource URL, `https://<door host>/mcp`.  The pinned Keycloak ignores the `resource` parameter, so the mapper is what puts it there.  Both scopes are optional scopes on `etal-chat`.
+3. **The role,** if it comes from the token (`ETAL_ROLE_SOURCE=claim`): a group-membership mapper on the same client, putting the groups in the claim `ETAL_ROLE_CLAIM` names, and `roles.yaml` naming those groups.  Otherwise the groups API, as today.
+
+**In the box's chat config** (`site/librechat/librechat.yaml`), one entry per door:
+
+```yaml
+mcpServers:
+  etal-read:
+    type: streamable-http
+    url: https://<door host>/mcp
+    requiresOAuth: true
+    oauth:
+      authorization_url: https://<issuer>/protocol/openid-connect/auth
+      token_url: https://<issuer>/protocol/openid-connect/token
+      client_id: etal-chat
+      client_secret: <the client's secret>
+      scope: openid email etal-read
+```
+
+and the same for `etal-review` with its own scope.  A confidential client must pin both endpoints (the schema refuses a secret without them).  Whether this block takes `${VAR}` for the secret is not read; `site/` is gitignored, so the literal is acceptable there.  Each door's host also goes on `mcpSettings.allowedDomains`.
+
+**At the edge:** `https://<door host>` to that door's port, passing `Authorization` untouched.  The door answers its own `/.well-known/oauth-protected-resource/mcp`.
+
+**For the doors** (this repository's `compose.yml`): `ETAL_ISSUER`, `ETAL_PUBLIC_URL_READ` and `ETAL_PUBLIC_URL_REVIEW` as the hosts above, and `ETAL_AUDIENCE_<DOOR>` only if the scope's mapper adds something other than the resource URL.
+
+**The rooms** are the platform's: two agents in the box's `site/agents.yaml`, built from this repository's `docs/staff-portal-agents.md` by the platform's seeder (its `site.example/agents.etal.example.yaml`).  Their server keys must be `etal-read` and `etal-review`, as above.
+
+**What the first person to use a room should see:** a prompt to connect the door, one trip through the realm with no password asked again, and then answers.  That is check 1.  Two people, two emails in the audit log, is check 3.  A room seeded by the service account and used by someone else answering as the person chatting is check 4, the one the portal cannot live without.
+
 ## Build order, and how each step is known to be done
 
 | Step | What | Done when |
