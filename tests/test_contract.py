@@ -35,7 +35,7 @@ KEY = RSAKeyPair.generate()
 
 def token(email=OFFICER, aud=AUDIENCE, iss=ISSUER, expires=600, key=KEY, **claims):
     return key.create_token(subject=email, issuer=iss, audience=aud, expires_in_seconds=expires,
-                            additional_claims={"email": email, **claims})
+                            additional_claims={"email": email, "email_verified": True, **claims})
 
 
 def _door(fac, door="read"):
@@ -176,11 +176,11 @@ def test_without_a_verified_token_the_mcp_layer_answers_no_one(fac):
 def test_the_role_can_come_from_a_claim_on_the_token(fac):
     roles = {"compliance": {"doors": ["read"], "claim": "et-al-compliance"}}
     gate = Gate(roles, None, lambda e: True, role_source="claim", role_claim="groups")
-    assert gate.check("read", {"email": "a@example.edu", "groups": ["et-al-compliance"]}) == ("a@example.edu",
+    assert gate.check("read", {"email": "a@example.edu", "email_verified": True, "groups": ["et-al-compliance"]}) == ("a@example.edu",
                                                                                            "compliance")
-    assert gate.check("read", {"email": "B@Example.edu", "groups": "x et-al-compliance"})[0] == "b@example.edu"
+    assert gate.check("read", {"email": "B@Example.edu", "email_verified": True, "groups": "x et-al-compliance"})[0] == "b@example.edu"
     with pytest.raises(Exception, match="staff tools"):
-        gate.check("read", {"email": "a@example.edu", "groups": ["something-else"]})
+        gate.check("read", {"email": "a@example.edu", "email_verified": True, "groups": ["something-else"]})
 
 
 # ---- step 2: every tool says whether it writes ----------------------------------------
@@ -232,3 +232,20 @@ def test_the_lookup_descriptions_ask_for_the_first_reason_even_when_it_will_be_r
         assert "even one you expect the tool to refuse" in got[name], name
         assert "Never turn a reason down yourself" in got[name], name
         assert "If the asker has stated no reason, call with none; never supply one." in got[name], name
+
+
+@pytest.mark.parametrize("verified", [False, None, "true"])
+def test_an_unverified_email_is_no_identity(fac, verified):
+    # Vex, 11-19: everything a door answers or logs is keyed on the address.
+    claims = {} if verified is None else {"email_verified": verified}
+    r, _ = asyncio.run(_raw(_app(fac), token(**claims) if claims else
+                            KEY.create_token(subject=OFFICER, issuer=ISSUER, audience=AUDIENCE,
+                                             additional_claims={"email": OFFICER})))
+    assert r.status_code == 200          # the token is valid; the person isn't known
+    async def go():
+        async with _client(_app(fac), token(**claims) if claims else
+                           KEY.create_token(subject=OFFICER, issuer=ISSUER, audience=AUDIENCE,
+                                            additional_claims={"email": OFFICER})) as c:
+            with pytest.raises(ToolError, match="who is asking"):
+                await c.call_tool("person_summary", {"person": FERN, "purpose": "award-condition"})
+    asyncio.run(go())

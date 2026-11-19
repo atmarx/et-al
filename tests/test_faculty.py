@@ -31,7 +31,7 @@ def H(email, door="faculty"):
     """A verified token's claims for this person.  The door, and the token
     it rode on, were checked before the desk is reached (etal.resource;
     tests/test_contract.py tests that layer over HTTP)."""
-    return {"email": email}
+    return {"email": email, "email_verified": True}
 
 
 @pytest.fixture

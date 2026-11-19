@@ -4,8 +4,9 @@ Who is asking comes from a token the institution's own sign-in issued,
 verified before this module sees it (etal.resource): its signature, its
 issuer, its expiry and its audience.  This module reads one claim from the
 verified token, `email` by default, folded to lower case, and decides what
-that person may do.  Nothing else a client sends says who is asking: a
-header naming an email is ignored.  The identity claim is safe only where a
+that person may do, and only when the token also says `email_verified`.
+Nothing else a client sends says who is asking: a header naming an email
+is ignored.  The identity claim is safe only where a
 person can't edit it at the issuer.
 
 What they may do comes from a role source, asked on every call:
@@ -104,7 +105,13 @@ class Gate:
         self.office = f"research compliance ({contact})" if contact else "research compliance"
 
     def identity(self, claims: dict | None) -> str:
-        v = (claims or {}).get(self.identity_claim)
+        claims = claims or {}
+        # An address the issuer hasn't verified is no identity: everything a
+        # door answers or logs is keyed on it (Vex, 2026-11-19).  Only for the
+        # email claim; another identity claim is the deployment's to vouch for.
+        if self.identity_claim == "email" and claims.get("email_verified") is not True:
+            return ""
+        v = claims.get(self.identity_claim)
         return v.strip().lower() if isinstance(v, str) else ""
 
     def _claimed(self, claims: dict) -> set[str]:

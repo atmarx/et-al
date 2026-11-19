@@ -126,11 +126,11 @@ def test_the_owner_has_one_door_and_it_opens_only_the_log(fac):
     owner, read = _owner(fac)
 
     def OH(email):
-        return {"email": email}
+        return {"email": email, "email_verified": True}
     with pytest.raises(Refused, match="program owner"):
         owner.lookup_log(OH(OFFICER), "2000-01-01", "2100-01-01")
     with pytest.raises(Refused):
-        read.person_summary({"email": OWNER}, FERN,
+        read.person_summary({"email": OWNER, "email_verified": True}, FERN,
                             purpose="award-condition")
     text = owner.lookup_log(OH(OWNER), "2000-01-01", "2100-01-01")
     assert f"Read through the owner's door by {OWNER}" in text
