@@ -8,6 +8,10 @@
 # The libraries render from a seed at build time of the volume, not of the
 # image: `python -m libraries.generator <seed> /data/render` once, in the
 # campus library's container, with the seed mounted read-only.
+#
+# Every service has a memory cap (the platform's design walls, "Memory caps"):
+# a box's alert can only see a container with a non-zero limit.  Each is
+# ETAL_MEM_<SERVICE> in .env, 256m by default.
 services:
   campus-library:
     profiles: ["et-al"]
@@ -15,6 +19,7 @@ services:
     command: ["uvicorn", "libraries.service:app", "--host", "0.0.0.0", "--port", "8080"]
     environment: {LIBRARY: campus, RENDER: /data/render, STATE: /data/state}
     volumes: ["et-al-libraries:/data"]
+    mem_limit: ${ETAL_MEM_CAMPUS_LIBRARY:-256m}   # peak on the homelab portal, 2026-11-27: 26 MiB
     restart: unless-stopped
 
   consortium-library:
@@ -23,6 +28,7 @@ services:
     command: ["uvicorn", "libraries.service:app", "--host", "0.0.0.0", "--port", "8080"]
     environment: {LIBRARY: consortium, RENDER: /data/render, STATE: /data/state}
     volumes: ["et-al-libraries:/data"]
+    mem_limit: ${ETAL_MEM_CONSORTIUM_LIBRARY:-256m}   # peak on the homelab portal, 2026-11-27: 26 MiB
     restart: unless-stopped
 
   et-al-read:
@@ -52,6 +58,7 @@ services:
     volumes:
       - et-al-db:/data
       - ./et-al/roles.yaml:/config/roles.yaml:ro
+    mem_limit: ${ETAL_MEM_READ:-256m}   # peak on the homelab portal, 2026-11-27: 67 MiB
     restart: unless-stopped
 
   # The review door: same image, its own token, its own process.
@@ -81,6 +88,7 @@ services:
     volumes:
       - et-al-db:/data
       - ./et-al/roles.yaml:/config/roles.yaml:ro
+    mem_limit: ${ETAL_MEM_REVIEW:-256m}   # peak on the homelab portal, 2026-11-27: 67 MiB
     restart: unless-stopped
 
   # The faculty door (My Et Al): every active roster member, about
@@ -112,6 +120,7 @@ services:
     volumes:
       - et-al-db:/data
       - ./et-al/roles.yaml:/config/roles.yaml:ro
+    mem_limit: ${ETAL_MEM_FACULTY:-256m}   # peak on the homelab portal, 2026-11-27: 67 MiB
     restart: unless-stopped
 
   # The owner's door: the lookup log, and nothing in the record (departure 16).
@@ -139,6 +148,7 @@ services:
     volumes:
       - et-al-db:/data
       - ./et-al/roles.yaml:/config/roles.yaml:ro
+    mem_limit: ${ETAL_MEM_OWNER:-256m}   # peak on the homelab portal, 2026-11-27: 67 MiB
     restart: unless-stopped
 
   # The worker runs the passes the review door queues (`work`), and the
@@ -158,6 +168,7 @@ services:
     volumes:
       - et-al-db:/data
       - ./et-al/roster.yaml:/config/roster.yaml:ro
+    mem_limit: ${ETAL_MEM_WORKER:-256m}   # peak on the homelab portal, 2026-11-27: 26 MiB
     restart: unless-stopped
 
 volumes:
