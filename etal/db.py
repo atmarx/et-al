@@ -8,7 +8,7 @@ stop saying" are queries, not features.
 
 Two rules the schema itself holds:
   * `person` has no location column of any kind.  The only country in the
-    database is on `institution`.  tests/test_absence.py fails the build if
+    database is on `institution`.  tests/test_absence_and_auth.py fails the build if
     either stops being true.
   * `audit_log` is append-only.  Triggers refuse UPDATE and DELETE.
 """

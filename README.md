@@ -40,7 +40,7 @@ The code behind [docs/researchnet-spec.md](docs/researchnet-spec.md), built to t
 | `libraries/service.py` | The two libraries as HTTP services, one image, two wire formats.  Every reply says it is constructed; every HTML page says so at the top |
 | `libraries/ops.py` | The operator's levers: the current snapshot, and faults on request (slow, rate-limited, down, malformed).  A file on the libraries' volume; no route writes it |
 | `libraries/example-seed.yaml` | The neutral example seed: placeholder people at "Example" institutions in real countries, and every planted case |
-| `etal/db.py` | The schema: one claim per source, never merged; `person` has no location column; the audit log refuses UPDATE and DELETE |
+| `etal/db.py` | The schema: one claim per source, never merged; `person` has no location column; the audit log refuses UPDATE and DELETE.  Every table, who writes it and what removes it: [docs/database.md](docs/database.md) |
 | `etal/chamber.py` | Step 1 of the chamber: the sanitizer (normalize, strip markup, strip invisibles again, cap), the code tripwire on every title and name, the name check, and the institution-string fold (case, punctuation, spacing and composition; never a diacritic) |
 | `etal/authority.py` | The authority file as Et Al reads it: a file whose `see` or `parent_id` points nowhere is refused whole, and a queued string that differs from a listed form only by diacritics says so.  The generator holds a seed to the bare-place-name rule with the same check |
 | `etal/sources.py` | One adapter per library, each with a base URL.  Every reply is stored as received before anything reads it |
