@@ -200,7 +200,8 @@ def test_every_registered_tool_has_its_row_and_all_four_hints(fac):
 def test_the_writes_are_the_ones_the_contract_names():
     writes = {t for d in annotations.TOOLS.values() for t, h in d.items() if not h["readOnlyHint"]}
     assert writes == {"decide", "withdraw_decision", "propose_match", "withdraw_proposal", "mark_reviewed",
-                      "start_pass", "refresh_person", "confirm_my_orcid", "flag_error", "withdraw_flag"}
+                      "start_pass", "refresh_person", "add_people", "withdraw_addition",
+                      "confirm_my_orcid", "flag_error", "withdraw_flag"}
     assert not any(h["destructiveHint"] for d in annotations.TOOLS.values() for h in d.values())
 
 

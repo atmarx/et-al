@@ -165,6 +165,7 @@ services:
       ETAL_DB: /data/et-al.sqlite
       CAMPUS_URL: http://campus-library:8080
       CONSORTIUM_URL: http://consortium-library:8080
+      ETAL_HOME_INSTITUTION: ${ETAL_HOME_INSTITUTION:-}   # the home institution's authority ID; unset: no roster candidates are queued
     volumes:
       - et-al-db:/data
       - ./et-al/roster.yaml:/config/roster.yaml:ro

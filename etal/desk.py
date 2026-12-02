@@ -34,7 +34,7 @@ from pathlib import Path
 import yaml
 
 from . import db as D
-from . import faculty, oversight, purpose, read, review, rollup
+from . import additions, faculty, oversight, purpose, read, review, rollup
 from . import annotations, resource
 from .audit import audit
 from .auth import Gate, Groups, Refused
@@ -179,6 +179,15 @@ class Desk:
     def refresh_person(self, caller: dict, person: str) -> str:
         return self._call(caller, "refresh_person", {"person": person},
                           lambda c, who, role: review.request_pass(c, who, role, [person]))
+
+    def add_people(self, caller: dict, rows: list[dict] | None = None, note: str = "") -> str:
+        return self._call(caller, "add_people", {"rows": rows, "note": note},
+                          lambda c, who, role: additions.add_people(c, who, role, rows or [], note))
+
+    def withdraw_addition(self, caller: dict, addition: str, reason: str = "",
+                          people: list[str] | None = None) -> str:
+        return self._call(caller, "withdraw_addition", {"addition": addition, "reason": reason, "people": people},
+                          lambda c, who, role: additions.withdraw_addition(c, who, role, addition, reason, people))
 
     # ---- owner door: the lookup log, and nothing in the record ----
 
@@ -338,12 +347,14 @@ def build_mcp(desk: Desk, auth=None):
         @tool
         def review_queue(kind: str = "") -> str:
             """What waits on a person: identity candidates (I), conflicts (C),
-            quarantined records (Q), institution checks (K) and corrections
-            from faculty (F), each with its ID and the evidence code counted.
-            No titles and no affiliation text: papers are links.  `kind`
-            narrows it to identity, conflict, quarantine, institution or
-            correction; `decided` lists the decisions in force, newest
-            first, each with the ID withdraw_decision takes."""
+            quarantined records (Q), institution checks (K), corrections
+            from faculty (F) and roster candidates (R: co-authors listed at
+            this institution who aren't on the roster), each with its ID and
+            the evidence code counted.  No titles and no affiliation text:
+            papers are links.  `kind` narrows it to identity, conflict,
+            quarantine, institution, correction or roster; `decided` lists
+            the decisions in force, newest first, each with the ID
+            withdraw_decision takes."""
             return run(desk.review_queue, kind)
 
         @tool
@@ -395,6 +406,30 @@ def build_mcp(desk: Desk, auth=None):
         def refresh_person(person: str) -> str:
             """Queue a pass over one roster member now."""
             return run(desk.refresh_person, person)
+
+        @tool
+        def add_people(rows: list[dict] | None = None, note: str = "") -> str:
+            """Add people to the roster, up to 50 at a time; a longer list is
+            an operator's, from a file.  Each row has `name` and `email`, and
+            optionally `department`, `college`, `orcid`, and `candidate`, a
+            roster candidate's ID (R and a number) from review_queue, which
+            keeps the papers already on file for them.  `note` says where the
+            list came from.  If any row is wrong, nothing is added and the
+            answer lists what to fix.  Nobody added is looked up until the
+            notice is recorded as sent to them, and a given ORCID is used only
+            if the campus library's profile under it carries the name.  Call
+            it with no rows to see this.  withdraw_addition undoes it."""
+            return run(desk.add_people, rows, note)
+
+        @tool
+        def withdraw_addition(addition: str, reason: str = "", people: list[str] | None = None) -> str:
+            """Undo an addition by its ID (A and a number, as add_people
+            answered), with a reason from a fixed list; call it with no reason
+            to see the list.  `people` (emails) takes out only those.  Someone
+            not yet looked up leaves as if never added; someone already looked
+            up is set inactive and their record stays, as for anyone who
+            leaves."""
+            return run(desk.withdraw_addition, addition, reason, people)
 
     if desk.door == "owner":
         @tool

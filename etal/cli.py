@@ -23,9 +23,17 @@
                                             to is exclusive); the owner reads it through the owner
                                             door, and the report says which; each run is logged
 
+    python -m etal.cli add <list.csv> [--note "where it came from"]
+                                            add people to the roster from a CSV with a header row
+                                            (name, email; optionally department, college, orcid,
+                                            candidate); the review door's add_people, without its
+                                            50-row cap; all or nothing; it prints the addition's ID
+
 Environment: ETAL_DB, CAMPUS_URL, CONSORTIUM_URL (each source is on
 only when its URL is set; the consortium library is the optional,
-purgeable one).
+purgeable one), ETAL_HOME_INSTITUTION (the home institution's authority
+ID; with it, a pass queues co-authors listed there who aren't on the
+roster).
 """
 
 import argparse
@@ -41,6 +49,7 @@ from . import db as D
 from . import notice
 from .passes import Worker, raw_sink
 from .purge import purge
+from .additions import add_people, read_csv
 from .review import withdraw_person
 from .sources import CampusAdapter, ConsortiumAdapter, load_authority
 
@@ -50,7 +59,7 @@ def worker() -> Worker:
     sink = raw_sink(conn)
     campus = CampusAdapter(os.environ["CAMPUS_URL"], sink) if os.environ.get("CAMPUS_URL") else None
     cons = ConsortiumAdapter(os.environ["CONSORTIUM_URL"], sink) if os.environ.get("CONSORTIUM_URL") else None
-    return Worker(conn, campus, cons)
+    return Worker(conn, campus, cons, home=os.environ.get("ETAL_HOME_INSTITUTION"))
 
 
 def main(argv=None) -> int:
@@ -59,6 +68,9 @@ def main(argv=None) -> int:
     sub.add_parser("authority")
     rp = sub.add_parser("roster")
     rp.add_argument("path")
+    ap_ = sub.add_parser("add")
+    ap_.add_argument("csv")
+    ap_.add_argument("--note", default="")
     pp = sub.add_parser("pass")
     pp.add_argument("emails", nargs="*")
     up = sub.add_parser("resume")
@@ -92,6 +104,16 @@ def main(argv=None) -> int:
     hp.add_argument("--days", type=int, default=D.HOLD_DAYS)
     a = ap.parse_args(argv)
     by = os.environ.get("USER", "operator")
+    if a.cmd == "add":
+        from .review import Declined
+        conn = D.connect(os.environ.get("ETAL_DB", "/data/et-al.sqlite"))
+        try:
+            text, _ = add_people(conn, by, "compliance", read_csv(a.csv), a.note, via="operator", cap=None)
+        except (ValueError, Declined) as e:
+            print(f"add: {e}", file=sys.stderr)
+            return 2
+        print(text)
+        return 0
     if a.cmd == "fill":
         from .fill import fill
         conn = D.connect(os.environ.get("ETAL_DB", "/data/et-al.sqlite"))

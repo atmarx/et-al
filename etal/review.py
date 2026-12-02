@@ -27,15 +27,17 @@ from . import db as D
 from . import authority, exclusions, retention
 from .read import NotFound, SOURCE_NAME, _age, _footer, _link, find_roster
 
-PREFIX = {"identity": "I", "conflict": "C", "quarantine": "Q", "institution": "K", "correction": "F"}
+PREFIX = {"identity": "I", "conflict": "C", "quarantine": "Q", "institution": "K", "correction": "F",
+          "roster": "R"}
 KIND = {v: k for k, v in PREFIX.items()}
 TABLE = {"identity": "identity_candidate", "conflict": "conflict", "quarantine": "quarantine",
-         "institution": "institution_check", "correction": "correction"}
+         "institution": "institution_check", "correction": "correction", "roster": "roster_candidate"}
 DONE = {("identity", "confirm"): "confirmed", ("identity", "reject"): "rejected",
         ("conflict", "resolve"): "resolved",
         ("quarantine", "release"): "released", ("quarantine", "keep"): "kept",
         ("institution", "accept"): "accepted", ("institution", "reject"): "rejected",
-        ("correction", "accept"): "accepted", ("correction", "refuse"): "refused"}
+        ("correction", "accept"): "accepted", ("correction", "refuse"): "refused",
+        ("roster", "reject"): "rejected"}
 WITHDRAWN_NAME = "(withdrawn at the author's request)"
 
 
@@ -49,7 +51,7 @@ def parse_item(item: str) -> tuple[str, int]:
     if len(s) < 2 or s[0] not in KIND or not s[1:].isdigit():
         raise Declined(f"'{item}' isn't an item ID.  An item ID is a letter and a number, as review_queue "
                        "lists it: I for identity, C for a conflict, Q for a quarantined record, K for an "
-                       "institution check, F for a faculty member's correction.")
+                       "institution check, F for a faculty member's correction, R for a roster candidate.")
     return KIND[s[0]], int(s[1:])
 
 
@@ -230,6 +232,7 @@ DECIDED_ROWS = 25
 _SUBJECT = {"identity": "SELECT person_id FROM identity_candidate WHERE id=?",
             "conflict": "SELECT person_id FROM conflict WHERE id=?",
             "correction": "SELECT person_id FROM correction WHERE id=?",
+            "roster": "SELECT person_id FROM roster_candidate WHERE id=?",
             "institution": "SELECT c.person_id FROM institution_check k JOIN claim_work_affiliation c "
                            "ON c.id=k.claim_id WHERE k.id=?"}
 
@@ -257,12 +260,14 @@ def _decided(db) -> list[str]:
 
 def queue(db, kind: str = "", role: str = "compliance", link_base: str = "",
           constructed: bool = False) -> tuple[str, None]:
+    from . import additions
     want = (kind or "").strip().lower()
     groups = [("identity", "Identity candidates", lambda: _identity_lines(db)),
               ("conflict", "Conflicts", lambda: _conflict_lines(db, link_base)),
               ("quarantine", "Quarantined records", lambda: _quarantine_lines(db, link_base)),
               ("institution", "Institution checks", lambda: _institution_lines(db, link_base)),
-              ("correction", "Corrections from faculty", lambda: _correction_lines(db, link_base))]
+              ("correction", "Corrections from faculty", lambda: _correction_lines(db, link_base)),
+              ("roster", "Roster candidates", lambda: additions.candidate_lines(db, link_base))]
     if role != "compliance":
         # The library proposes identity matches; compliance's other work in
         # progress isn't its to see (researchnet-spec.md, "Who may use it").
@@ -282,7 +287,8 @@ def queue(db, kind: str = "", role: str = "compliance", link_base: str = "",
         counts.append(f"{len(rows)} {title.lower()}")
         out += [f"**{title}: {len(rows)}**", *rows, ""]
     can = ("You are in research compliance: you can decide any item here by its ID, and withdraw a decision "
-           "(ask for the decided queue to see the ones in force)."
+           "(ask for the decided queue to see the ones in force).  A roster candidate is added with add_people, "
+           "which takes its ID and their email."
            if role == "compliance" else
            "You are in the library: you can propose a match on an identity candidate, or take your proposal "
            "back.  Research compliance decides; you can't.")
@@ -356,6 +362,9 @@ def decide(db, actor: str, role: str, item: str, decision: str, reason: str,
     if row["status"] != "open":
         raise Declined(f"{item.upper()} is already {row['status']}.  To change that, withdraw the decision "
                        "that settled it.")
+    if kind == "roster" and decision == "add":
+        raise Declined(f"Adding {item.upper()} takes their email, so it goes through add_people with candidate "
+                       f"{item.upper()}.  decide only turns a roster candidate away: {_options(kind)}.")
     if decision not in D.DECISIONS[kind] or reason not in D.DECISIONS[kind][decision]:
         raise Declined(f"For {item.upper()} the decisions and their reasons are: {_options(kind)}.")
     subject, act = None, None
@@ -367,7 +376,7 @@ def decide(db, actor: str, role: str, item: str, decision: str, reason: str,
         if mine and decision == "confirm":
             raise Declined(f"You proposed {item.upper()}, so someone else in research compliance has to "
                            "confirm it.  The proposer is never the confirmer.")
-    elif kind in ("conflict", "correction"):
+    elif kind in ("conflict", "correction", "roster"):
         subject = row["person_id"]
     if kind != "identity" and (cites or "").strip():
         raise Declined(f"{reason} cites nothing.  Only {PERSON} names the person's own act.")

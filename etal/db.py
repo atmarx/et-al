@@ -53,6 +53,12 @@ DECISIONS = {
     },
     # A faculty member's flag on their own record (flag_error).  Every one
     # ends in a logged answer with a reason they can read (departure 9).
+    # A co-author who listed the home institution and isn't on the roster.
+    # Adding one takes an email, so it goes through add_people with the
+    # candidate's ID; decide only turns one away.
+    "roster": {
+        "reject": ("not-at-the-institution", "already-on-the-roster", "insufficient-evidence"),
+    },
     "correction": {
         "accept": ("record-is-wrong",),
         "refuse": ("sources-agree-with-the-record", "not-enough-to-change-it",
@@ -131,6 +137,11 @@ CREATE TABLE IF NOT EXISTS withdrawal (
   request_ref TEXT NOT NULL
 );
 
+-- `listed_by` says who vouches for the entry: `roster`, the institution's file,
+-- or `staff`, added on the review door or by an operator from a list.  The
+-- institution's next load deactivates only its own rows, and takes over a
+-- staff row whose email it lists.  Someone who leaves stays, inactive: their
+-- papers from their time here stay in scope (ruled by @xram, 12-02).
 CREATE TABLE IF NOT EXISTS roster_entry (
   person_id INTEGER PRIMARY KEY REFERENCES person(id),
   email TEXT NOT NULL UNIQUE,
@@ -140,7 +151,36 @@ CREATE TABLE IF NOT EXISTS roster_entry (
   orcid TEXT,
   active INTEGER NOT NULL DEFAULT 1,
   added_by TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  listed_by TEXT NOT NULL DEFAULT 'roster',   -- roster | staff
+  addition_id INTEGER,                     -- staff: the roster_addition that added it; kept after a takeover
+  orcid_pending TEXT,                      -- staff: an ORCID given with the entry, until a pass checks it
+  orcid_note TEXT                          -- why a given ORCID wasn't used
+);
+
+-- One staff act of adding people: on the review door (add_people) or by an
+-- operator from a file (etal.cli add).  Withdrawing it undoes what it added.
+CREATE TABLE IF NOT EXISTS roster_addition (
+  id INTEGER PRIMARY KEY,
+  at TEXT NOT NULL,
+  by TEXT NOT NULL,
+  role TEXT NOT NULL,
+  via TEXT NOT NULL,                -- review-door | operator
+  note TEXT,                        -- where the list came from, as the adder said it
+  withdrawn_at TEXT,
+  withdrawn_by TEXT,
+  withdrawn_reason TEXT             -- one of WITHDRAW_REASONS
+);
+
+-- A co-author who listed the home institution on a paper with a roster
+-- member, and isn't on the roster: queued for staff to add or turn away.
+-- One row per person, ever; a decided one is never asked again.
+CREATE TABLE IF NOT EXISTS roster_candidate (
+  id INTEGER PRIMARY KEY,
+  person_id INTEGER NOT NULL UNIQUE REFERENCES person(id),
+  institution_id TEXT NOT NULL REFERENCES institution(id),
+  status TEXT NOT NULL DEFAULT 'open',   -- open | added | rejected
+  opened_pass INTEGER NOT NULL
 );
 
 -- The only table with a country.  Loaded from the authority file, which the
@@ -490,9 +530,11 @@ def connect(path: str | Path) -> sqlite3.Connection:
     db.executescript(SCHEMA)
     # A file made before a column existed gains it, empty.
     for table, cols in (("audit_log", ("purpose", "cites", "refused_for", "refused_purpose")), ("decision", ("cites",)),
-                        ("identity_proposal", ("cites",))):
+                        ("identity_proposal", ("cites",)),
+                        ("roster_entry", ("listed_by TEXT NOT NULL DEFAULT 'roster'", "addition_id INTEGER",
+                                          "orcid_pending", "orcid_note"))):
         have = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
         for col in cols:
-            if col not in have:
-                db.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
+            if col.split()[0] not in have:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN {col if ' ' in col else col + ' TEXT'}")
     return db

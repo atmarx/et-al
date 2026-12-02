@@ -17,7 +17,7 @@ import re
 import unicodedata
 
 from . import db as D
-from . import authority, exclusions, retention
+from . import additions, authority, exclusions, retention
 from .notice import has_notice
 from .chamber import looks_like_instructions, norm_institution, safe_name, sanitize
 from .sources import Malformed, SourceError
@@ -40,10 +40,14 @@ def raw_sink(conn):
 
 
 class Worker:
-    def __init__(self, conn, campus=None, consortium=None):
+    def __init__(self, conn, campus=None, consortium=None, home: str | None = None):
         self.db = conn
         self.campus = campus
         self.consortium = consortium
+        # The home institution's authority ID (ETAL_HOME_INSTITUTION).  With
+        # it, a co-author listed there who isn't on the roster is queued for
+        # staff (etal/additions.py); without it, nothing is.
+        self.home = home or None
         self.pass_id: int | None = None
 
     # ---- loading -------------------------------------------------------------
@@ -70,13 +74,16 @@ class Worker:
 
     def load_roster(self, people: list[dict], added_by: str) -> dict:
         """The roster as the institution hands it over.  Matched by email.
-        Someone missing from the file is marked inactive, never deleted:
-        what happens to their record is the separation rule's to say."""
-        seen, added, updated = set(), 0, 0
+        Someone missing from the file is marked inactive, never deleted: their
+        papers from their time here stay in scope (the separation rule,
+        @xram 12-02).  Only the file's own rows are deactivated; someone staff
+        added stays until staff withdraw them, and the file takes over a staff
+        row whose email it lists."""
+        seen, added, updated, taken = set(), 0, 0, 0
         for p in people:
             email = str(p["email"]).strip().lower()
             seen.add(email)
-            row = self.db.execute("SELECT person_id FROM roster_entry WHERE email=?", (email,)).fetchone()
+            row = self.db.execute("SELECT person_id, listed_by FROM roster_entry WHERE email=?", (email,)).fetchone()
             name = sanitize(p.get("name"))[0]
             if row is None:
                 pid = self.db.execute("INSERT INTO person (display_name, kind) VALUES (?, 'roster')",
@@ -88,16 +95,21 @@ class Worker:
                      p.get("orcid") or None, 1 if p.get("active", True) else 0, added_by, D.now()))
                 added += 1
             else:
+                taken += row["listed_by"] == "staff"
                 self.db.execute(
-                    "UPDATE roster_entry SET name=?, department=?, college=?, orcid=?, active=?, "
+                    "UPDATE roster_entry SET name=?, department=?, college=?, "
+                    # A staff row's checked ORCID survives a file that gives none.
+                    "orcid=CASE WHEN listed_by='staff' THEN coalesce(?, orcid) ELSE ? END, "
+                    "orcid_pending=CASE WHEN ? IS NULL THEN orcid_pending END, active=?, listed_by='roster', "
                     "updated_at=? WHERE person_id=?",
-                    (name, p.get("department"), p.get("college"), p.get("orcid") or None,
+                    (name, p.get("department"), p.get("college"), p.get("orcid") or None, p.get("orcid") or None,
+                     p.get("orcid") or None,
                      1 if p.get("active", True) else 0, D.now(), row["person_id"]))
                 updated += 1
         gone = self.db.execute(
             f"UPDATE roster_entry SET active=0, updated_at=? WHERE email NOT IN "
-            f"({','.join('?' * len(seen)) or 'NULL'}) AND active=1", (D.now(), *seen)).rowcount
-        return {"added": added, "updated": updated, "deactivated": gone}
+            f"({','.join('?' * len(seen)) or 'NULL'}) AND active=1 AND listed_by='roster'", (D.now(), *seen)).rowcount
+        return {"added": added, "updated": updated, "deactivated": gone, "taken_over_from_staff": taken}
 
     # ---- passes --------------------------------------------------------------
 
@@ -110,7 +122,7 @@ class Worker:
             if emails and r["email"] not in {e.lower() for e in emails}:
                 continue
             if not r["active"]:
-                status, reason = "skipped", "not active on the roster: passes stop (separation rule)"
+                status, reason = "skipped", "not active on the roster: passes stop, and the record stays (separation rule)"
             elif not has_notice(self.db, r["person_id"]):
                 # Departure 10: the first pass waits until the notice is sent.
                 status, reason = "skipped", "no notice on record: the first pass waits until one is sent"
@@ -163,7 +175,37 @@ class Worker:
     # ---- one person ------------------------------------------------------------
 
     def process(self, person_id: int) -> tuple[str, str | None]:
-        e = self.db.execute("SELECT * FROM roster_entry WHERE person_id=?", (person_id,)).fetchone()
+        status, reason = self._process(person_id)
+        if self.home:
+            additions.discover(self.db, person_id, self.home, self.pass_id)
+        return status, reason
+
+    def _given_orcid(self, e):
+        """An ORCID staff gave with an entry they added.  Checked the way a
+        person's own is (_offered): used only when exactly one campus library
+        profile carries it and that profile's name is the entry's.  On a match
+        it becomes the entry's ORCID, as if the roster had supplied it."""
+        if not e["orcid_pending"] or not self.campus:
+            return e
+        profiles = self.campus.profiles_by_orcid(e["orcid_pending"])
+        if len(profiles) != 1:
+            note = ("the campus library has no profile under this ORCID" if not profiles else
+                    "more than one campus library profile carries this ORCID")
+        elif _same_name(profiles[0]["name"], e["name"]):
+            note = None
+        else:
+            note = "the campus library's profile under this ORCID carries a different name"
+        if note:
+            self.db.execute("UPDATE roster_entry SET orcid_pending=NULL, orcid_note=? WHERE person_id=?",
+                            (f"ORCID {e['orcid_pending']} not used: {note}", e["person_id"]))
+        else:
+            self.db.execute("UPDATE roster_entry SET orcid=orcid_pending, orcid_pending=NULL, orcid_note=NULL "
+                            "WHERE person_id=?", (e["person_id"],))
+        return self.db.execute("SELECT * FROM roster_entry WHERE person_id=?", (e["person_id"],)).fetchone()
+
+    def _process(self, person_id: int) -> tuple[str, str | None]:
+        e = self._given_orcid(self.db.execute("SELECT * FROM roster_entry WHERE person_id=?",
+                                              (person_id,)).fetchone())
         orcid = e["orcid"] or self._confirmed("orcid", person_id) or self._offered(person_id, e["name"])
         confirmed = {s: self._confirmed(s, person_id) for s in ("campus", "consortium-cluster")}
         if not orcid and not any(confirmed.values()):

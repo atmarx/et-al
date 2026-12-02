@@ -1,6 +1,6 @@
 # The database
 
-Everything Et Al knows sits in one SQLite file, `/data/et-al.sqlite` inside every Et Al container (`ETAL_DB` in `compose.yml`), opened in WAL mode with foreign keys on.  The schema is `SCHEMA` in [`etal/db.py`](../etal/db.py), and `connect()` creates any table that's missing every time it opens the file, then adds, empty, any column an older file lacks.  There are 31 tables.  This page goes through each one: what a row is, which code writes it, what removes it, and which personal data it holds.
+Everything Et Al knows sits in one SQLite file, `/data/et-al.sqlite` inside every Et Al container (`ETAL_DB` in `compose.yml`), opened in WAL mode with foreign keys on.  The schema is `SCHEMA` in [`etal/db.py`](../etal/db.py), and `connect()` creates any table that's missing every time it opens the file, then adds, empty, any column an older file lacks.  There are 33 tables.  This page goes through each one: what a row is, which code writes it, what removes it, and which personal data it holds.
 
 If this page and `etal/db.py` disagree, the code is right and this page changes in the same commit.
 
@@ -32,17 +32,30 @@ If this page and `etal/db.py` disagree, the code is right and this page changes 
 One row per human Et Al has a record of: a roster member, or a co-author on one of their papers.  `display_name`, `kind` (`roster` or `coauthor`), `created_pass`, and `withdrawn_at`, set when an outside co-author asks to be removed.
 
 - **Written by** the worker (`etal/passes.py`): a roster load inserts roster members, and filing a paper inserts its co-authors.
-- **Removed by** the worker when it folds a co-author with no identifier into another record for the same author position on the same work (`_fold`), and by a source purge for a co-author only that source named.  A roster member's row is never deleted.
+- **Written by** `add_people` too, which inserts a roster member, or turns a roster candidate's co-author row into one (`kind` becomes `roster`, and the papers on file stay with it).
+- **Removed by** the worker when it folds a co-author with no identifier into another record for the same author position on the same work (`_fold`), by a source purge for a co-author only that source named, and by `withdraw_addition` for someone staff added who has nothing else on file.  A roster member's row is otherwise never deleted.
 - **Personal data:** a name.
 
 ### `roster_entry`
 
-The roster member's institutional facts, one row per `person` of kind `roster`, keyed by email.  `email` (unique, lowercased), `name`, `department`, `college`, `orcid` if the roster supplied one, `active`, `added_by` (the operator's login) and `updated_at`.
+The roster member's institutional facts, one row per `person` of kind `roster`, keyed by email.  `email` (unique, lowercased), `name`, `department`, `college`, `orcid`, `active`, `added_by` (who added it) and `updated_at`, and:
 
-- **Written by** `load_roster` (`etal.cli roster <file>`).  The file is the whole roster: anyone in it is inserted or updated by email, and anyone missing from it is set `active=0`.
-- **Removed by** nothing.  Leaving the roster means `active=0`, and a pass then skips the person.  What happens to the record of someone who leaves is the separation rule, which isn't written yet (`docs/staff-portal.md`, finding 4).
+- `listed_by`: `roster` for the institution's file, `staff` for someone added on the review door or by an operator from a list.
+- `addition_id`: the `roster_addition` that added a staff row.  It stays after the file takes the row over, as history.
+- `orcid_pending`: an ORCID staff gave with the entry, until the person's first pass checks it.  On a match it moves to `orcid`; otherwise `orcid_note` says why it wasn't used.
+
+- **Written by** `load_roster` (`etal.cli roster <file>`), and by `add_people` or `etal.cli add`.  The file is the whole roster of its own rows: anyone in it is inserted or updated by email, and a `roster` row missing from it is set `active=0`.  A `staff` row is left alone unless the file lists its email, and then the file takes it over (`listed_by` becomes `roster`).
+- **Removed by** `withdraw_addition`, for a staff row nothing else is on file for yet, and by nothing else.
+- **The separation rule** (ruled by @xram, 12-02): someone who leaves keeps their record.  Leaving means `active=0`: their papers from their time here stay in scope, every staff tool still answers about them, and passes stop.
 - **Personal data:** email, name, department, college, ORCID.  Department and college are what rollups group by.
-- An ORCID here is the strongest identity Et Al has: the read door calls it "from the roster," and a pass matches on it with no review.
+- An ORCID here is the strongest identity Et Al has: the read door calls it "from the roster," and a pass matches on it with no review.  A staff-given ORCID reaches this column only after the campus library's profile under it is found to carry the entry's name.
+
+### `roster_addition`
+
+One staff act of adding people: `at`, `by`, `role`, `via` (`review-door` or `operator`), `note` (where the list came from, as the adder said it), and, once withdrawn, `withdrawn_at`, `withdrawn_by` and `withdrawn_reason` (one of `WITHDRAW_REASONS`).  Its ID is the `A` number `add_people` answers with.
+
+- **Written by** `add_people` (`etal/additions.py`) on the review door, and by `etal.cli add` from a CSV.
+- **Removed by** nothing.  A withdrawal is marked on the row.
 
 ### `withdrawal`
 
@@ -126,6 +139,7 @@ The review door's work list: `I` (identity candidate), `C` (conflict), `Q` (quar
 | `conflict` | Two sources disagree on a work's year (`work-year`) or an author's institution (`work-affiliation`).  `claims` holds the claim IDs side by side; `hint` is computed by code, never by a model | worker |
 | `institution_check` | A library's institution resolution that doesn't check out against the authority file.  One per `claim_work_affiliation` row | worker |
 | `quarantine` | A source record held back: `hidden-text`, `instruction-like` or `malformed`.  Its title stays empty in `work` until it's released | worker |
+| `roster_candidate` | A co-author listed at the home institution (`institution_id`, from `ETAL_HOME_INSTITUTION`) on a roster member's paper, who isn't on the roster.  One row per person, ever, so a decided one is never asked again.  `status` is `open`, `added` (by `add_people`) or `rejected` (by `decide`) | worker (`etal/additions.py`, `discover`) |
 
 What staff do with them:
 
@@ -180,7 +194,7 @@ One row per call to any door, refusals included: `at`, `actor` (the caller's ema
 | Data | Tables |
 |---|---|
 | A roster member's email | `roster_entry`; `job` and `pass.scope` by reference or list |
-| A staff member's email | `audit_log.actor`, `decision`, `identity_proposal`, `review`; an operator's login in `roster_entry.added_by`, `withdrawal.by`, `purge_event.by`, `hold_event`, `notice_sent.by` |
+| A staff member's email | `audit_log.actor`, `decision`, `identity_proposal`, `review`, `roster_addition.by`, `roster_entry.added_by`; an operator's login in those two for a load or a file, and in `withdrawal.by`, `purge_event.by`, `hold_event`, `notice_sent.by` |
 | A person's name | `person`, `roster_entry`, `claim_authorship.name_as_printed`, `identity_candidate.name`, `raw_response.body` |
 | Identifiers (ORCID, campus, cluster) | `roster_entry.orcid`, `claim_identifier`, `identity_candidate.orcid`, `orcid_offer`, `raw_response.body` |
 | Institutions a person listed | `claim_work_affiliation.raw_string`, `claim_affiliation_span`, `raw_response.body` |
@@ -194,7 +208,5 @@ A purge or a withdrawal changes this file and nothing else.  Chat transcripts, g
 
 These change the schema when they land, and this page changes with them:
 
-- **Hand-added roster members.**  A staff member adding people (one at a time, or from a file) needs `roster_entry` to say where an entry came from, so that the institution's next roster load deactivates only its own rows.  Waiting on a ruling that adding people beyond the institution's list is allowed.
-- **ORCID as a source.**  Checking an added person against ORCID's public records makes `orcid` a new `source` value and a new host on the worker's egress list.
-- **The separation rule.**  What happens to a record when someone leaves the roster.
+- **ORCID as a source.**  A staff-given ORCID is checked against the campus library today.  Checking it, or a name, against ORCID's public records would make `orcid` a new `source` value and a new host on the worker's egress list.
 - **The authority file's change log** (README, rule 7).

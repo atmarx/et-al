@@ -103,7 +103,7 @@ Set all four hints on every tool, because the protocol's defaults assume the wor
 | read | `person_summary`, `collaborators`, `rollup` | true | false | false |
 | read | `who_published_with` | true, with a question for counsel below | false | false |
 | review | `review_queue` | true | false | false |
-| review | `decide`, `withdraw_decision`, `propose_match`, `withdraw_proposal`, `mark_reviewed` | false | false | false |
+| review | `decide`, `withdraw_decision`, `propose_match`, `withdraw_proposal`, `mark_reviewed`, `add_people`, `withdraw_addition` | false | false | false |
 | review | `start_pass`, `refresh_person` | false | false | true |
 | owner | `lookup_log` | true | false | false |
 | faculty | `my_record`, `my_lookups` | true | false | false |
